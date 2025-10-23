@@ -1,0 +1,25 @@
+﻿@using Insya.Localization
+@{
+    ViewBag.Title = "Select an application";
+    //Layout = "~/Views/Shared/_TileLayout.cshtml";
+}
+@*<div class="row">
+    <div class="col-md-2">
+    </div><div class="col-md-8">
+        <div class="row">
+            @if (Session["Applications"] != null)
+            {
+                foreach (var app in ((List<ERP.Models.Application>)Session["Applications"]))
+                {
+                    <div class="col pb-2" style="max-width:160px;">
+                        <a href="@Url.Action("SelectApplication","Users",new { Id=app.Id})" class="btn @app.Color btn-block btn-float">
+                            <i class="@app.Icon icon-2x"></i>
+                            <span class="small" style="height:40px">@Localization.Get(app.Acronym.Replace(" ", ""))</span>
+                        </a>
+                    </div>
+                   
+                }
+            }
+        </div>
+    </div>
+</div>*@

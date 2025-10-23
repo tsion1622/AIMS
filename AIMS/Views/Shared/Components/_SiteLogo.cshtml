@@ -1,0 +1,24 @@
+﻿@using Insya.Localization
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels;
+@inject IOptions<AppConfig> AppConfig
+
+@if (AppConfig.Value.DisplayTextLogo == true)
+{
+    <div class="navbar-brand py-1">
+        <h4 class="@AppConfig.Value.LogoColor font-weight-bold m-0 p-0">
+            <a href="/" class="@AppConfig.Value.LogoColor py-1">
+                <i class="icon-2x @AppConfig.Value.LogoIcon @AppConfig.Value.LogoColor mr-1"></i>
+                @AppConfig.Value.LogoText
+            </a>
+        </h4>
+    </div>
+}
+else
+{
+    <div class="navbar-brand">
+        <a href="/" class="d-inline-block">
+            <img src="~/Content/img/logo.png" alt="" />
+        </a>
+    </div>
+}

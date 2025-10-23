@@ -1,0 +1,129 @@
+﻿@using Insya.Localization;
+@model AIMS.Models.User
+@{ 
+    ViewData["id"] = Model.Id;
+}
+<div class="card">
+    <div class="card-header bg-light header-elements-inline py-2">
+        <h5 class="card-title">
+            @Html.Raw(Localization.Get("Delete")) | @Html.Raw(Localization.Get("User"))
+        </h5>
+        <div class="header-elements">
+            @using (Html.BeginForm())
+            {
+                @await Html.PartialAsync("Controls/_Common")
+            }
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-danger alert-arrow-left alert-styled-left alpha-danger alert-dismissible m-3">
+            <button type="button" class="close" data-dismiss="alert"><span>×</span></button>
+            @Html.Raw(Localization.Get("areyousure"))
+        </div>
+
+        <div class="row">
+            <div class="col-md-3">
+                <dl class="dl-horizontal">
+                    <dt>
+                        @Html.Raw(Localization.Get("FullName"))
+                    </dt>
+                    <dd>
+                        @Html.DisplayFor(model => model.Employee.FullName)
+                    </dd>
+
+                    <dt>
+                        @Html.Raw(Localization.Get("MobileNumber"))
+                    </dt>
+
+                    <dd>
+                        @Html.DisplayFor(model => model.MobileNumber)
+                    </dd>
+
+                    <dt>
+                        @Html.Raw(Localization.Get("Email"))
+                    </dt>
+
+                    <dd>
+                        @Html.DisplayFor(model => model.Email)
+                    </dd>
+
+                    <dt>
+                        @Html.Raw(Localization.Get("UserName"))
+                    </dt>
+
+                    <dd>
+                        @Html.DisplayFor(model => model.UserName)
+                    </dd>
+                </dl>
+            </div>
+
+            <div class="col-md-3">
+                <dl class="dl-horizontal">
+                    <dt>
+                        @Html.Raw(Localization.Get("CreatedDate"))
+                    </dt>
+
+                    <dd>
+                        @Html.DisplayFor(model => model.CreatedDate)
+                    </dd>
+
+                    <dt>
+                        @Html.Raw(Localization.Get("LastLogon"))
+                    </dt>
+
+                    <dd>
+                        @Html.DisplayFor(model => model.LastLogon)
+                    </dd>
+
+                    <dt>
+                        @Html.Raw(Localization.Get("FailureCount"))
+                    </dt>
+
+                    <dd>
+                        @Html.DisplayFor(model => model.FailureCount)
+                    </dd>
+
+                    <dt>
+                        @Html.Raw(Localization.Get("BlockEndDate"))
+                    </dt>
+
+                    <dd>
+                        @if (Model.BlockEndDate == null)
+                        {
+                            <i class="icon-minus2"></i> <i class="icon-minus2"></i> }
+                        else
+                        {
+                            @Html.DisplayFor(model => model.BlockEndDate)
+                        }
+
+                    </dd>
+                </dl>
+            </div>
+            <div class="col-auto">
+                <dl>
+                    <dt>
+                        @Html.Raw(Localization.Get("Status"))
+                    </dt>
+
+                    <dd>
+                        @if (Model.IsActive)
+                        {
+                            <a href="#" class="badge bg-success dropdown-toggle" data-toggle="dropdown">Active</a>
+                           
+                        }
+                        else
+                        {
+                            <a href="#" class="badge bg-danger dropdown-toggle" data-toggle="dropdown">Blocked</a>
+                           
+                        }
+                    </dd>
+                </dl>
+            </div>
+
+        </div>
+    </div>
+    <div class="card-footer">
+
+    </div>
+</div>
+

@@ -1,0 +1,108 @@
+﻿@using Insya.Localization;
+@model AIMS.Models.User
+
+@using (Html.BeginForm())
+{
+    <div class="card">
+        <div class="card-header bg-light header-elements-inline py-2">
+            <h5 class="card-title">
+                @Html.Raw(Localization.Get(ViewData["action"].ToString())) | @Html.Raw(Localization.Get(ViewData["pageName"].ToString()))
+            </h5>
+            <div class="header-elements">
+                @await Html.PartialAsync("Controls/_Common")
+            </div>
+        </div>
+        <div class="card-body">
+            <fieldset>
+               @*  <input type="hidden" name="FullName" value="userFullName"/>
+                <div class="form-group">
+                    <label class="form-label font-weight-semibold">
+                        @Html.Raw(Localization.Get("Title"))
+                    </label>
+                    <select name="TitleId" class="select-search">
+                        <option>--Select--</option>
+                        @foreach (var item in (IEnumerable<SelectListItem>)ViewBag.TitleId)
+                        {
+                            <option selected="@item.Selected" value="@item.Value">@item.Text</option>
+                        }
+                    </select>
+                    @Html.ValidationMessageFor(model => model.TitleId)
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label font-weight-semibold">@Html.Raw(Localization.Get("First Name"))</label>
+                    @Html.EditorFor(model => model.FirstName)
+                    @Html.ValidationMessageFor(model => model.FirstName)
+                </div>
+                <div class="form-group">
+                    <label class="form-label font-weight-semibold">@Html.Raw(Localization.Get("Middle Name"))</label>
+                    @Html.EditorFor(model => model.MiddleName)
+                    @Html.ValidationMessageFor(model => model.MiddleName)
+                </div>
+                <div class="form-group">
+                    <label class="form-label font-weight-semibold">@Html.Raw(Localization.Get("Last Name"))</label>
+                    @Html.EditorFor(model => model.LastName)
+                    @Html.ValidationMessageFor(model => model.LastName)
+                </div>
+                <div class="form-group">
+                    <label class="form-label font-weight-semibold">
+                        @Html.Raw(Localization.Get("Sex"))
+                    </label>
+                    <select name="SexId" class="select-search">
+                        <option>--Select--</option>
+                        @foreach (var item in (IEnumerable<SelectListItem>)ViewBag.SexId)
+                        {
+                            <option selected="@item.Selected" value="@item.Value">@item.Text</option>
+                        }
+                    </select>
+                    @Html.ValidationMessageFor(model => model.SexId)
+                </div> *@
+                <div class="form-group">
+                    <label class="form-label font-weight-semibold">@Html.Raw(Localization.Get("MobileNumber"))</label>
+                    @Html.EditorFor(model => model.MobileNumber)
+                    @Html.ValidationMessageFor(model => model.MobileNumber)
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label font-weight-semibold">@Html.Raw(Localization.Get("Email"))</label>
+                    @Html.EditorFor(model => model.Email)
+                    @Html.ValidationMessageFor(model => model.Email)
+
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label font-weight-semibold">@Html.Raw(Localization.Get("UserName"))</label>
+                    @Html.EditorFor(model => model.UserName)
+                    @Html.ValidationMessageFor(model => model.UserName)
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label font-weight-semibold">@Html.Raw(Localization.Get("Password"))</label>
+                    @Html.PasswordFor(model => model.Password, new { @class = "form-control border-dark" })
+                    @Html.ValidationMessageFor(model => model.Password)
+
+                </div>
+
+                <div class="form-group">
+                    <div id="strengthMessage"></div>
+                </div>
+
+            </fieldset>
+            <input type="hidden" name="FailureCount" value="0" />
+            <input type="hidden" name="CreatedDate" value="@DateTime.Now" />
+        </div>
+
+        <div class="card-footer">
+
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <link href="~/Content/js/password_strength/password_strength.css" rel="stylesheet" />
+    <script src="~/Content/js/password_strength/password_strength.js"></script>
+    @{await Html.RenderPartialAsync("js/_ValidationScriptsPartial");}
+    @{await Html.RenderPartialAsync("js/_select2");}
+}
+
+

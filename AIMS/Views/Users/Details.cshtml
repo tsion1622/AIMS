@@ -1,0 +1,54 @@
+﻿@model AIMS.Models.User
+@using Insya.Localization
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels;
+@using AIMS.Utilities;
+@inject IOptions<AppConfig> AppConfig
+@{
+    string photoUrl = Model.Employee.SexId == (int)Gander.Male ? "~/Content/img/user/Male_No_Image.jpg" : "~/Content/img/user/Female_No_Image.jpg";
+    photoUrl = Model.Photo ?? photoUrl;
+    ViewData["id"] = Model.Id;
+}
+
+<partial name="_General" />
+<div class="card">
+    <div class="card-header bg-light header-elements-inline py-2">
+        <h5 class="card-title">
+            @Html.Raw(Localization.Get("User Roles"))
+        </h5>
+        <div class="header-elements">
+          
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-sm table-hover">
+            <thead>
+                <tr>
+                    <th>
+                        @Html.Raw(Localization.Get("No."))
+                    </th>
+                    <th>
+                        @Html.Raw(Localization.Get("Role"))
+                    </th>
+                    <th>
+                        @Html.Raw(Localization.Get("Is Default"))
+                    </th>
+                    <th>
+                        @Html.Raw(Localization.Get("IsActive"))
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("js/_select2");}
+    @{await Html.RenderPartialAsync("js/_ValidationScriptsPartial");}
+    @{await Html.RenderPartialAsync("js/_alertify");}
+    <script type="text/javascript">
+      
+    </script>
+}

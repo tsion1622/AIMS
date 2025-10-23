@@ -1,0 +1,80 @@
+﻿@using Insya.Localization;
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels;
+@inject IOptions<AppConfig> AppConfig
+
+<div class="modal fade" id="modal_uploadExcel">
+    <div class="modal-dialog  modal-lg  modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header @AppConfig.Value.BrandColor py-2">
+                <h4 class="modal-title">
+                    <i class="icon-import mr-2"></i> Import list from excel/CSV file
+                </h4>
+                <a href="#" class="pt-2" data-dismiss="modal">
+                    <i class="icon-cross text-white"></i>
+                </a>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="fromFiles" class="form-label">Please select file (<code>must be .xlsx or csv file</code>)</label>
+                            <input type="file" id="fromFiles" name="fromFiles" class="form-control" />
+                        </div>
+                        <div class="mb-3" style="display:none" id="previewBtn">
+                            <button type="button" data-preview="true" class="btn btn-warning btnUpload">Preview the file</button>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Match the excel columns with your database columns.</label>
+                            <table class="table table-xs table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>
+                                            Required Columns
+                                        </th>
+                                        <th>
+                                            Columns From Excel
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody id="columns"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="modal_uploadPreview" class="modal fade">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header @AppConfig.Value.BrandColor py-2">
+                <h4 class="modal-title">
+                    <i class="icon-search4 mr-2"></i>Excel file upload(preview)
+                </h4>
+                <a href="#" class="pt-2" data-dismiss="modal">
+                    <i class="icon-cross text-white"></i>
+                </a>
+            </div>
+
+            <div class="modal-body">
+                <input type="hidden" id="FileId" name="FileId" />
+                <div class="table-responsive">
+                    <table id="tblPreview" class="table no-footer table-xs table-hover text-nowrap"></table>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-link mr-2" data-dismiss="modal">Close</button>
+                <button type="button" data-preview="false" class="btn btn-secondary btnUpload">Save changes</button>
+            </div>
+        </div>
+    </div>
+</div>

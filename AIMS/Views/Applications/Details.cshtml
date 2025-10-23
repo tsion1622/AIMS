@@ -1,0 +1,573 @@
+﻿@model AIMS.Models.Application
+@using Insya.Localization
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels;
+@using AIMS.Utilities;
+@inject IOptions<AppConfig> AppConfig
+@{ViewData["id"] = Model.Id;}
+
+<div class="card">
+    <div class="card-header bg-light header-elements-inline py-2">
+        <h5 class="card-title">
+            @Html.Raw(Localization.Get(ViewData["action"].ToString())) | @Html.Raw(Localization.Get(ViewData["pageName"].ToString()))
+        </h5>
+        <div class="header-elements">
+            @await Html.PartialAsync("Controls/_Common")
+        </div>
+    </div>
+
+
+    <div class="card-body p-0">
+        <div class="row">
+            <div class="col-md-4">
+                <table class="table table-xs">
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.Name)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.Name)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.Acronym)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.Acronym)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.Icon)
+                        </td>
+                        <th>
+                            <i class="@Model.Icon mr-1"></i>
+                            @Html.DisplayFor(model => model.Icon)
+                        </th>
+                    </tr>
+                </table>
+            </div>
+            <div class="col-md-4">
+                <table class="table table-xs">
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.Code)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.Code)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.Color)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.Color)
+                            <span class="@Model.Color ml-2">
+                                sample
+                            </span>
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.Version)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.Version)
+                        </th>
+                    </tr>
+
+                </table>
+            </div>
+            <div class="col-md-4">
+                <table class="table table-xs">
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.Description)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.Description)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.Url)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.Url)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.IsActive)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.IsActive)
+                        </th>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <h3 class="my-3 px-3 pb-2 border-bottom-1 border-bottom-info-800">
+            @Html.Raw(Localization.Get("Manage Menus and Menu Categories"))
+            <span class="float-right">
+                <button type="button" class="btn btn-sm btn-outline-success"
+                        data-toggle="modal" data-target="#mdl_addMenuCategory">
+                    <i class="icon-plus22"></i> @Localization.Get("Add Category")
+                </button>
+            </span>
+        </h3>
+
+        <div class="card-group-control">
+
+            @foreach (var category in Model.MenuCategories.Where(x=>x.IsActive))
+            {
+                var catuid = $"mc_{category.Id}";
+                <div class="card mb-1">
+                    <div class="card-header bg-light py-2">
+                        <h6 class="card-title">
+                            <a class="text-default collapsed" data-toggle="collapse" href="#@catuid" aria-expanded="false">
+                                <i class="@category.Icon mr-2 text-slate"></i> @category.Name
+                            </a>
+                            <span class="list-icons float-right">
+                                <span class="list-icons-item dropdown">
+                                    <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
+                                    <span class="dropdown-menu dropdown-menu-right">
+                                        <a href="#"
+                                           role="button" class="dropdown-item" data-toggle="modal"
+                                           data-target="#mdl_editMenuCategory"
+                                           onclick="SetEditMenuCategoryId('@category.Id', '@category.Name', '@category.MenuTypeId', '@category.OrderNumber')">
+                                            <i class="icon-pencil"></i> Edit Category
+                                        </a> 
+
+                                        <a href="#"
+                                           role="button" class="dropdown-item" data-toggle="modal"
+                                           data-target="#mdl_addMenu"
+                                           onclick="SetCategoryId('@category.Id')">
+                                            <i class="icon-plus22"></i> Add Menu
+                                        </a>
+
+
+
+                                        <a href="#"
+                                           role="button" class="dropdown-item" data-toggle="modal"
+                                           data-target="#mdl_generatMenu">
+
+                                            <i class="icon-check2"></i> Generat Menu
+                                        </a>
+                                    </span>
+                                </span>
+                            </span>
+                        </h6>
+                    </div>
+                    <div id="@catuid" class="collapse" style="">
+                        <div class="card-body p-1">
+                            <table class="table table-xs table-hover">
+                                <thead>
+                                    <tr class="font-weight-bold">
+                                        <th>
+                                            Title
+                                        </th>
+                                        <th>
+                                            Controller
+                                        </th>
+                                        <th>
+                                            Is Menu
+                                        </th>
+                                    </tr>
+                                </thead>
+
+                                @foreach (var menu in category.Menus.Where(x=>x.IsDeleted==false).OrderByDescending(x => x.IsMenu).ThenBy(x => x.Controller))
+                                {
+                                    var IsMenu = menu.IsMenu ? "Yes" : "No";
+                                    <tr>
+                                        <td>
+                                            @menu.Title
+                                        </td>
+                                        <td>
+                                            @menu.Controller
+                                        </td>
+                                        <td>
+                                            @if (menu.IsMenu)
+                                            {
+                                                <span class="font-weight-bold">
+                                                    Yes
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span>
+                                                    No
+                                                </span>
+                                            }
+                                        </td>
+                                        <td class="text-right">
+                                            <div class="list-icons">
+                                                <div class="list-icons-item dropdown">
+                                                    <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
+                                                    <div class="dropdown-menu dropdown-menu-right">
+
+                                                        <a href="#" data-toggle="modal"
+                                                           data-target="#mdl_EditMenu"
+                                                           onclick="SetMenuId('@menu.Id', '@menu.Title', '@menu.Controller', '@menu.Action', '@menu.OrderNumber')"
+                                                           role="button" class="dropdown-item">
+                                                            <i class="icon-pencil7"></i> @Html.Raw(Localization.Get("edit"))
+                                                        </a>
+
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </table>
+
+                        </div>
+                    </div>
+                </div>
+            }
+
+        </div>
+    </div>
+
+</div>
+
+<div class="modal fade" id="mdl_addMenu" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header mt-0 @AppConfig.Value.BrandColor py-2">
+                <h5 class="modal-title" id="addMenuLabel">@Localization.Get("Add Menu")</h5>
+                <a href="#" class="pt-2" data-dismiss="modal">
+                    <i class="icon-cross text-white"></i>
+                </a>
+            </div>
+
+            <form asp-action="AddMenu">
+                <div class="modal-body">
+                    <input type="hidden" name="menuCategoryId" id="menuCategoryId" />
+
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Title</label>
+                        <input name="title" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="controller" class="form-label">Controller</label>
+                        <input name="controller" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="action" class="form-label">Action</label>
+                        <input name="action" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="orderNumber" class="form-label">Order Number</label>
+                        <input name="orderNumber" type="number" class="form-control" required min="1" />
+                    </div>
+
+                    <input type="hidden" name="IsActive" value="true" />
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-success">
+                        <i class="icon-floppy-disk"></i> @Localization.Get("Save")
+                    </button>
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="mdl_EditMenu" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header mt-0 @AppConfig.Value.BrandColor py-2">
+                <h5 class="modal-title" id="EditMenuLabel">@Localization.Get("Edit Menu")</h5>
+                <a href="#" class="pt-2" data-dismiss="modal">
+                    <i class="icon-cross text-white"></i>
+                </a>
+            </div>
+
+            <form asp-action="EditMenu">
+                <div class="modal-body">
+                    <input type="hidden" name="id" id="menuId" />
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Title</label>
+                        <input name="title" class="form-control" id="Title" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="controller" class="form-label">Controller</label>
+                        <input name="controller" class="form-control" id="Controller" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="action" class="form-label">Action</label>
+                        <input name="action" class="form-control" id="Action" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="orderNumber" class="form-label">Order Number</label>
+                        <input name="orderNumber" class="form-control" id="ordernumber" />
+                    </div>
+                    <input type="hidden" name="IsActive" value="true" />
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-success">
+                        <i class="icon-floppy-disk"></i> @Localization.Get("Save")
+                    </button>
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="mdl_editMenuCategory" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header mt-0 @AppConfig.Value.BrandColor py-2">
+                <h5 class="modal-title" id="editMenuCategoryLabel">@Localization.Get("Edit Menu Category")</h5>
+                <a href="#" class="pt-2" data-dismiss="modal">
+                    <i class="icon-cross text-white"></i>
+                </a>
+            </div>
+            <form asp-action="EditMenuCategory">
+                <input type="hidden" name="id" id="NewMenuCategoryId" />
+                <input type="hidden" name="applicationId" value="@Model.Id" />
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input id="NewCategoryName" name="name" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Menu Type</label>
+                        <select name="menuTypeId" asp-items="ViewBag.menuTypeId" class="form-control" id="NewMenuTypeId">
+                            <option value="">--- Select ---</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Icon" class="form-label"></label>
+                        <input asp-for="Icon" class="form-control" />
+                    </div>
+>
+
+                    <input type="hidden" name="IsActive" value="true" />
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-success">
+                        <i class="icon-floppy-disk"></i> @Localization.Get("Save")
+                    </button>
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="mdl_generatMenu" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header mt-0 @AppConfig.Value.BrandColor py-2">
+                <h5 class="modal-title" id="editMenuCategoryLabel">@Localization.Get("Edit Menu Category")</h5>
+                <a href="#" class="pt-2" data-dismiss="modal">
+                    <i class="icon-cross text-white"></i>
+                </a>
+            </div>
+            <div class="modal-body">
+                <div id="menuContainer">
+                    <table id="menuTable" border="1" style="width: 100%; border-collapse: collapse;">
+                        <thead>
+                            <tr>
+                                <th>Action</th>
+                                <th>Title</th>
+                                <th>Menu Category</th>
+                                <th>Is Menu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                           
+                        </tbody>
+                    </table>
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="mdl_addMenuCategory" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header mt-0 @AppConfig.Value.BrandColor py-2">
+                <h5 class="modal-title" id="addMenuCategoryLabel">@Localization.Get("Add Menu Category")</h5>
+                <a href="#" class="pt-2" data-dismiss="modal">
+                    <i class="icon-cross text-white"></i>
+                </a>
+            </div>
+
+            <form asp-action="AddMenuCategory" method="post">
+                <div class="modal-body">
+                    <input type="hidden" name="ApplicationId" id="applicationId" value="@Model.Id" />
+
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Name</label>
+                        <input name="name" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="menuTypeId" class="form-label">Menu Type</label>
+                        <select name="menuTypeId" class="form-control select"
+                                asp-items="ViewBag.MenuTypeId">
+                            <option value="">--- Select ---</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="icon" class="form-label">Icon</label>
+                        <input name="icon" class="form-control" value="icon-tree7" />
+                    </div>
+
+                    <input type="hidden" name="IsActive" value="true" />
+                    <input type="hidden" name="parentId" value="" />
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-success">
+                        <i class="icon-floppy-disk"></i> @Localization.Get("Save")
+                    </button>
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@{
+    var menuCategories = Model?.MenuCategories.Select(x => new
+    {
+
+        x.Id,
+        x.Name
+    }).ToList();
+    ViewBag.MenuCategories = menuCategories;
+}
+
+@section Scripts{
+    <script>
+
+        const menuCategories = @Html.Raw(Json.Serialize(ViewBag.MenuCategories));
+
+        $(document).ready(function () {
+            $.ajax({
+                url: '/Applications/GetUnsavedMenus',
+                type: 'GET',
+                dataType: 'json',
+                success: function (data) {
+                    const tableBody = $('#menuTable tbody');
+                    tableBody.empty();
+
+                    data.forEach(function (controller, ctrlIndex) {
+                       
+                        const headerRow = `
+                    <tr class="controller-header">
+                        <td colspan="6" style="font-weight: bold; background-color: #f0f0f0;">
+                            ${controller.name}
+                        </td>
+                    </tr>
+                `;
+                        tableBody.append(headerRow);
+
+                       
+                        controller.ctrlMenus.forEach(function (menu, index) {
+                            const row = `
+                        <tr data-row-index="${ctrlIndex}-${index}">
+                           
+                            <td>
+                                <span class="action-name">${menu.name}</span>
+                                <input type="hidden" class="controller-name" value="${controller.name}" />
+                            </td>
+                            <td>
+                                <input type="text" class="title-input form-control" value="${menu.name} ${controller.name}" />
+                            </td>
+                            <td>
+                                <select class="category-select form-control">
+                                    ${menuCategories.map(cat =>
+                                `<option value="${cat.id}">${cat.name}</option>`
+                            ).join('')}
+                                </select>
+                            </td>
+                            <td style="text-align: center;">
+                                <input type="checkbox" class="is-menu-checkbox" />
+                            </td>
+                            <td>
+                                <button type="button" class="save-menu btn btn-sm btn-success">Save</button>
+                            </td>
+                        </tr>
+                    `;
+                            tableBody.append(row);
+                        });
+                    });
+                },
+                error: function () {
+                    $('#menuTable tbody').html('<tr><td colspan="6">Error loading data.</td></tr>');
+                }
+            });
+        });
+
+        $(document).on('click', '.save-menu', function () {
+            const row = $(this).closest('tr');
+
+            const data = {
+                ControllerName: row.find('.controller-name').val(),
+                ActionName: row.find('.action-name').text(),
+                Title: row.find('.title-input').val(),
+                MenuCategoryId: row.find('.category-select').val(),
+                IsMenu: row.find('.is-menu-checkbox').is(':checked')
+            };
+           
+            $.ajax({
+                url: '/Applications/saveMenu',
+                type: 'POST',
+                data: JSON.stringify(data),
+                contentType: 'application/json',
+                success: function () {
+                    alert('Menu saved successfully!');
+                },
+                error: function () {
+                    alert('Error saving menu. Please try again.');
+                }
+            });
+        });
+
+       C
+
+        function SetMenuId(id, title, controller, action, orderNumber) {
+
+            $("#menuId").val(id);
+            $("#Controller").val(controller);
+            $("#Action").val(action);
+            $("#Title").val(title);
+            $("#ordernumber").val(orderNumber);
+        }
+
+        function SetEditMenuCategoryId(id, name, menuTypeId, orderNumber) {
+            $("#NewMenuCategoryId").val(id);
+            $("#NewCategoryName").val(name);
+            $("#NewMenuTypeId").val(menuTypeId);
+            $("#NewOrderNumber").val(orderNumber);
+        }
+
+    </script>
+}
+
+
+

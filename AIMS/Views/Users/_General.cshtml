@@ -1,0 +1,108 @@
+﻿@model AIMS.Models.User
+@using Insya.Localization
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels;
+@using AIMS.Utilities;
+@inject IOptions<AppConfig> AppConfig
+@{
+    string photoUrl = Model.Employee.SexId == (int)Gander.Male ? "~/Content/img/user/Male_No_Image.jpg" : "~/Content/img/user/Female_No_Image.jpg";
+    photoUrl = Model.Photo ?? photoUrl;
+}
+
+<div class="card">
+    <div class="card-header bg-light header-elements-inline py-2">
+        <h4 class="card-title">
+            <i class="icon-profile mr-1"></i>
+            @Html.Raw(Localization.Get("User Detail Information"))
+        </h4>
+        <div class="header-elements">
+            @await Html.PartialAsync("Controls/_Common")
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="row">
+            <div class="col-auto m-2">
+                <div class="card-img-actions">
+                    <img class="card-img-top img-fluid" src="@Url.Content(photoUrl)" height="170" alt="">
+                    <div class="card-img-actions-overlay card-img-top">
+                        <a href="@Url.Content(photoUrl)" target="_blank" class="btn btn-outline bg-white text-white border-white border-2 legitRipple" data-popup="lightbox">
+                            Preview
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <table class="table table-xs table-striped table-hover">
+                    <tr>
+                        <th>@Html.Raw(Localization.Get("FullName"))</th>
+                        <td>@Html.DisplayFor(model => model.Employee.FullName)</td>
+                    </tr>
+                    <tr>
+                        <th>@Html.Raw(Localization.Get("MobileNumber"))</th>
+                        <td>@Html.DisplayFor(model => model.MobileNumber)</td>
+                    </tr>
+                    <tr>
+                        <th>@Html.Raw(Localization.Get("Email"))</th>
+                        <td>@Html.DisplayFor(model => model.Email)</td>
+                    </tr>
+                    <tr>
+                        <th>@Html.Raw(Localization.Get("UserName"))</th>
+                        <td>@Html.DisplayFor(model => model.UserName)</td>
+                    </tr>
+                    <tr>
+                        <th>@Html.Raw(Localization.Get("Status"))</th>
+                        <td class="text-right">
+                            @if (Model.IsActive)
+                            {
+                                <a href="#" class="badge bg-success dropdown-toggle" data-toggle="dropdown">Active</a>
+                                <div class="dropdown-menu dropdown-menu-right">
+                                    <a href="@Url.Action("Block","Users",new{Id=Model.Id })" class="dropdown-item"><span class="badge badge-mark mr-2 bg-danger border-danger"></span> Block</a>
+                                </div>
+                            }
+                            else
+                            {
+                                <a href="#" class="badge bg-danger dropdown-toggle" data-toggle="dropdown">Blocked</a>
+                                <div class="dropdown-menu dropdown-menu-right">
+                                    <a href="@Url.Action("Activate","Users",new{Id=Model.Id })" class="dropdown-item"><span class="badge badge-mark mr-2 bg-success border-success"></span> Activate</a>
+                                </div>
+                            }
+                        </td>
+                    </tr>
+                </table>
+            </div>
+            <div class="col-md-4">
+                <table class="table table-xs table-striped table-hover">
+                    <tr>
+                        <th>@Html.Raw(Localization.Get("CreatedDate"))</th>
+                        <td>@Html.DisplayFor(model => model.CreatedDate)</td>
+                    </tr>
+                    <tr>
+                        <th>@Html.Raw(Localization.Get("LastLogon"))</th>
+                        <td>@Html.DisplayFor(model => model.LastLogon)</td>
+                    </tr>
+                    <tr>
+                        <th>@Html.Raw(Localization.Get("FailureCount"))</th>
+                        <td>@Html.DisplayFor(model => model.FailureCount)</td>
+                    </tr>
+                    <tr>
+                        <th>@Html.Raw(Localization.Get("BlockEndDate"))</th>
+                        <td>
+                            @if (Model.BlockEndDate == null)
+                            {
+                                <i class="icon-minus2"></i> <i class="icon-minus2"></i> }
+                            else
+                            {
+                                @Html.DisplayFor(model => model.BlockEndDate)
+                            }
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">
+                            <a href="@Url.Action("ResendPasswordToEmail", "Users",new { Id=Model.Id})">Resend password</a>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

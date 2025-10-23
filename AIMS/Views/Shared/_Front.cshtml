@@ -1,0 +1,50 @@
+﻿@using Insya.Localization;
+@using Microsoft.Extensions.Options
+@using AIMS.Utilities
+@using AIMS.ViewModels;
+@inject IOptions<AppConfig> AppConfig
+@inject IHtmlHelper Html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    @await Html.PartialAsync("Components/_Header")
+</head>
+<body class="">
+    <!-- Main navbar -->
+    <div class="navbar navbar-expand-md navbar-dark @AppConfig.Value.BrandColor navbar-static">
+
+        @await Html.PartialAsync("Components/_SiteLogo")
+
+        <div class="d-md-none">
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbar-mobile">
+                <i class="icon-menu5"></i>
+            </button>
+        </div>
+
+        <div class="collapse navbar-collapse" id="navbar-mobile">
+            @await Html.PartialAsync("Components/_FrontLanguage")
+        </div>
+    </div>
+    <!-- /main navbar -->
+    <!-- Page content -->
+    <div class="page-content">
+        <!-- Main content -->
+        <div class="content-wrapper">
+            @await Html.PartialAsync("Components/_Alerts")
+
+            <!-- Content area -->
+            <div class="content d-flex justify-content-center align-items-center">
+                @RenderBody()
+            </div>
+            <!-- /content area -->
+            <!-- Footer -->
+            @await Html.PartialAsync("Components/_Footer")
+            <!-- /footer -->
+        </div>
+        <!-- /main content -->
+    </div>
+    <!-- /page content -->
+    @RenderSection("Scripts", required: false)
+
+</body>
+</html>

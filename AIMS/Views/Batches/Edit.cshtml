@@ -1,0 +1,63 @@
+﻿@model AIMS.Models.Batch
+@{
+    ViewData["Title"] = "Edit - Batch";
+}
+
+<form asp-action="Edit">
+    <div class="card">
+        <div class="card-header bg-light header-elements-inline py-2">
+            <h5 class="card-title">@ViewData["Title"]</h5>
+            <div class="header-elements">
+                <partial name="Controls/_Common" />
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-12">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <input type="hidden" asp-for="Id" />
+                    <div class="form-group">
+                        <label asp-for="BranchId" class="form-label"></label>
+                        <select asp-for="BranchId" class="form-control select" asp-items="ViewBag.BranchId"><option value="">---Select---</option></select>
+                        <span asp-validation-for="BranchId" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="SteamId" class="form-label"></label>
+                        <select asp-for="SteamId" class="form-control select" asp-items="ViewBag.SteamId"><option value="">---Select---</option></select>
+                        <span asp-validation-for="SteamId" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="GradeLevelId" class="form-label"></label>
+                        <select asp-for="GradeLevelId" class="form-control select" asp-items="ViewBag.GradeLevelId"><option value="">---Select---</option></select>
+                        <span asp-validation-for="GradeLevelId" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="AcademicYearId" class="form-label"></label>
+                        <select asp-for="AcademicYearId" class="form-control select" asp-items="ViewBag.AcademicYearId"><option value="">---Select---</option></select>
+                        <span asp-validation-for="AcademicYearId" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="AdmissionTypeId" class="form-label"></label>
+                        <select asp-for="AdmissionTypeId" class="form-control select" asp-items="ViewBag.AdmissionTypeId"><option value="">---Select---</option></select>
+                        <span asp-validation-for="AdmissionTypeId" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="NumberOfSections" class="form-label"></label>
+                        <input asp-for="NumberOfSections" class="form-control" autocomplete="off" />
+                        <span asp-validation-for="NumberOfSections" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3 form-check">
+                        <label class="form-check-label">
+                            <input class="form-check-input" asp-for="IsActive" /> @Html.DisplayNameFor(model => model.IsActive)
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer pt-2 pb-2"></div>
+    </div>
+</form>
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    @{await Html.RenderPartialAsync("js/_select2");}
+}

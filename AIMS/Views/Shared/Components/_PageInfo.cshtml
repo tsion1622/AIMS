@@ -1,0 +1,42 @@
+﻿@using Insya.Localization
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels;
+@inject IOptions<AppConfig> AppConfig
+
+<div class="page-header page-header-light">
+    <div class="breadcrumb-line breadcrumb-line-light header-elements-md-inline">
+        <div class="d-flex">
+            <div class="breadcrumb">
+                <a href="/" class="breadcrumb-item"><i class="icon-home2 mr-2"></i> @Html.Raw(Localization.Get("homepage"))</a>
+                <a href="#" class="breadcrumb-item">@Context.Session.GetString("ApplicationName")</a>
+                <span class="breadcrumb-item active">@ViewBag.Title</span>
+            </div>
+            <a href="#" class="header-elements-toggle text-default d-md-none"><i class="icon-more"></i></a>
+        </div>
+        <div class="header-elements d-none">
+            <span class="mr-2">
+                <partial name="Components/_SelectBatch" />
+            </span>
+        </div>
+    </div>
+</div>
+
+<div id="modal_info" class="modal fade">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header @AppConfig.Value.BrandColor py-2">
+                <h5 class="modal-title"><i class="icon-gear mr-2"></i> Options</h5>
+                <a href="#" class="pt-2" data-dismiss="modal">
+                    <i class="icon-cross text-white"></i>
+                </a>
+            </div>
+            <div class="modal-body">
+                <a class="text-info-800 mr-2 font-weight-bold mr-2" asp-action="UserDepartments" asp-controller="Users">
+                    @HttpContextAccessor.HttpContext.Session.GetString("userDepartment")
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

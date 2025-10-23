@@ -1,0 +1,32 @@
+﻿@using Insya.Localization;
+<div class="card">
+    <div class="card-img-actions">
+        <img class="card-img-top img-fluid" src="@Url.Content(Model.Photo)" height="170" alt="">
+        <div class="card-img-actions-overlay card-img-top">
+            <a class="btn btn-outline bg-white text-white border-white border-2">
+                @Model.FullName
+            </a>
+        </div>
+    </div>
+    <div class="card-footer bg-white d-flex justify-content-between align-content-center">
+        <div>
+            User Name: @Model.UserName
+        </div>
+        <div>
+            @Html.Raw(Localization.Get("Status")):  @if (Model.IsActive)
+            {
+                <a href="#" class="badge bg-success dropdown-toggle" data-toggle="dropdown">Active</a>
+                <div class="dropdown-menu dropdown-menu-right">
+                    <a href="@Url.Action("Block","Users",new{Id=Model.Id })" class="dropdown-item"><span class="badge badge-mark mr-2 bg-danger border-danger"></span> Block</a>
+                </div>
+            }
+            else
+            {
+                <a href="#" class="badge bg-danger dropdown-toggle" data-toggle="dropdown">Blocked</a>
+                <div class="dropdown-menu dropdown-menu-right">
+                    <a href="@Url.Action("Activate","Users",new{Id=Model.Id })" class="dropdown-item"><span class="badge badge-mark mr-2 bg-success border-success"></span> Activate</a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
