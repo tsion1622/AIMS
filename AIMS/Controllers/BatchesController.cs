@@ -1,15 +1,17 @@
 ﻿using AIMS.Models;
+using AIMS.Utilities;
+using ClosedXML.Excel;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
-using System.Linq.Dynamic.Core;
 
 namespace AIMS.Controllers
 {
-    public class BatchesController(AIMSContext context) : Controller
+    public class BatchesController(AIMSContext context, HttpContextAccessor httpContext) : Controller
     {
         private readonly AIMSContext _context = context;
+        private readonly HttpContextAccessor _httpContext= httpContext;
 
         [HttpPost]
         public IActionResult GetBatches()
@@ -20,7 +22,7 @@ namespace AIMS.Controllers
                 .Include(b => b.Branch)
                 .Include(b => b.GradeLevel)
                 .Include(b => b.Steam)
-                  
+
                 .Where(x => x.IsDeleted == false)
                 .Select(s => new
                 {
@@ -47,7 +49,7 @@ namespace AIMS.Controllers
                 var returnData = (from manudata in batches select manudata);
                 if (!(string.IsNullOrEmpty(sortColumn) && string.IsNullOrEmpty(sortColumnDirection)))
                 {
-                    returnData = returnData.OrderBy(sortColumn + " " + sortColumnDirection);
+                    //returnData = returnData.OrderBy(sortColumn + " " + sortColumnDirection);
                 }
                 if (!string.IsNullOrEmpty(searchValue))
                 {
@@ -66,15 +68,15 @@ namespace AIMS.Controllers
 
         // GET: Batches
 
-       
+
         public IActionResult Index()
         {
             return View();
         }
         //public async Task<IActionResult> Index()
         //{
-            //var aIMSContext = _context.Batches.Include(b => b.AcademicYear).Include(b => b.AdmissionType).Include(b => b.Branch).Include(b => b.GradeLevel).Include(b => b.Steam);
-            //return View(await aIMSContext.ToListAsync());
+        //var aIMSContext = _context.Batches.Include(b => b.AcademicYear).Include(b => b.AdmissionType).Include(b => b.Branch).Include(b => b.GradeLevel).Include(b => b.Steam);
+        //return View(await aIMSContext.ToListAsync());
         //}
 
 
@@ -96,7 +98,7 @@ namespace AIMS.Controllers
                 .FirstOrDefaultAsync(m => m.Id == id);
             if (batch == null)
             {
-                TempData["Error"] = "The information you're looking for was not found!";return RedirectToAction("Index");
+                TempData["Error"] = "The information you're looking for was not found!"; return RedirectToAction("Index");
             }
 
             return View(batch);
@@ -105,11 +107,11 @@ namespace AIMS.Controllers
         // GET: Batches/Create
         public IActionResult Create()
         {
-            ViewData["AcademicYearId"] = new SelectList(_context.AcademicYears  .Where(x=>x.IsDeleted==false), "Id", "Name");
-            ViewData["AdmissionTypeId"] = new SelectList(_context.AdmissionTypes  .Where(x=>x.IsDeleted==false), "Id", "Name");
-            ViewData["BranchId"] = new SelectList(_context.Branches  .Where(x=>x.IsDeleted==false), "Id", "Name");
-            ViewData["GradeLevelId"] = new SelectList(_context.GradeLevels  .Where(x=>x.IsDeleted==false), "Id", "Name");
-            ViewData["SteamId"] = new SelectList(_context.Streams  .Where(x=>x.IsDeleted==false), "Id", "Name");
+            ViewData["AcademicYearId"] = new SelectList(_context.AcademicYears.Where(x => x.IsDeleted == false), "Id", "Name");
+            ViewData["AdmissionTypeId"] = new SelectList(_context.AdmissionTypes.Where(x => x.IsDeleted == false), "Id", "Name");
+            ViewData["BranchId"] = new SelectList(_context.Branches.Where(x => x.IsDeleted == false), "Id", "Name");
+            ViewData["GradeLevelId"] = new SelectList(_context.GradeLevels.Where(x => x.IsDeleted == false), "Id", "Name");
+            ViewData["SteamId"] = new SelectList(_context.Streams.Where(x => x.IsDeleted == false), "Id", "Name");
             return View();
         }
 
@@ -125,11 +127,11 @@ namespace AIMS.Controllers
                 return RedirectToAction(nameof(Index));
             }
             TempData["Error"] = "An error occured while saving batch. Please review your input.";
-            ViewData["AcademicYearId"] = new SelectList(_context.AcademicYears .Where(x=>x.IsDeleted==false), "Id", "Name", batch.AcademicYearId);
-            ViewData["AdmissionTypeId"] = new SelectList(_context.AdmissionTypes .Where(x=>x.IsDeleted==false), "Id", "Name", batch.AdmissionTypeId);
-            ViewData["BranchId"] = new SelectList(_context.Branches .Where(x=>x.IsDeleted==false), "Id", "Name", batch.BranchId);
-            ViewData["GradeLevelId"] = new SelectList(_context.GradeLevels .Where(x=>x.IsDeleted==false), "Id", "Name", batch.GradeLevelId);
-            ViewData["SteamId"] = new SelectList(_context.Streams .Where(x=>x.IsDeleted==false), "Id", "Name", batch.SteamId);
+            ViewData["AcademicYearId"] = new SelectList(_context.AcademicYears.Where(x => x.IsDeleted == false), "Id", "Name", batch.AcademicYearId);
+            ViewData["AdmissionTypeId"] = new SelectList(_context.AdmissionTypes.Where(x => x.IsDeleted == false), "Id", "Name", batch.AdmissionTypeId);
+            ViewData["BranchId"] = new SelectList(_context.Branches.Where(x => x.IsDeleted == false), "Id", "Name", batch.BranchId);
+            ViewData["GradeLevelId"] = new SelectList(_context.GradeLevels.Where(x => x.IsDeleted == false), "Id", "Name", batch.GradeLevelId);
+            ViewData["SteamId"] = new SelectList(_context.Streams.Where(x => x.IsDeleted == false), "Id", "Name", batch.SteamId);
             return View(batch);
         }
 
@@ -148,11 +150,11 @@ namespace AIMS.Controllers
                 TempData["Error"] = "The information you're looking for was not found!";
                 return RedirectToAction("Index");
             }
-            ViewData["AcademicYearId"] = new SelectList(_context.AcademicYears  .Where(x=>x.IsDeleted==false), "Id", "Name", batch.AcademicYearId);
-            ViewData["AdmissionTypeId"] = new SelectList(_context.AdmissionTypes  .Where(x=>x.IsDeleted==false), "Id", "Name", batch.AdmissionTypeId);
-            ViewData["BranchId"] = new SelectList(_context.Branches  .Where(x=>x.IsDeleted==false), "Id", "Name", batch.BranchId);
-            ViewData["GradeLevelId"] = new SelectList(_context.GradeLevels  .Where(x=>x.IsDeleted==false), "Id", "Name", batch.GradeLevelId);
-            ViewData["SteamId"] = new SelectList(_context.Streams  .Where(x=>x.IsDeleted==false), "Id", "Name", batch.SteamId);
+            ViewData["AcademicYearId"] = new SelectList(_context.AcademicYears.Where(x => x.IsDeleted == false), "Id", "Name", batch.AcademicYearId);
+            ViewData["AdmissionTypeId"] = new SelectList(_context.AdmissionTypes.Where(x => x.IsDeleted == false), "Id", "Name", batch.AdmissionTypeId);
+            ViewData["BranchId"] = new SelectList(_context.Branches.Where(x => x.IsDeleted == false), "Id", "Name", batch.BranchId);
+            ViewData["GradeLevelId"] = new SelectList(_context.GradeLevels.Where(x => x.IsDeleted == false), "Id", "Name", batch.GradeLevelId);
+            ViewData["SteamId"] = new SelectList(_context.Streams.Where(x => x.IsDeleted == false), "Id", "Name", batch.SteamId);
             return View(batch);
         }
 
@@ -189,11 +191,11 @@ namespace AIMS.Controllers
                 return RedirectToAction(nameof(Index));
             }
             TempData["Error"] = "An error occured while saving batch. Please review your input.";
-            ViewData["AcademicYearId"] = new SelectList(_context.AcademicYears  .Where(x=>x.IsDeleted==false), "Id", "Name", batch.AcademicYearId);
-            ViewData["AdmissionTypeId"] = new SelectList(_context.AdmissionTypes  .Where(x=>x.IsDeleted==false), "Id", "Name", batch.AdmissionTypeId);
-            ViewData["BranchId"] = new SelectList(_context.Branches  .Where(x=>x.IsDeleted==false), "Id", "Name", batch.BranchId);
-            ViewData["GradeLevelId"] = new SelectList(_context.GradeLevels  .Where(x=>x.IsDeleted==false), "Id", "Name", batch.GradeLevelId);
-            ViewData["SteamId"] = new SelectList(_context.Streams  .Where(x=>x.IsDeleted==false), "Id", "Name", batch.SteamId);
+            ViewData["AcademicYearId"] = new SelectList(_context.AcademicYears.Where(x => x.IsDeleted == false), "Id", "Name", batch.AcademicYearId);
+            ViewData["AdmissionTypeId"] = new SelectList(_context.AdmissionTypes.Where(x => x.IsDeleted == false), "Id", "Name", batch.AdmissionTypeId);
+            ViewData["BranchId"] = new SelectList(_context.Branches.Where(x => x.IsDeleted == false), "Id", "Name", batch.BranchId);
+            ViewData["GradeLevelId"] = new SelectList(_context.GradeLevels.Where(x => x.IsDeleted == false), "Id", "Name", batch.GradeLevelId);
+            ViewData["SteamId"] = new SelectList(_context.Streams.Where(x => x.IsDeleted == false), "Id", "Name", batch.SteamId);
             return View(batch);
         }
 
@@ -234,17 +236,192 @@ namespace AIMS.Controllers
             var batch = await _context.Batches.FindAsync(id);
             if (batch != null)
             {
-                 batch.IsDeleted = true;
+                batch.IsDeleted = true;
                 _context.Update(batch);
             }
-            
+
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
         private bool BatchExists(int id)
         {
-          return _context.Batches.Any(e => e.Id == id);
+            return _context.Batches.Any(e => e.Id == id);
         }
+
+        [HttpPost]
+        public JsonResult SelectSections(int id)
+        {
+            var _session = _httpContext.HttpContext.Session;
+            _session.SetInt32("SectionId", id);
+            string section = id == 0 ? "All" : id == -1 ? "None" : _context.BatchSections.Find(id).Section;
+            _session.SetString("Section", section);
+
+           
+            return Json(id);
+        }
+
+        //if (id == 0)
+        //{
+
+
+        //}
+        //else if (id == -1)
+        //{
+        //    _session.SetString("Section", "None");
+        //}
+        //else
+        //{
+        //    var batchSection = _context.BatchSections.Find(id);
+
+        //    _session.SetString("Section", batchSection.Section);
+        //}
+        //[HttpPost]
+        public JsonResult GetAcademicYears()
+        {
+            
+            var academicYears = _context.AcademicYears
+                .Where(x => x.IsActive)
+                .Select(s => new
+                {
+                    s.Id,
+                    s.Name,
+                    s.IsCurrent
+                })
+                .ToList();
+
+            var session = _httpContext.HttpContext.Session;
+            int selectedAcademicYearId = session.GetInt32("AcademicYearId") ?? 0;
+
+           
+            if (selectedAcademicYearId == 0)
+            {
+                var current = academicYears.FirstOrDefault(x => x.IsCurrent);
+                if (current != null)
+                {
+                    selectedAcademicYearId = current.Id;
+                    session.SetInt32("AcademicYearId", selectedAcademicYearId);
+                    session.SetString("AcademicYearName", current.Name);
+                }
+            }
+
+            var result = new
+            {
+                academicYears,
+                selectedAcademicYearId
+            };
+
+            return Json(result);
+        }
+
+        #region Batch
+        [HttpPost]
+        public JsonResult GetBatches(int? AcademicYearId)
+        {
+            var _session =_httpContext.HttpContext.Session;
+
+            if (AcademicYearId == null)
+            {
+                AcademicYearId = _session.GetInt32("AcademicYearId") != null ? _session.GetInt32("AcademicYearId") : GetCurrentAcademicYear();
+            }
+            _session.SetInt32("AcademicYearId", AcademicYearId.Value) ;
+
+            var Batches = _context.Batches.Where(x => x.AcademicYearId == AcademicYearId && x.IsDeleted == false);
+
+            var streams = Batches.Select(x => x.Steam).Distinct().Select(s => new
+            {
+                s.Id,
+                s.Name,
+                s.IsActive,
+                s.IsDeleted,
+                batches = s.Batches.Where(x => x.AcademicYearId == AcademicYearId).Select(b => new
+                {
+                    b.Id,
+                    b.AcademicYearId,
+                    AcademicYear = b.AcademicYear.Name,
+                    b.GradeLevelId,
+                    GradeLevel = b.GradeLevel.Name,
+                    b.SteamId,
+                    Stream = b.Steam.Name,
+                    b.NumberOfSections,
+                    b.IsDeleted,
+                    sections = b.BatchSections.Select(sec => new
+                    {
+                        sec.Id,
+                        Name = sec.Section,
+                        sec.IsActive,
+                        sec.IsDeleted
+                    })
+                })
+            });
+
+
+            return Json(streams);
+        }
+
+        public IActionResult SelectBatch(int? BatchId, int? SectionId)
+        {
+            var session = _httpContext.HttpContext.Session;
+            int batchId = 0;
+            int sectionId = 0;
+
+            if (BatchId.HasValue)
+            {
+                batchId = BatchId.Value;
+            }
+            else
+            {
+                var storedBatchId = session.GetInt32("BatchId");
+                if (storedBatchId.HasValue)
+                {
+                    batchId = storedBatchId.Value;
+                }
+            }
+
+            var batch = _context.Batches
+                .Include(b => b.GradeLevel)
+                .Include(b => b.AcademicYear)
+                .Include(b => b.Steam)
+                .FirstOrDefault(b => b.Id == batchId);
+
+            if (batch != null)
+            {
+                session.SetInt32("BatchId", batchId);
+                session.SetString("Batch",
+                    $"{batch.GradeLevel?.Name} | {batch.AcademicYear?.Name} | {batch.Steam?.Name}");
+            }
+
+            if (SectionId.HasValue)
+            {
+                sectionId = SectionId.Value;
+                session.SetInt32("SectionId", sectionId);
+            }
+
+           
+            var referer = Request.Headers["Referer"].ToString();
+            if (!string.IsNullOrEmpty(referer))
+                return Redirect(referer);
+
+            return RedirectToAction("Index"); 
+        }
+
+        #endregion
+
+
+        private int GetCurrentAcademicYear()
+        {
+            var CurrentAcademicYears = _context.AcademicYears.Where(x => x.IsActive && x.IsCurrent);
+            if (CurrentAcademicYears.Any())
+            {
+                return CurrentAcademicYears.FirstOrDefault().Id;
+            }
+            else
+            {
+                var AcademicYears = _context.AcademicYears.Where(x => x.IsActive);
+                return AcademicYears.Any() ? AcademicYears.FirstOrDefault().Id : 0;
+            }
+        }
+
+
     }
 }

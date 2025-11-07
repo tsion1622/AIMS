@@ -64,6 +64,7 @@
     </div>
 </form>
 @section Scripts {
+    <partial name="js/_batch_selector" />
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
     @{await Html.RenderPartialAsync("js/_select2");}
 }

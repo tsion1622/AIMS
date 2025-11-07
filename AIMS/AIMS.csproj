@@ -2931,6 +2931,7 @@
     <Folder Include="wwwroot\ImportDocuments\Students\1\" />
     <Folder Include="wwwroot\AttachedDocuments\" />
     <Folder Include="wwwroot\uploads\" />
+    <Folder Include="_context\" />
   </ItemGroup>
 
   <ItemGroup>

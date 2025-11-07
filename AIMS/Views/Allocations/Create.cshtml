@@ -1,0 +1,76 @@
+﻿@using Insya.Localization;
+@model AIMS.Models.InstructorAllocation
+@{
+	ViewBag.Title = Localization.Get("InstructorAllocation");
+	ViewBag.PageDescription = Localization.Get("Create");
+}
+@using (Html.BeginForm())
+{
+    @Html.Partial("Controls/_Common")
+    <div class="card">
+         @Html.AntiForgeryToken()
+         <div class="card-header bg-light">
+            <h5 class="card-title">
+                 @Localization.Get("Create") | @Localization.Get("InstructorAllocation")
+            </h5>
+            <div class="card-tools">
+                <button type="button" class="btn btn-tool" data-card-widget="collapse">
+                    <i class="fas fa-minus"></i>
+                </button>
+                <button type="button" class="btn btn-tool" data-card-widget="remove">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    @Html.ValidationSummary(true)
+                   <div class="form-group">
+ 
+                        @Html.LabelFor(model => model.BatchId,Localization.Get("Batch"), new { @class = "form-label font-weight-semibold" })
+				        @Html.DropDownList("BatchId", (SelectList)ViewBag.BatchId, string.Empty, new { @class = "form-control" })
+                        @Html.ValidationMessageFor(model => model.BatchId)
+                    </div>
+                   <div class="form-group">
+ 
+                        @Html.LabelFor(model => model.SectionId,Localization.Get("Section"), new { @class = "form-label font-weight-semibold" })
+				        @Html.DropDownList("SectionId", (SelectList)ViewBag.SectionId, string.Empty, new { @class = "form-control" })
+                        @Html.ValidationMessageFor(model => model.SectionId)
+                    </div>
+                   <div class="form-group">
+ 
+                        @Html.LabelFor(model => model.SubjectId,Localization.Get("Subject"), new { @class = "form-label font-weight-semibold" })
+				        @Html.DropDownList("SubjectId", (SelectList)ViewBag.SubjectId, string.Empty, new { @class = "form-control" })
+                        @Html.ValidationMessageFor(model => model.SubjectId)
+                    </div>
+                   <div class="form-group">
+ 
+                        @Html.LabelFor(model => model.UserId,Localization.Get("User"), new { @class = "form-label font-weight-semibold" })
+				        @Html.DropDownList("UserId", (SelectList)ViewBag.UserId, string.Empty, new { @class = "form-control" })
+                        @Html.ValidationMessageFor(model => model.UserId)
+                    </div>
+                   <div class="form-group">
+                        @Html.LabelFor(model => model.AllocatedDate,Localization.Get("AllocatedDate"), new { @class = "form-label font-weight-semibold" })
+                        @Html.TextBoxFor(model => model.AllocatedDate, new {@class="form-control"})
+                        @Html.ValidationMessageFor(model => model.AllocatedDate)
+                    </div>
+		          @*  <input type="hidden" name="ActionBy" value="@Session["ActionBy"]" /> *@
+                </div>
+            </div>
+	    </div>
+        <div class="card-footer">
+        
+        </div>
+    </div>
+}
+
+@section Scripts {
+    Scripts.Render("~/bundles/jqueryval")
+	
+    <script type="text/javascript">
+		    $('#AllocatedDate').daterangepicker({singleDatePicker: true,startDate: moment()});
+	        </script>
+}
+
+

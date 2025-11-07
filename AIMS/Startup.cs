@@ -115,4 +115,12 @@ public class Startup
             endpoints.MapHangfireDashboard("/bgworker");
         });
     }
+
+    public static class Appconfig
+    {
+        public static void ChangeMenuType(int menuId, string id, string subject, string something, string section, string title)
+        {
+            // Same logic as before
+        }
+    }
 }

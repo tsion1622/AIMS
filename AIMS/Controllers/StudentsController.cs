@@ -14,20 +14,22 @@ namespace AIMS.Controllers
         [HttpPost]
         public IActionResult GetStudents()
         {
-            var students = _context.Students.Where(x => x.IsDeleted == false)
+            var students = _context.Students
+                .Where(x => x.IsDeleted == false)
                 .Include(s => s.ActionByNavigation)
                 .Include(s => s.Nationality)
-                .Include(s=> s.Sex)
+                .Include(s => s.Sex)
                 .Select(s => new
                 {
                     s.Id,
                     s.IdNumber,
-                    FullName=$"{s.FirstName} {s.MiddleName} {s.LastName}" ,
-                    Sex= s.Sex.Name,
+                    FullName = s.FirstName + " " + s.MiddleName + " " + s.LastName,
+                    Sex = s.Sex.Name,
                     s.DateOfBirth,
-                    Nationality=s.Nationality.Name,
+                    Nationality = s.Nationality.Name,
                     s.IsActive
                 });
+
             try
             {
                 var draw = Request.Form["draw"].FirstOrDefault();
@@ -36,20 +38,27 @@ namespace AIMS.Controllers
                 var sortColumn = Request.Form["columns[" + Request.Form["order[0][column]"].FirstOrDefault() + "][name]"].FirstOrDefault();
                 var sortColumnDirection = Request.Form["order[0][dir]"].FirstOrDefault();
                 var searchValue = Request.Form["search[value]"].FirstOrDefault();
+
                 int pageSize = length != null ? Convert.ToInt32(length) : 0;
                 int skip = start != null ? Convert.ToInt32(start) : 0;
                 int recordsTotal = 0;
-                var returnData = (from manudata in students select manudata);
+
+                var returnData = students;
+
                 if (!(string.IsNullOrEmpty(sortColumn) && string.IsNullOrEmpty(sortColumnDirection)))
                 {
                     returnData = returnData.OrderBy(sortColumn + " " + sortColumnDirection);
                 }
+
                 if (!string.IsNullOrEmpty(searchValue))
                 {
                     returnData = returnData.Where(m => m.FullName.Contains(searchValue));
                 }
+
                 recordsTotal = returnData.Count();
+
                 var data = returnData.Skip(skip).Take(pageSize).ToList();
+
                 var jsonData = new { draw, recordsFiltered = recordsTotal, recordsTotal, data };
                 return Ok(jsonData);
             }
@@ -61,7 +70,7 @@ namespace AIMS.Controllers
 
         // GET: Students
 
-       
+
         public IActionResult Index()
         {
             return View();

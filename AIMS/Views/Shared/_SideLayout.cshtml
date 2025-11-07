@@ -303,7 +303,8 @@
     <partial name="Components/_Popup" />
     @await RenderSectionAsync("Scripts", required: false)
     <script src="~/Content/global/js/plugins/ui/perfect_scrollbar.min.js"></script>
-    @{await Html.RenderPartialAsync("js/_batch_selector");}
+    @* @{await Html.RenderPartialAsync("js/_batch_selector");} *@
+
     <script>
         $(document).ready(function () {
             $(".menu-text").each(function () {

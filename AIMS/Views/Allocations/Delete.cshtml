@@ -1,0 +1,108 @@
+﻿@using Insya.Localization;
+@model AIMS.Models.InstructorAllocation
+
+@{
+    ViewBag.Title = Localization.Get("InstructorAllocation");
+	ViewBag.PageDescription = Localization.Get("Delete");
+}
+
+@using (Html.BeginForm())
+{
+    @Html.AntiForgeryToken()
+    @Html.Partial("Controls/_Common")
+}
+
+<div class="card">
+    <div class="card-header bg-light">
+        <h5 class="card-title">
+           @Localization.Get("Delete") | @Localization.Get("InstructorAllocation")
+        </h5>
+        <div class="card-tools">
+            <button type="button" class="btn btn-tool" data-card-widget="collapse">
+                <i class="fas fa-minus"></i>
+            </button>
+            <button type="button" class="btn btn-tool" data-card-widget="remove">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="card-body">
+        <div class="alert alert-danger alert-arrow-left alert-styled-left alpha-danger alert-dismissible">
+            <button type="button" class="close" data-dismiss="alert"><span>×</span></button>
+            @Localization.Get("areyousure")
+        </div>
+        <div class="row">
+            <div class="col-md-6">
+                <table class="table table-hover table-sm">
+                        <tr>
+                            <th>
+ 
+           	                    @Localization.Get("AllocatedDate")
+                            </th>
+                            <td>
+                                @Html.DisplayFor(model => model.AllocatedDate)
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>
+ 
+           	                    @Localization.Get("IsActive")
+                            </th>
+                            <td>
+                                @Html.DisplayFor(model => model.IsActive)
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>
+ 
+           	                    @Localization.Get("Batch")
+                            </th>
+                            <td>
+                                @Html.DisplayFor(model => model.Batch.Id)
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>
+ 
+           	                    @Localization.Get("BatchSection")
+                            </th>
+                           @*  <td>
+                                @Html.DisplayFor(model => model.BatchSection.Section)
+                            </td> *@
+                        </tr>
+                        <tr>
+                            <th>
+ 
+           	                    @Localization.Get("Employee")
+                            </th>
+                            @* <td>
+                                @Html.DisplayFor(model => model.Employee.RecordNumber)
+                            </td> *@
+                        </tr>
+                        <tr>
+                            <th>
+ 
+           	                    @Localization.Get("Employee1")
+                            </th>
+                           @*  <td>
+                                @Html.DisplayFor(model => model.Employee1.RecordNumber)
+                            </td> *@
+                        </tr>
+                        <tr>
+                            <th>
+ 
+           	                    @Localization.Get("Subject")
+                            </th>
+                            <td>
+                                @Html.DisplayFor(model => model.Subject.Name)
+                            </td>
+                        </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer">
+        
+    </div>
+</div>

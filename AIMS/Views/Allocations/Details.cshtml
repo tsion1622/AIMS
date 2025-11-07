@@ -1,0 +1,84 @@
+﻿@using Insya.Localization
+@model AIMS.Models.InstructorAllocation
+
+@{
+    ViewData["Title"] = "Instructor Allocation - Details";
+}
+
+<div class="card">
+    <div class="card-header bg-light header-elements-inline py-2">
+        <h5 class="card-title">@ViewData["Title"]</h5>
+       @*  <div class="header-elements">
+            <partial name="Controls/_Common" />
+        </div> *@
+    </div>
+
+    <div class="card-body p-0">
+        <div class="row">
+            <!-- LEFT COLUMN -->
+            <div class="col-md-6">
+                <table class="table table-xs">
+                    <tr>
+                        <td>@Localization.Get("Subject")</td>
+                        <th>@Model.Subject?.Name</th>
+                    </tr>
+                    <tr>
+                        <td>@Localization.Get("Batch")</td>
+                        <th>
+                            @Model.Batch?.GradeLevel?.Name |
+                            @Model.Batch?.AcademicYear?.Name |
+                            @Model.Batch?.AdmissionType?.Name
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>@Localization.Get("Branch")</td>
+                        <th>@Model.Batch?.Branch?.Name</th>
+                    </tr>
+                    <tr>
+                        <td>@Localization.Get("Section")</td>
+                        <th>@Model.Section</th>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- RIGHT COLUMN -->
+            <div class="col-md-6">
+                <table class="table table-xs">
+                    <tr>
+                        <td>@Localization.Get("User ID")</td>
+                        <th>@Model.UserId</th>
+                    </tr>
+                    <tr>
+                        <td>@Localization.Get("Allocated Date")</td>
+                        <th>@Model.AllocatedDate.ToString("yyyy-MM-dd")</th>
+                    </tr>
+                    <tr>
+                        <td>@Localization.Get("Is Active")</td>
+                        <th>
+                            @if (Model.IsActive)
+                            {
+                                <span class="badge bg-success">@Localization.Get("Active")</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">@Localization.Get("Inactive")</span>
+                            }
+                        </th>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-footer text-end">
+        <a asp-action="Active" class="btn btn-outline-secondary btn-sm">
+            <i class="fa fa-arrow-left"></i> @Localization.Get("Back to List")
+        </a>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary btn-sm">
+            <i class="fa fa-edit"></i> @Localization.Get("Edit")
+        </a>
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger btn-sm">
+            <i class="fa fa-trash"></i> @Localization.Get("Delete")
+        </a>
+    </div>
+</div>

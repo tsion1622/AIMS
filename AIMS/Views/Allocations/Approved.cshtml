@@ -1,0 +1,119 @@
+﻿@using Insya.Localization;
+@model IEnumerable<AIMS.Models.InstructorAllocation>
+
+@{
+    ViewBag.Title = Localization.Get("InstructorAllocation");
+    ViewBag.PageDescription = Localization.Get("Index");
+}
+
+@* @Html.Partial("Controls/_Common") *@
+
+<div class="card">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">@Localization.Get("Index") | @Localization.Get("InstructorAllocation")</h5>
+        <div class="card-tools">
+            <button type="button" class="btn btn-tool" data-card-widget="collapse"><i class="fas fa-minus"></i></button>
+            <button type="button" class="btn btn-tool" data-card-widget="remove"><i class="fas fa-times"></i></button>
+        </div>
+    </div>
+
+    <div class="card-body p-0">
+        @if (Model != null && Model.Any())
+        {
+            <table class="table table-head-fixed table-hover IndexTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>@Html.ActionLink(Localization.Get("AllocatedDate"), "Index", new { Sorting_Order = "AllocatedDate", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th>
+                        <th>@Html.ActionLink(Localization.Get("IsActive"), "Index", new { Sorting_Order = "IsActive", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th>
+                        <th>@Html.ActionLink(Localization.Get("Batch"), "Index", new { Sorting_Order = "Batch", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th>
+                        <th>@Html.ActionLink(Localization.Get("BatchSection"), "Index", new { Sorting_Order = "BatchSection", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th>
+                        <th>@Html.ActionLink(Localization.Get("Employee"), "Index", new { Sorting_Order = "Employee", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th>
+                        <th>@Html.ActionLink(Localization.Get("Employee1"), "Index", new { Sorting_Order = "Employee1", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th>
+                        <th>@Html.ActionLink(Localization.Get("Subject"), "Index", new { Sorting_Order = "Subject", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th>
+                        <th class="text-center" style="width:30px"><i class="icon-menu-open2"></i></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.AllocatedDate.ToString("yyyy-MM-dd")</td>
+                            <td>
+                                @if (item.IsActive)
+                                {
+                                    <span class="badge bg-success">@Localization.Get("Active")</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">@Localization.Get("Inactive")</span>
+                                }
+                            </td>
+                            <td>@item.Batch?.Id</td>
+                           @*  <td>@item.BatchSection?.Section</td>
+                            <td>@item.Employee?.RecordNumber</td>
+                            <td>@item.Employee1?.RecordNumber</td> *@
+                            <td>@item.Subject?.Name</td>
+                            <td class="text-center">
+                                <div class="dropdown">
+                                    <a href="#" class="dropdown-toggle text-dark" data-bs-toggle="dropdown">
+                                        <i class="fas fa-bars"></i>
+                                    </a>
+                                    <div class="dropdown-menu dropdown-menu-end">
+                                        <a href="@Url.Action("Details", new { id = item.Id })" class="dropdown-item">
+                                            <i class="fas fa-list"></i> @Localization.Get("ViewDetails")
+                                        </a>
+                                        <div class="dropdown-divider"></div>
+                                        <a href="@Url.Action("Edit", new { id = item.Id })" class="dropdown-item">
+                                            <i class="fas fa-edit"></i> @Localization.Get("Edit")
+                                        </a>
+                                        <a href="@Url.Action("Delete", new { id = item.Id })" class="dropdown-item">
+                                            <i class="fas fa-trash-alt"></i> @Localization.Get("Remove")
+                                        </a>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="alert alert-info text-center m-3">
+                @Localization.Get("No instructor allocations found.")
+            </div>
+        }
+    </div>
+
+    <div class="card-footer text-center">
+       @*  Page @(Model.PageCount < Model.PageNumber ? 0 : Model.PageNumber) of @Model.PageCount
+
+        @Html.PagedListPager(Model, page => Url.Action("Index", new { page, Sorting_Order = ViewBag.CurrentSortOrder, Filter_Value = ViewBag.FilterValue }), new PagedListRenderOptions
+        {
+            DisplayLinkToFirstPage = PagedListDisplayMode.IfNeeded,
+                DisplayLinkToLastPage = PagedListDisplayMode.IfNeeded,
+                DisplayLinkToPreviousPage = PagedListDisplayMode.Always,
+                DisplayLinkToNextPage = PagedListDisplayMode.Always,
+                DisplayLinkToIndividualPages = true,
+                MaximumPageNumbersToDisplay = 5,
+                UlElementClasses = new[] { "pagination justify-content-center mb-0" },
+                LiElementClasses = new[] { "page-item" },
+                PageClasses = new[] { "page-link" }
+                })
+    *@
+            </div>
+
+</div>
+
+
+@section Scripts {
+    <link rel="stylesheet" href="~/lib/datatables/datatables.min.css" />
+    <script src="~/lib/jquery/jquery.min.js"></script>
+    <script src="~/lib/datatables/datatables.min.js"></script>
+
+    <script>
+        function export_data() {
+            window.location = '@Url.Action("export")';
+        }
+    </script>
+}

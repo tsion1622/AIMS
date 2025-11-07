@@ -1,0 +1,33 @@
+﻿@using Insya.Localization
+@model AIMS.Models.InstructorAllocation
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 text-secondary">
+            <a href="@Url.Action("Active", "Allocations")" class="btn btn-outline-info btn-sm">
+                <i class="fa fa-arrow-left"></i> @Localization.Get("Back To List")
+            </a>
+        </h5>
+    </div>
+
+    <div class="card-body">
+        <h4 class="card-title text-primary mb-2">
+            @Model?.Subject?.Name  No Subject
+        </h4>
+
+        <p class="card-text text-muted">
+            <small>
+                @Model?.Batch?.GradeLevel?.Name |
+                @Model?.Batch?.AcademicYear?.Name |
+                @Model?.Batch?.AdmissionType?.Name|
+                @Model?.Batch?.Branch?.Name
+            </small>
+        </p>
+
+        <div class="mt-2">
+            <span class="badge bg-purple text-white">
+                @Localization.Get("Section"): @(Model?.Section?.Section ?? "N/A")
+            </span>
+        </div>
+    </div>
+</div>

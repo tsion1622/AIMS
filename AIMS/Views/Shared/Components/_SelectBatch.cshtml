@@ -1,152 +1,44 @@
 ﻿@using Insya.Localization
-@using Microsoft.Extensions.Options
-@using AIMS.ViewModels;
-@inject IOptions<AppConfig> AppConfig
-@inject IHtmlHelper Html
-@inject IHttpContextAccessor _httpContext
-@{
-    int? batchId = _httpContext.HttpContext.Session.GetInt32("BatchId");
-    string batchName = _httpContext.HttpContext.Session.GetString("BatchName");
 
-    int? section = _httpContext.HttpContext.Session.GetInt32("section");
-    string sectionName = _httpContext.HttpContext.Session.GetString("sectionName");
-}
-
-<span id="batchSelector">
-    <a href="#" class="text-info-800" data-toggle="modal" data-target="#mdl_selectDepartment" onclick="GetAcademicPrograms()">
-        @if (!string.IsNullOrEmpty(batchName))
+<div class="btn-group btn-group-sm">
+    <a href="#" class="btn btn-link text-info text-bold pt-1" data-toggle="modal" data-target="#modal_batch">
+       @*  @if (Session["BatchId"] != null)
         {
-            <i class="icon-location3"></i>
-            @Html.Raw(batchName)
+            @Session["Batch"]
         }
         else
         {
-            <span class="font-weight-bold">
-                @Localization.Get("Select department you want to work on")
-            </span>
-        }
+            @Localization.Get("Not Selected")
+        } *@
+        Selected Batch Name
     </a>
+</div>
 
-    <span id="sectionSelector">
-        <label class="font-weight-bold mx-2 border-left-2 border-left-success-800">
-            &nbsp;&nbsp;
-        </label>
 
-        <a href="#" class="text-info-800 font-weight-bold" data-toggle="modal" data-target="#mdl_selectSection" onclick="GetSections()">
-            @if (!string.IsNullOrEmpty(sectionName))
-            {
-                @Html.Raw(sectionName)
-            }
-            else
-            {
-                @Localization.Get("--Section--")
-            }
-        </a>
-    </span>
-</span>
-
-<div id="mdl_selectDepartment" class="modal fade">
-    <div class="modal-dialog modal-xl">
+<div class="modal fade" id="modal_batch">
+    <div class="modal-dialog">
         <div class="modal-content">
-            <div class="modal-header @AppConfig.Value.BrandColor py-2">
-                <h5 class="modal-title">
-                    <i class="icon-check2 mr-2"></i>@Localization.Get("Select Batch")
-                </h5>
+            <div class="modal-header bg-dark">
+                <h4 class="modal-title">Select Batch</h4>
                 <a href="#" class="pt-2" data-dismiss="modal">
-                    <i class="icon-cross text-white"></i>
+                    <i class="fas fa-times text-white"></i>
                 </a>
             </div>
-            <div class="modal-body p-1">
-                <div class="row">
-                    <div class="col-md-5 border-right-1 border-right-dashed">
-
-                        <div class="card shadow-0 border-0">
-                            <div class="card-header bg-light header-elements-inline py-2">
-                                <h5 class="card-title">
-                                    @Localization.Get("Academic Programs")
-                                </h5>
-                                <div class="header-elements">
-                                    <div class="input-group">
-                                        <input type="text" class="form-control" id="departmentName" />
-                                        <button class="btn btn-outline-info btn-sm" onclick="GetAcademicPrograms()">
-                                            <i class="icon-search4"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="card-body p-0">
-                                <table class="table table-border-dashed table-sm table-hover p-0" id="tblAcademicProgram">
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-7">
-                        <div class="card shadow-0 border-0">
-                            <div class="card-header bg-light header-elements-inline py-2">
-                                <h5 class="card-title">
-                                    @Localization.Get("Batches")
-                                </h5>
-                                <div class="header-elements">
-                                    <div class="input-group">
-                                        <input type="text" class="form-control" id="batchName" />
-                                        <button class="btn btn-outline-info btn-sm" onclick="GetBatches()">
-                                            <i class="icon-search4"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="card-body p-0">
-
-                                <table class="table table-sm table-border-dashed table-hover" id="tblBatchs">
-                                    <thead>
-                                        <tr>
-                                            <th>#</th>
-                                            <th>Year</th>
-                                            <th>Program</th>
-                                            <th>Admisstion Type</th>
-                                            <th>Btach Type</th>
-                                            <th>
-
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
+            <div class="modal-body">
+                <ul class="nav nav-tabs" id="Tab_Batch" role="tablist">
+                </ul>
+                <div class="tab-content" id="Tab_Content_Batch">
                 </div>
+            </div>
+            <div class="modal-footer justify-content-between">
             </div>
         </div>
     </div>
 </div>
 
-<div id="mdl_selectSection" class="modal fade">
-    <div class="modal-dialog modal-sm">
-        <div class="modal-content">
-            <div class="modal-header @AppConfig.Value.BrandColor py-2">
-                <h5 class="modal-title">
-                    <i class="icon-check2 mr-2"></i>@Localization.Get("Section Selector")
-                </h5>
-                <a href="#" class="pt-2" data-dismiss="modal">
-                    <i class="icon-cross text-white"></i>
-                </a>
-            </div>
-            <div class="modal-body p-2 mb-4">
-                <div class="form-group">
-                    <label class="font-weight-bold mb-1">
-                        @Localization.Get("Select Section")
-                    </label>
-                    <select class="form-control" name="sectionId" id="section_selector">
-                    </select>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-success btn-sm" onclick="selectSection()">
-                    <i class="icon-check mr-2"></i> @Localization.Get("Select")
-                </button>
-            </div>
-        </div>
+@* <div class="form-inline">
+    <div class="input-group-sm">
+        <select id="BatchSectionId" name="SectionId" class="form-control">
+        </select>
     </div>
-</div>
+</div> *@

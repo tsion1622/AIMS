@@ -115,7 +115,7 @@ namespace AIMS.Controllers
                 return RedirectToAction("Index", "Users");
             }
             string photoUrl = user.Photo != null ? user.Photo : user.Employee.SexId == (int)Gander.Male ? "~/Content/img/user/Male_No_Image.jpg" : "~/Content/img/user/Female_No_Image.jpg";
-           _config.changeMenuType((int)menuTypes.User, id.ToString(), user.Employee.FirstName, photoUrl, user.Employee.Sex.Name + ", " + user.IsActive);
+           _config.changeMenuType((int)menuTypes.Employee, id.ToString(), user.Employee.FirstName, photoUrl, user.Employee.Sex.Name + ", " + user.IsActive);
             _httpContext.HttpContext.Session.SetInt32("SelectdUserId", id.Value);
             return View(user);
         }

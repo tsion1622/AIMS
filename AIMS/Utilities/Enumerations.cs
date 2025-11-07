@@ -2,11 +2,11 @@
 public enum menuTypes
 {
     General = 1,
-    Batch = 2,
-    Student = 3,
-    User= 4,
-    AllocatedCourse= 5,
-    AcademicProgram= 6
+    //Batch = 2,
+    Student = 2,
+    Employee= 1002,
+    Allocation = 1003,
+    //AcademicProgram= 6
 }
 
 public enum documentType
