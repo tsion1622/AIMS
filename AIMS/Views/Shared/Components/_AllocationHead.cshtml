@@ -2,12 +2,15 @@
 @model AIMS.Models.InstructorAllocation
 
 <div class="card shadow-sm mb-4">
-    <div class="card-header bg-light d-flex justify-content-between align-items-center">
-        <h5 class="mb-0 text-secondary">
-            <a href="@Url.Action("Active", "Allocations")" class="btn btn-outline-info btn-sm">
-                <i class="fa fa-arrow-left"></i> @Localization.Get("Back To List")
-            </a>
-        </h5>
+    <div class="card-header bg-light header-elements-inline py-2">
+        <h5 class="card-title">
+            @ViewData["Title"]>
+            </h5>
+        <div class="header-elements">
+        <a href="@Url.Action("Active", "Allocations")" class="btn btn-outline-info btn-sm">
+            <i class="fa fa-arrow-left"></i> @Localization.Get("Back To List")
+        </a>
+        </div>
     </div>
 
     <div class="card-body">

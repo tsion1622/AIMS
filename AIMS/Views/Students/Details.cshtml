@@ -26,63 +26,7 @@
                             @Html.DisplayNameFor(model => model.FirstName)
                         </td>
                         <th>
-                            @Html.DisplayFor(model => model.FirstName)
-                        </th>
-                    </tr>
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.MiddleName)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.MiddleName)
-                        </th>
-                    </tr>
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.LastName)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.LastName)
-                        </th>
-                    </tr>
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.DateOfBirth)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.DateOfBirth)
-                        </th>
-                    </tr>
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.CreatedDate)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.CreatedDate)
-                        </th>
-                    </tr>
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.IsActive)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.IsActive)
-                        </th>
-                    </tr>
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.ActionByNavigation)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.ActionByNavigation.FirstName)
-                        </th>
-                    </tr>
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.Nationality)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.Nationality.Name)
+                            @Html.DisplayFor(model => model.FirstName) @Html.DisplayFor(model => model.MiddleName) @Html.DisplayFor(model => model.LastName)
                         </th>
                     </tr>
                     <tr>
@@ -93,7 +37,54 @@
                             @Html.DisplayFor(model => model.Sex.Name)
                         </th>
                     </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.DateOfBirth)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.DateOfBirth)
+                        </th>
+                    </tr>
+                  
                 </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table table-xs">
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.Nationality)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.Nationality.Name)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.CreatedDate)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.CreatedDate)
+                        </th>
+                    </tr>
+                  
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.ActionByNavigation)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.ActionByNavigation.FirstName)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.IsActive)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.IsActive)
+                        </th>
+                    </tr>
+                </table>
+
             </div>
         </div>
     </div>

@@ -14,7 +14,7 @@ namespace AIMS.Controllers
         private readonly HttpContextAccessor _httpContext= httpContext;
 
         [HttpPost]
-        public IActionResult GetBatches()
+        public IActionResult GetBatcheList()
         {
             var batches = _context.Batches
                 .Include(b => b.AcademicYear)
@@ -22,6 +22,7 @@ namespace AIMS.Controllers
                 .Include(b => b.Branch)
                 .Include(b => b.GradeLevel)
                 .Include(b => b.Steam)
+                
 
                 .Where(x => x.IsDeleted == false)
                 .Select(s => new
@@ -73,14 +74,7 @@ namespace AIMS.Controllers
         {
             return View();
         }
-        //public async Task<IActionResult> Index()
-        //{
-        //var aIMSContext = _context.Batches.Include(b => b.AcademicYear).Include(b => b.AdmissionType).Include(b => b.Branch).Include(b => b.GradeLevel).Include(b => b.Steam);
-        //return View(await aIMSContext.ToListAsync());
-        //}
-
-
-        // GET: Batches/Details/5
+       
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null || _context.Batches == null)
@@ -121,17 +115,39 @@ namespace AIMS.Controllers
         {
             if (ModelState.IsValid)
             {
-                _context.Add(batch);
-                await _context.SaveChangesAsync();
-                TempData["Success"] = "batch saved successfully.";
-                return RedirectToAction(nameof(Index));
+                
+                bool batchExists = await _context.Batches.AnyAsync(b =>
+                    b.BranchId == batch.BranchId &&
+                    b.AcademicYearId == batch.AcademicYearId &&
+                    b.GradeLevelId == batch.GradeLevelId &&
+                    b.SteamId == batch.SteamId &&
+                    b.AdmissionTypeId == batch.AdmissionTypeId
+                );
+
+                if (batchExists)
+                {
+                    TempData["Error"] = "A batch with the same Branch, Academic Year, Grade Level, Stream, and Admission Type already exists.";
+                }
+                else
+                {
+                    _context.Add(batch);
+                    await _context.SaveChangesAsync();
+                    TempData["Success"] = "Batch saved successfully.";
+                    return RedirectToAction(nameof(Index));
+                }
             }
-            TempData["Error"] = "An error occured while saving batch. Please review your input.";
-            ViewData["AcademicYearId"] = new SelectList(_context.AcademicYears.Where(x => x.IsDeleted == false), "Id", "Name", batch.AcademicYearId);
-            ViewData["AdmissionTypeId"] = new SelectList(_context.AdmissionTypes.Where(x => x.IsDeleted == false), "Id", "Name", batch.AdmissionTypeId);
-            ViewData["BranchId"] = new SelectList(_context.Branches.Where(x => x.IsDeleted == false), "Id", "Name", batch.BranchId);
-            ViewData["GradeLevelId"] = new SelectList(_context.GradeLevels.Where(x => x.IsDeleted == false), "Id", "Name", batch.GradeLevelId);
-            ViewData["SteamId"] = new SelectList(_context.Streams.Where(x => x.IsDeleted == false), "Id", "Name", batch.SteamId);
+            else
+            {
+                TempData["Error"] = "An error occurred while saving batch. Please review your input.";
+            }
+
+           
+            ViewData["AcademicYearId"] = new SelectList(_context.AcademicYears.Where(x => !x.IsDeleted), "Id", "Name", batch.AcademicYearId);
+            ViewData["AdmissionTypeId"] = new SelectList(_context.AdmissionTypes.Where(x => !x.IsDeleted), "Id", "Name", batch.AdmissionTypeId);
+            ViewData["BranchId"] = new SelectList(_context.Branches.Where(x => !x.IsDeleted), "Id", "Name", batch.BranchId);
+            ViewData["GradeLevelId"] = new SelectList(_context.GradeLevels.Where(x => !x.IsDeleted), "Id", "Name", batch.GradeLevelId);
+            ViewData["SteamId"] = new SelectList(_context.Streams.Where(x => !x.IsDeleted), "Id", "Name", batch.SteamId);
+
             return View(batch);
         }
 
@@ -170,32 +186,54 @@ namespace AIMS.Controllers
 
             if (ModelState.IsValid)
             {
-                try
+                
+                bool batchExists = await _context.Batches.AnyAsync(b =>
+                    b.Id != batch.Id &&
+                    b.BranchId == batch.BranchId &&
+                    b.AcademicYearId == batch.AcademicYearId &&
+                    b.GradeLevelId == batch.GradeLevelId &&
+                    b.SteamId == batch.SteamId &&
+                    b.AdmissionTypeId == batch.AdmissionTypeId
+                );
+
+                if (batchExists)
                 {
-                    _context.Update(batch);
-                    await _context.SaveChangesAsync();
+                    TempData["Error"] = "Another batch with the same Branch, Academic Year, Grade Level, Stream, and Admission Type already exists.";
                 }
-                catch (DbUpdateConcurrencyException)
+                else
                 {
-                    if (!BatchExists(batch.Id))
+                    try
                     {
-                        TempData["Error"] = "The information you're looking for was not found!";
-                        return RedirectToAction("Index");
+                        _context.Update(batch);
+                        await _context.SaveChangesAsync();
+                        TempData["Success"] = "Batch updated successfully.";
+                        return RedirectToAction(nameof(Index));
                     }
-                    else
+                    catch (DbUpdateConcurrencyException)
                     {
-                        throw;
+                        if (!BatchExists(batch.Id))
+                        {
+                            TempData["Error"] = "The information you're looking for was not found!";
+                            return RedirectToAction("Index");
+                        }
+                        else
+                        {
+                            throw;
+                        }
                     }
                 }
-                TempData["Success"] = "batch saved successfully.";
-                return RedirectToAction(nameof(Index));
             }
-            TempData["Error"] = "An error occured while saving batch. Please review your input.";
-            ViewData["AcademicYearId"] = new SelectList(_context.AcademicYears.Where(x => x.IsDeleted == false), "Id", "Name", batch.AcademicYearId);
-            ViewData["AdmissionTypeId"] = new SelectList(_context.AdmissionTypes.Where(x => x.IsDeleted == false), "Id", "Name", batch.AdmissionTypeId);
-            ViewData["BranchId"] = new SelectList(_context.Branches.Where(x => x.IsDeleted == false), "Id", "Name", batch.BranchId);
-            ViewData["GradeLevelId"] = new SelectList(_context.GradeLevels.Where(x => x.IsDeleted == false), "Id", "Name", batch.GradeLevelId);
-            ViewData["SteamId"] = new SelectList(_context.Streams.Where(x => x.IsDeleted == false), "Id", "Name", batch.SteamId);
+            else
+            {
+                TempData["Error"] = "An error occurred while saving batch. Please review your input.";
+            }
+
+            ViewData["AcademicYearId"] = new SelectList(_context.AcademicYears.Where(x => !x.IsDeleted), "Id", "Name", batch.AcademicYearId);
+            ViewData["AdmissionTypeId"] = new SelectList(_context.AdmissionTypes.Where(x => !x.IsDeleted), "Id", "Name", batch.AdmissionTypeId);
+            ViewData["BranchId"] = new SelectList(_context.Branches.Where(x => !x.IsDeleted), "Id", "Name", batch.BranchId);
+            ViewData["GradeLevelId"] = new SelectList(_context.GradeLevels.Where(x => !x.IsDeleted), "Id", "Name", batch.GradeLevelId);
+            ViewData["SteamId"] = new SelectList(_context.Streams.Where(x => !x.IsDeleted), "Id", "Name", batch.SteamId);
+
             return View(batch);
         }
 

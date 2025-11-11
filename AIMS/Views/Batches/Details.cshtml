@@ -13,20 +13,12 @@
         <div class="row">
             <div class="col-md-6">
                 <table class="table table-xs">
-                    <tr>
+                     <tr>
                         <td>
-                            @Html.DisplayNameFor(model => model.NumberOfSections)
+                            @Html.DisplayNameFor(model => model.Branch)
                         </td>
                         <th>
-                            @Html.DisplayFor(model => model.NumberOfSections)
-                        </th>
-                    </tr>
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.IsActive)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.IsActive)
+                            @Html.DisplayFor(model => model.Branch.Name)
                         </th>
                     </tr>
                     <tr>
@@ -45,15 +37,7 @@
                             @Html.DisplayFor(model => model.AdmissionType.Name)
                         </th>
                     </tr>
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.Branch)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.Branch.Name)
-                        </th>
-                    </tr>
-                    <tr>
+                     <tr>
                         <td>
                             @Html.DisplayNameFor(model => model.GradeLevel)
                         </td>
@@ -61,12 +45,34 @@
                             @Html.DisplayFor(model => model.GradeLevel.Name)
                         </th>
                     </tr>
+                </table>
+            </div>
+
+            <div class="col-md-6">
+               <table class="table table-xs">
+                   <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.NumberOfSections)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.NumberOfSections)
+                        </th>
+                    </tr>
+                  
                     <tr>
                         <td>
                             @Html.DisplayNameFor(model => model.Steam)
                         </td>
                         <th>
                             @Html.DisplayFor(model => model.Steam.Name)
+                        </th>
+                    </tr>
+                     <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.IsActive)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.IsActive)
                         </th>
                     </tr>
                 </table>

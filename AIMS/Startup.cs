@@ -39,6 +39,7 @@ public class Startup
         services.Configure<MailSettings>(Configuration.GetSection("MailSettings"));
         services.Configure<AppConfig>(Configuration.GetSection("Appconfig"));
         services.AddTransient<IValidateRequest, ValidateRequestConcrete>();
+        services.AddTransient<HttpContextAccessor, HttpContextAccessor>();
         services.AddScoped<ExcelImporter, ExcelImporter>();
         services.AddScoped<IExcelExport, ExcelExport>();
         services.AddScoped<Localization, Localization>();

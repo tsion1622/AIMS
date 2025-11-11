@@ -1,4 +1,6 @@
 ﻿using AIMS.Models;
+using AIMS.Utilities;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -7,9 +9,11 @@ using System.Linq.Dynamic.Core;
 
 namespace AIMS.Controllers
 {
-    public class StudentsController(AIMSContext context) : Controller
+    public class StudentsController(AIMSContext context, HttpContextAccessor httpContext, CurrentUser currentUser) : Controller
     {
         private readonly AIMSContext _context = context;
+        private readonly HttpContextAccessor _httpContext = httpContext;
+        private readonly CurrentUser _currentUser = currentUser;
 
         [HttpPost]
         public IActionResult GetStudents()
@@ -68,21 +72,10 @@ namespace AIMS.Controllers
             }
         }
 
-        // GET: Students
-
-
         public IActionResult Index()
         {
             return View();
         }
-        //public async Task<IActionResult> Index()
-        //{
-            //var aIMSContext = _context.Students.Include(s => s.ActionByNavigation).Include(s => s.Nationality).Include(s => s.Sex);
-            //return View(await aIMSContext.ToListAsync());
-        //}
-
-
-        // GET: Students/Details/5
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null || _context.Students == null)
@@ -104,7 +97,7 @@ namespace AIMS.Controllers
             return View(student);
         }
 
-        // GET: Students/Create
+       
         public IActionResult Create()
         {
             ViewData["ActionBy"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName");
@@ -117,10 +110,16 @@ namespace AIMS.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Id,IdNumber,FirstName,MiddleName,LastName,SexId,DateOfBirth,NationalityId,ActionBy,CreatedDate,IsActive")] Student student)
         {
+            var session = _httpContext.HttpContext.Session;
+            int? batchId = session.GetInt32("BatchId");
+            if (batchId == null)
+                return RedirectToAction("Index");
+
             if (ModelState.IsValid)
             {
                 _context.Add(student);
                 await _context.SaveChangesAsync();
+                _addBatch(student.Id, batchId.Value);
                 TempData["Success"] = "student saved successfully.";
                 return RedirectToAction(nameof(Index));
             }
@@ -131,7 +130,6 @@ namespace AIMS.Controllers
             return View(student);
         }
 
-        // GET: Students/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null || _context.Students == null)
@@ -191,7 +189,6 @@ namespace AIMS.Controllers
             return View(student);
         }
 
-        // GET: Students/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null || _context.Students == null)
@@ -214,7 +211,6 @@ namespace AIMS.Controllers
             return View(student);
         }
 
-        // POST: Students/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -237,6 +233,92 @@ namespace AIMS.Controllers
         private bool StudentExists(int id)
         {
           return _context.Students.Any(e => e.Id == id);
+        }
+
+        [HttpPost]
+        public async Task<JsonResult> Import(IFormFile file)
+        {
+            var session = _httpContext.HttpContext.Session;
+            var importResults = new List<ImportError>();
+
+           
+            int? batchId = session.GetInt32("BatchId");
+            if (batchId == null)
+            {
+                return Json(importResults);
+            }
+
+           
+            int? sectionId = session.GetInt32("SectionId");
+            if (sectionId == 0 || sectionId == -1)
+            {
+                sectionId = null;
+            }
+
+          
+            if (file == null || file.Length == 0)
+            {
+                return Json(importResults);
+            }
+
+            string fileExtension = Path.GetExtension(file.FileName);
+            if (fileExtension != ".xls" && fileExtension != ".xlsx")
+            {
+                return Json(importResults);
+            }
+
+           
+            string basePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "Imports", "Students", batchId.ToString());
+            Directory.CreateDirectory(basePath);
+
+            string filePath = Path.Combine(basePath, Path.GetFileName(file.FileName));
+
+            if (System.IO.File.Exists(filePath))
+            {
+                try
+                {
+                    System.IO.File.Delete(filePath);
+                }
+                catch
+                {
+                    
+                }
+            }
+
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+            return Json(importResults);
+        }
+
+        private void _addBatch(int studentId, int batchId)
+        {
+
+            var studentBatch = _context.StudentBatches
+                .FirstOrDefault(x => x.StudentId == studentId && x.BatchId == batchId);
+
+            if (studentBatch == null)
+            {
+                 studentBatch = new StudentBatch
+                {
+                    StudentId = studentId,
+                    BatchId = batchId,
+                    ActionBy = _currentUser.GetActionBy(),
+                    StudentStatuseId = 1,
+                    IsActive = true,
+                    IsDeleted = false
+                };
+                _context.StudentBatches.Add(studentBatch);
+            }
+            else
+            {
+                studentBatch.IsActive = true;
+                studentBatch.IsDeleted = false;
+                _context.Update(studentBatch);
+            }
+
+            _context.SaveChanges();
         }
     }
 }
