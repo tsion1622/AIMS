@@ -11,18 +11,22 @@
     <Compile Remove="wwwroot\Content\global\js\plugins\tables\datatables\extensions\jszip\**" />
     <Compile Remove="wwwroot\Content\global\js\plugins\tables\footable\**" />
     <Compile Remove="wwwroot\Content\global\js\plugins\tables\handsontable\**" />
+    <Compile Remove="_context\**" />
     <Content Remove="DTOs\**" />
     <Content Remove="wwwroot\Content\global\js\plugins\tables\datatables\extensions\jszip\**" />
     <Content Remove="wwwroot\Content\global\js\plugins\tables\footable\**" />
     <Content Remove="wwwroot\Content\global\js\plugins\tables\handsontable\**" />
+    <Content Remove="_context\**" />
     <EmbeddedResource Remove="DTOs\**" />
     <EmbeddedResource Remove="wwwroot\Content\global\js\plugins\tables\datatables\extensions\jszip\**" />
     <EmbeddedResource Remove="wwwroot\Content\global\js\plugins\tables\footable\**" />
     <EmbeddedResource Remove="wwwroot\Content\global\js\plugins\tables\handsontable\**" />
+    <EmbeddedResource Remove="_context\**" />
     <None Remove="DTOs\**" />
     <None Remove="wwwroot\Content\global\js\plugins\tables\datatables\extensions\jszip\**" />
     <None Remove="wwwroot\Content\global\js\plugins\tables\footable\**" />
     <None Remove="wwwroot\Content\global\js\plugins\tables\handsontable\**" />
+    <None Remove="_context\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -2931,7 +2935,6 @@
     <Folder Include="wwwroot\ImportDocuments\Students\1\" />
     <Folder Include="wwwroot\AttachedDocuments\" />
     <Folder Include="wwwroot\uploads\" />
-    <Folder Include="_context\" />
   </ItemGroup>
 
   <ItemGroup>

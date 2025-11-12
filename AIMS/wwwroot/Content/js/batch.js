@@ -1,15 +1,15 @@
 ﻿$(document).ready(function () {
     $("#dv_batch").css('visibility', 'visible');
 
-    //GetAcademicYears();
+    GetAcademicYears();
 
-    //GetSections();
+    GetSections();
 
-    $("#AcademicYearId").change(function () {
+    $("#AcademicYearId").on("change",function () {
         GetBatches($("#AcademicYearId").val());
     });
 
-    $("#BatchSectionId").change(function () {
+    $("#BatchSectionId").on("change",function () {
         var BatchSectionId = $("#BatchSectionId").val();
         $.ajax({
             cache: false,
