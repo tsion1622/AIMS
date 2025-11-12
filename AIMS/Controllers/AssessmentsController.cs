@@ -78,20 +78,21 @@ namespace AIMS.Controllers
                 return RedirectToAction("Active", "Allocations");
             
             var InstructorAllocations = _context.InstructorAllocations
+                .Where(x => x.Id == instructorAllocationId)
                 .Include(x=>x.Batch).ThenInclude(x=>x.GradeLevel)
-                 .Include(x => x.Batch).ThenInclude(x => x.AcademicYear)
-                 .Include(x => x.Batch).ThenInclude(x => x.AdmissionType)
-                 .Include(x => x.Batch).ThenInclude(x => x.Branch)
-                  .Include(x => x.Assessments).ThenInclude(x => x.AssessmentType)
-                  .Include(x => x.Assessments).ThenInclude(x => x.AssessmentResults)
-                  
-                  .Include(x => x.Section)
-                    .Include(x => x.Semester)
-                    .Include(x => x.Subject)
-                    .Include(x => x.User)
-                    .Include(x => x.ActionByNavigation)
-                  .Include(x => x.AllocationStudents).ThenInclude(x => x.StudentBatch).ThenInclude(x=>x.Student)
-                .FirstOrDefault(x=>x.Id==instructorAllocationId);
+                .Include(x => x.Batch).ThenInclude(x => x.AcademicYear)
+                .Include(x => x.Batch).ThenInclude(x => x.AdmissionType)
+                .Include(x => x.Batch).ThenInclude(x => x.Branch)
+                .Include(x => x.Assessments).ThenInclude(x => x.AssessmentType)
+                .Include(x => x.Assessments).ThenInclude(x => x.AssessmentResults)
+                .Include(x => x.Section)
+                .Include(x => x.Semester)
+                .Include(x => x.Subject)
+                .Include(x => x.User)
+                .Include(x => x.ActionByNavigation)
+                .Include(x => x.AllocationStudents).ThenInclude(x => x.StudentBatch).ThenInclude(x=>x.Student)
+                .Include(x => x.Batch).ThenInclude(x => x.StudentBatches).ThenInclude(x=>x.Student)
+                .FirstOrDefault();
             return View(InstructorAllocations);
         }
 

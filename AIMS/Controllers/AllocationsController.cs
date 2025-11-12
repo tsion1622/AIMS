@@ -429,7 +429,140 @@ namespace AIMS.Controllers
             ViewBag.ActionBy = new SelectList(_context.Employees.Where(e => !e.IsDeleted && e.IsActive), "Id", "RecordNumber", model?.ActionBy);
         }
 
+        public async Task<IActionResult> Submission(int? id)
+        {
+            int? instructorId = CurrentUserId;
+            if (instructorId == null) return SessionExpired();
 
+            int allocationId = id ?? HttpContext.Session.GetInt32("InstructorAllocationId") ?? 0;
+
+            if (allocationId == 0)
+            {
+                allocationId = await _context.InstructorAllocations
+                    .Where(a => a.UserId == instructorId && a.IsActive && !a.IsDeleted)
+                    .Select(a => a.Id)
+                    .FirstOrDefaultAsync();
+            }
+
+            if (allocationId == 0)
+            {
+                TempData["Error"] = "No active allocation found.";
+                return RedirectToAction("Active");
+            }
+
+            HttpContext.Session.SetInt32("InstructorAllocationId", allocationId);
+
+            var allocation = await _context.InstructorAllocations
+                .Include(a => a.Subject)
+                .Include(a => a.Semester)
+                .Include(a => a.Batch)
+                    .ThenInclude(b => b.StudentBatches)
+                        .ThenInclude(sb => sb.Student)
+                .FirstOrDefaultAsync(a => a.Id == allocationId);
+
+            if (allocation == null) return NotFound();
+
+           
+            var assessmentTypes = await _context.Assessments
+                .Where(a => a.AssessmentTypeId == allocationId && !a.IsDeleted)
+                .OrderBy(a => a.Id)
+                .ToListAsync();
+
+          
+            var existingGrades = await _context.StudentGrades
+                .Where(g => g.SubjectId == allocation.SubjectId
+                         && g.SemesterId == allocation.SemesterId
+                         && g.StudentBatch.BatchId == allocation.BatchId
+                         && !g.IsDeleted)
+                .ToListAsync();
+
+            ViewBag.AssessmentTypes = assessmentTypes;
+            ViewBag.ExistingGrades = existingGrades;
+
+            return View(allocation);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Submission(int allocationId, Dictionary<int, Dictionary<int, double>> marks)
+        {
+           
+            if (marks == null || !marks.Any())
+            {
+                TempData["Error"] = "No grades provided!";
+                return RedirectToAction(nameof(Submission), new { id = allocationId });
+            }
+
+            var allocation = await _context.InstructorAllocations
+                .Include(a => a.Batch)
+                    .ThenInclude(b => b.StudentBatches)
+                .Include(a => a.Subject)
+                .Include(a => a.Semester)
+                .FirstOrDefaultAsync(a => a.Id == allocationId);
+
+            if (allocation == null) return NotFound();
+
+            int actionBy = CurrentUserId ?? 0;
+            var now = DateTime.Now;
+
+            foreach (var studentEntry in marks)
+            {
+                int studentBatchId = studentEntry.Key;
+                foreach (var assessmentEntry in studentEntry.Value)
+                {
+                    int assessmentId = assessmentEntry.Key; 
+                    double mark = assessmentEntry.Value;
+
+                   
+                    var existingGrade = await _context.StudentGrades
+                        .FirstOrDefaultAsync(g => g.StudentBatchId == studentBatchId
+                                                  && g.SubjectId == allocation.SubjectId
+                                                  && g.SemesterId == allocation.SemesterId
+                                                  && !g.IsDeleted);
+
+                    if (existingGrade != null)
+                    {
+                        existingGrade.Mark = mark; 
+                        existingGrade.CreatedDate = now;
+                        existingGrade.ActionBy = actionBy;
+                        _context.Update(existingGrade);
+                    }
+                    else
+                    {
+                        _context.Add(new StudentGrade
+                        {
+                            StudentBatchId = studentBatchId,
+                            SubjectId = allocation.SubjectId,
+                            SemesterId = allocation.SemesterId,
+                            Mark = mark,
+                            CreatedDate = now,
+                            ActionBy = actionBy,
+                            IsActive = true,
+                            IsDeleted = false
+                        });
+                    }
+                }
+            }
+
+          _context.Add(new GradeSubmission
+            {
+                InstructionAllocationId = allocationId,
+                SubmittedBy = actionBy,
+                SubmissionDate = now,
+                ApprovalStatusId = 1,
+                IsActive = true,
+                IsDeleted = false
+            });
+
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Grades submitted successfully!";
+            return RedirectToAction(nameof(Submission), new { id = allocationId });
+        }
+
+    
     }
-
 }
+
+
+   

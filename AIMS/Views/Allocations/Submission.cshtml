@@ -1,0 +1,45 @@
+﻿@model AIMS.Models.InstructorAllocation
+@{
+    var assessmentTypes = ViewBag.AssessmentTypes as List<AIMS.Models.Assessment>;
+    var existingGrades = ViewBag.ExistingGrades as List<AIMS.Models.StudentGrade>;
+}
+
+<h2>Grade Submission</h2>
+<h4>@Model.Subject?.Name for @Model.Batch?</h4>
+
+<form asp-action="Submission" method="post">
+    <input type="hidden" name="allocationId" value="@Model.Id" />
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Student Name</th>
+                @foreach (var type in assessmentTypes)
+                {
+                    <th>@type.Name</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var sb in Model.Batch.StudentBatches)
+            {
+                <tr>
+                    <td>@sb.Student?.FirstName</td>
+                    @foreach (var type in assessmentTypes)
+                    {
+                        var grade = existingGrades
+                        .FirstOrDefault(g => g.StudentBatchId == sb.Id);
+                        <td>
+                            <input type="number" step="0.01"
+                                   name="marks[@sb.Id][@type.Id]"
+                                   class="form-control"
+                                   value="@(grade?.Mark ?? 0)" />
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <button type="submit" class="btn btn-primary">Submit Grades</button>
+</form>
