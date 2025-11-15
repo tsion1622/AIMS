@@ -18,11 +18,19 @@ namespace AIMS.Controllers
         [HttpPost]
         public IActionResult GetStudents()
         {
+            var _session = _httpContext.HttpContext.Session;
+            int batchId = _session.GetInt32("BatchId") ?? 0;
+            int sectionId = _session.GetInt32("SectionId") ?? 0;
+
             var students = _context.Students
-                .Where(x => x.IsDeleted == false)
                 .Include(s => s.ActionByNavigation)
                 .Include(s => s.Nationality)
                 .Include(s => s.Sex)
+                .Include(s => s.StudentBatches)
+                
+                .Where(x =>x.StudentBatches.Any(sb=>sb.BatchId==batchId && sb.SectionId== sectionId)&& !x.IsDeleted)
+                
+
                 .Select(s => new
                 {
                     s.Id,

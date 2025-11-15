@@ -1,27 +1,34 @@
 ﻿@using Insya.Localization
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels;
+@using AIMS.Utilities;
+@inject IOptions<AppConfig> AppConfig
+@{
+    var batchName = ViewContext.HttpContext.Session.GetString("Batch")??"Batch Not Selected";
+}
+<div class="float-right">
+    <div class="form-inline">
+        <div class="input-group-sm">
+        <a href="#" class="text-info-800 mr-1" data-toggle="modal" data-target="#modal_batch">
+            @batchName
+        </a>
+       
+        <select id="BatchSectionId" name="SectionId" class="select" >
 
-<div class="btn-group btn-group-sm">
-    <a href="#" class="btn btn-link text-info text-bold pt-1" data-toggle="modal" data-target="#modal_batch">
-       @*  @if (Session["BatchId"] != null)
-        {
-            @Session["Batch"]
-        }
-        else
-        {
-            @Localization.Get("Not Selected")
-        } *@
-        Selected Batch Name
-    </a>
+        </select>
+
+        </div>
+    </div>
 </div>
 
 
 <div class="modal fade" id="modal_batch">
     <div class="modal-dialog">
         <div class="modal-content">
-            <div class="modal-header bg-dark">
-                <h4 class="modal-title">Select Batch</h4>
+            <div class="modal-header mt-0 @AppConfig.Value.BrandColor py-2">
+                <h5 class="modal-title" id="addMenuLabel">@Localization.Get("Select Batch")</h5>
                 <a href="#" class="pt-2" data-dismiss="modal">
-                    <i class="fas fa-times text-white"></i>
+                    <i class="icon-cross text-white"></i>
                 </a>
             </div>
             <div class="modal-body">
@@ -36,10 +43,3 @@
     </div>
 </div>
 
- <div class="form-inline">
-    <div class="input-group-sm">
-        <select id="BatchSectionId" name="SectionId" class="form-control">
-
-        </select>
-    </div>
-</div> 

@@ -1,6 +1,7 @@
 ﻿using AIMS.Models;
 using AIMS.Utilities;
 using ClosedXML.Excel;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -132,6 +133,7 @@ namespace AIMS.Controllers
                 {
                     _context.Add(batch);
                     await _context.SaveChangesAsync();
+                    GenerateSection(batch.Id, batch.NumberOfSections);
                     TempData["Success"] = "Batch saved successfully.";
                     return RedirectToAction(nameof(Index));
                 }
@@ -151,7 +153,6 @@ namespace AIMS.Controllers
             return View(batch);
         }
 
-        // GET: Batches/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null || _context.Batches == null)
@@ -287,34 +288,6 @@ namespace AIMS.Controllers
             return _context.Batches.Any(e => e.Id == id);
         }
 
-        [HttpPost]
-        public JsonResult SelectSections(int id)
-        {
-            var _session = _httpContext.HttpContext.Session;
-            _session.SetInt32("SectionId", id);
-            string section = id == 0 ? "All" : id == -1 ? "None" : _context.BatchSections.Find(id).Section;
-            _session.SetString("Section", section);
-
-           
-            return Json(id);
-        }
-
-        //if (id == 0)
-        //{
-
-
-        //}
-        //else if (id == -1)
-        //{
-        //    _session.SetString("Section", "None");
-        //}
-        //else
-        //{
-        //    var batchSection = _context.BatchSections.Find(id);
-
-        //    _session.SetString("Section", batchSection.Section);
-        //}
-        //[HttpPost]
         public JsonResult GetAcademicYears()
         {
             
@@ -331,7 +304,6 @@ namespace AIMS.Controllers
             var session = _httpContext.HttpContext.Session;
             int selectedAcademicYearId = session.GetInt32("AcademicYearId") ?? 0;
 
-           
             if (selectedAcademicYearId == 0)
             {
                 var current = academicYears.FirstOrDefault(x => x.IsCurrent);
@@ -460,6 +432,143 @@ namespace AIMS.Controllers
             }
         }
 
+
+        #region Sections
+        public JsonResult GetSections()
+        {
+            var _session = _httpContext.HttpContext.Session;
+            int BatchId =_session.GetInt32("BatchId")?? 0;
+            int SectionId = _session.GetInt32("SectionId") ?? 0;
+            var sections = _context.BatchSections.Where(x => x.BatchId == BatchId && x.IsActive && !x.IsDeleted).Select(s => new {
+                s.Id,
+                Name = s.Section,
+                s.IsActive
+            });
+            var result = new { sections, SectionId };
+            return Json(result);
+        }
+
+        [HttpPost]
+        public JsonResult SelectSections(int id)
+        {
+            var _session = _httpContext.HttpContext.Session;
+            _session.SetInt32("SectionId", id);
+            string section = id == 0 ? "All" : id == -1 ? "None" : _context.BatchSections.Find(id).Section;
+            _session.SetString("Section", section);
+            return Json(id);
+        }
+
+        public ActionResult GetBatchSections(int Id)
+        {
+            var model = _context.BatchSections.Find(Id);
+            return PartialView("_batchSection", model);
+        }
+
+
+        public JsonResult RemoveStudentfromSection(int StudentBatchId, int SectionId)
+        {
+            var studentBatche = _context.StudentBatches.Find(StudentBatchId);
+            studentBatche.SectionId = null;
+            _context.Update(studentBatche);
+            _context.SaveChanges();
+            return Json(SectionId);
+        }
+
+        public JsonResult ChangeStudentSection(int StudentBatchId, int NewSectionId)
+        {
+            var studentBatche = _context.StudentBatches.Find(StudentBatchId);
+            int? OldSectionId = studentBatche.SectionId;
+            studentBatche.SectionId = NewSectionId;
+            _context.Update(studentBatche);
+            _context.SaveChanges();
+            return Json(OldSectionId);
+        }
+
+        public JsonResult AddNewSection(int BatchId, string Section)
+        {
+            AddSection(BatchId, Section);
+            TempData["Success"] = "Section Added Successfully";
+            return Json("Success");
+        }
+
+
+        private void GenerateSection(int BatchId, int NumberOfSections)
+        {
+            for (int i = 1; i <= NumberOfSections; i++)
+            {
+                AddSection(BatchId, i.ToString());
+            }
+        }
+
+        private void AddSection(int BatchId, string Section)
+        {
+            var batchSection = _context.BatchSections.FirstOrDefault(x => x.BatchId == BatchId && x.Section.ToLower().Trim() == Section.ToLower().Trim());
+            if (batchSection==null)
+            {
+                batchSection = new BatchSection
+                {
+                    BatchId = BatchId,
+                    Section = Section,
+                    IsActive = true,
+                    IsDeleted = false
+                };
+                _context.BatchSections.Add(batchSection);
+                _context.SaveChanges();
+            }
+            else
+            {
+                batchSection.IsActive = true;
+                batchSection.IsDeleted = false;
+                _context.Update(batchSection);
+                _context.SaveChanges();
+            }
+            AdjustBatchNumberOfSection(BatchId);
+        }
+
+        private void AdjustBatchNumberOfSection(int Id)
+        {
+            var batch = _context.Batches.Find(Id);
+            if (batch.BatchSections.Count(x => x.IsActive) > batch.NumberOfSections)
+            {
+                batch.NumberOfSections = batch.BatchSections.Count(x => x.IsActive);
+                _context.Entry(batch).State = EntityState.Modified;
+                _context.SaveChanges();
+            }
+        }
+
+        public JsonResult RemoveSection(int Id)
+        {
+            var batchSection = _context.BatchSections.Find(Id);
+            if (!batchSection.StudentBatches.Any(x => x.IsActive))
+            {
+                batchSection.IsActive = false;
+                batchSection.IsDeleted = true;
+                _context.Entry(batchSection).State = EntityState.Modified;
+                _context.SaveChanges();
+                TempData["Success"] = "Section removed successfully!";
+            }
+            else
+            {
+                TempData["Info"] = "There are students in this section please remove students from this section first!";
+            }
+            return Json("Success");
+        }
+
+
+        public JsonResult EditBatchSection(int BatchSectionId, string Name)
+        {
+            var batchSection = _context.BatchSections.Find(BatchSectionId);
+
+            if (!batchSection.Batch.BatchSections.Any(x => x.Section.Trim().ToLower() == Name.Trim().ToLower()))
+            {
+                batchSection.Section = Name;
+                _context.Entry(batchSection).State = EntityState.Modified;
+                _context.SaveChanges();
+            }
+            return Json("Success");
+        }
+
+        #endregion
 
     }
 }
