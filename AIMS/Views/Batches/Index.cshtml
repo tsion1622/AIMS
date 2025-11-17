@@ -65,7 +65,7 @@
 			"serverSide": true,
 			"filter": true,
 			"ajax": {
-				"url": '@Url.Action("GetBatcheList")',
+				"url": '@Url.Action("GetBatchList")',
 				"type": "POST",
 				"datatype": "json"
 			,global: false}, "columnDefs": [{
@@ -80,7 +80,7 @@
 			"columns": [
 				{ "data": "id", "name": "Id", "autoWidth": true },
 				{
-					"data": "name", "name": "Name", "autoWidth": true,
+                    "data": "academicYear", "name": "AcademicYear", "autoWidth": true,
 					"render": function (data, type, row, meta) {
 						return `<a href="/Batches/Details/${row.id}" class="text-info-800">${row.academicYear}</a>`;
 					}

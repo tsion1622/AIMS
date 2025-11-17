@@ -11,16 +11,16 @@ $(document).ready(function () {
     });
 
     $("#BatchSectionId").on("change",function () {
-        var BatchSectionId = $("#BatchSectionId").val();
+        var sectionId = $("#BatchSectionId").val();
         $.ajax({
             cache: false,
             type: 'POST',
             url: '/Batches/SelectSections',
             async: false,
-            data: { "id": BatchSectionId },
+            data: { "id": sectionId },
             success: function (data) {
                 $("#BatchSectionId").val(data);
-                alert(data);
+               
             },
             error: function () {
                 alert("errr61hg");
@@ -136,15 +136,17 @@ $(document).ready(function () {
             success: function (data) {
                 var options = '<option value="0">All</option>';
                 $.each(data.sections, function (index, item) {
-                    options = options + '<option value="' + item.id + '"> ' + item.name + '</option>';
-                })
-                options = options + '<option value="-1">None</option>';
-                $("#BatchSectionId").append(options);
-                $("#BatchSectionId").val(data.SectionId);
+                    options += '<option value="' + item.id + '">' + item.name + '</option>';
+                });
+                options += '<option value="-1">None</option>';
+
+                $("#BatchSectionId").empty().append(options);
+                $("#BatchSectionId").val(data.sectionId);
             },
             error: function () {
                 alert("Can't get section.");
             }
         });
     }
+
 });

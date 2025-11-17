@@ -419,8 +419,7 @@ namespace AIMS.Controllers
                 "InstructorAllocations.xlsx");
         }
 
-       
-        private void PopulateDropdowns(InstructorAllocation? model = null)
+        private void PopulateDropdowns(InstructorAllocation model=null)
         {
             ViewBag.BatchId = new SelectList(_context.Batches.Where(b => !b.IsDeleted && b.IsActive), "Id", "Id", model?.BatchId);
             ViewBag.SectionId = new SelectList(_context.BatchSections.Where(b => !b.IsDeleted && b.IsActive), "Id", "Section", model?.SectionId);
