@@ -251,11 +251,11 @@ namespace AIMS.Controllers
                     _context.Update(assessment);
                     await _context.SaveChangesAsync();
                 }
-                catch (_context.UpdateConcurrencyException)
+                catch (Exception ex)
                 {
                     if (!AssessmentExists(assessment.Id))
                     {
-                        TempData["Error"] = "The information you're looking for was not found!";
+                        TempData["Error"] = "The information you're looking for was not found! "+ex;
                         return RedirectToAction("Index");
                     }
                     else

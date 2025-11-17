@@ -301,6 +301,8 @@
     </div>
     <!-- /page content -->
     <partial name="Components/_Popup" />
+    <partial name="Components/_SelectBatch" />
+    <partial name="js/_batch_selector" />
     @await RenderSectionAsync("Scripts", required: false)
     <script src="~/Content/global/js/plugins/ui/perfect_scrollbar.min.js"></script>
     @* @{await Html.RenderPartialAsync("js/_batch_selector");} *@

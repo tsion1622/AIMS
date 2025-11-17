@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using System;
 using System.Data;
 using System.Linq.Dynamic.Core;
 
@@ -10,6 +9,22 @@ namespace AIMS.Controllers
 {
     public class InstructorAllocationsController(AIMSContext context) : Controller
     {
+        private readonly AIMSContext _context = context;
+
+        public IActionResult Index()
+        {
+            var allocations = _context.InstructorAllocations
+                   .Include(x => x.Batch).ThenInclude(b => b.AcademicYear)
+                   .Include(x => x.Batch).ThenInclude(b => b.AdmissionType)
+                   .Include(x => x.Section)
+                   .Include(x => x.Semester)
+                   .Include(x => x.Subject)
+                   .Include(x => x.User)
+                   .Include(x => x.ActionByNavigation)
+                   .Where(x => x.IsDeleted == false);
+            return View(allocations);
+        }
+
         [HttpPost]
         public IActionResult GetInstructorAllocations()
         {
@@ -21,7 +36,6 @@ namespace AIMS.Controllers
                 var sortColumn = Request.Form["columns[" + Request.Form["order[0][column]"].FirstOrDefault() + "][name]"].FirstOrDefault();
                 var sortColumnDirection = Request.Form["order[0][dir]"].FirstOrDefault();
                 var searchValue = Request.Form["search[value]"].FirstOrDefault();
-
                 int pageSize = !string.IsNullOrEmpty(length) ? Convert.ToInt32(length) : 10;
                 int skip = !string.IsNullOrEmpty(start) ? Convert.ToInt32(start) : 0;
 
@@ -108,13 +122,13 @@ namespace AIMS.Controllers
         // GET: InstructorAllocations/Details/5
         public async Task<IActionResult> Details(int? id)
         {
-            if (id == null || context.InstructorAllocations == null)
+            if (id == null)
             {
                 TempData["Error"] = "The information you're looking for was not found!";
                 return RedirectToAction("Index");
             }
 
-            var instructorAllocation = await context.InstructorAllocations
+            var instructorAllocation = await _context.InstructorAllocations
                 .Include(i => i.ActionByNavigation)
                 .Include(i => i.Batch)
                 .Include(i => i.Section)
@@ -124,21 +138,20 @@ namespace AIMS.Controllers
                 .FirstOrDefaultAsync(m => m.Id == id);
             if (instructorAllocation == null)
             {
-                TempData["Error"] = "The information you're looking for was not found!";return RedirectToAction("Index");
+                TempData["Error"] = "The information you're looking for was not found!"; return RedirectToAction("Index");
             }
 
             return View(instructorAllocation);
         }
 
-        // GET: InstructorAllocations/Create
         public IActionResult Create()
         {
-            ViewData["ActionBy"] = new SelectList(context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName");
-            ViewData["BatchId"] = new SelectList(context.Batches  .Where(x=>x.IsDeleted==false), "Id", "Id");
-            ViewData["SectionId"] = new SelectList(context.BatchSections  .Where(x=>x.IsDeleted==false), "Id", "Section");
-            ViewData["SemesterId"] = new SelectList(context.Semesters  .Where(x=>x.IsDeleted==false), "Id", "Name");
-            ViewData["SubjectId"] = new SelectList(context.Subjects  .Where(x=>x.IsDeleted==false), "Id", "Name");
-            ViewData["UserId"] = new SelectList(context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName");
+            ViewData["ActionBy"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName");
+            ViewData["BatchId"] = new SelectList(_context.Batches  .Where(x=>x.IsDeleted==false), "Id", "Id");
+            ViewData["SectionId"] = new SelectList(_context.BatchSections  .Where(x=>x.IsDeleted==false), "Id", "Section");
+            ViewData["SemesterId"] = new SelectList(_context.Semesters  .Where(x=>x.IsDeleted==false), "Id", "Name");
+            ViewData["SubjectId"] = new SelectList(_context.Subjects  .Where(x=>x.IsDeleted==false), "Id", "Name");
+            ViewData["UserId"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName");
             return View();
         }
 
@@ -148,42 +161,42 @@ namespace AIMS.Controllers
         {
             if (ModelState.IsValid)
             {
-                context.Add(instructorAllocation);
-                await context.SaveChangesAsync();
+                _context.Add(instructorAllocation);
+                await _context.SaveChangesAsync();
                 TempData["Success"] = "instructorAllocation saved successfully.";
                 return RedirectToAction(nameof(Index));
             }
-            TempData["Error"] = "An error occured while saving instructorAllocation. Please review your input.";
-            ViewData["ActionBy"] = new SelectList(context.Employees .Where(x=>x.IsDeleted==false), "Id", "FirstName", instructorAllocation.ActionBy);
-            ViewData["BatchId"] = new SelectList(context.Batches .Where(x=>x.IsDeleted==false), "Id", "Id", instructorAllocation.BatchId);
-            ViewData["SectionId"] = new SelectList(context.BatchSections .Where(x=>x.IsDeleted==false), "Id", "Section", instructorAllocation.SectionId);
-            ViewData["SemesterId"] = new SelectList(context.Semesters .Where(x=>x.IsDeleted==false), "Id", "Name", instructorAllocation.SemesterId);
-            ViewData["SubjectId"] = new SelectList(context.Subjects .Where(x=>x.IsDeleted==false), "Id", "Name", instructorAllocation.SubjectId);
-            ViewData["UserId"] = new SelectList(context.Employees .Where(x=>x.IsDeleted==false), "Id", "FirstName", instructorAllocation.UserId);
+
+            TempData["Error"] = "An error occurred while saving instructorAllocation. Please review your input.";
+            ViewData["ActionBy"] = new SelectList(_context.Employees .Where(x=>x.IsDeleted==false), "Id", "FirstName", instructorAllocation.ActionBy);
+            ViewData["BatchId"] = new SelectList(_context.Batches .Where(x=>x.IsDeleted==false), "Id", "Id", instructorAllocation.BatchId);
+            ViewData["SectionId"] = new SelectList(_context.BatchSections .Where(x=>x.IsDeleted==false), "Id", "Section", instructorAllocation.SectionId);
+            ViewData["SemesterId"] = new SelectList(_context.Semesters .Where(x=>x.IsDeleted==false), "Id", "Name", instructorAllocation.SemesterId);
+            ViewData["SubjectId"] = new SelectList(_context.Subjects .Where(x=>x.IsDeleted==false), "Id", "Name", instructorAllocation.SubjectId);
+            ViewData["UserId"] = new SelectList(_context.Employees .Where(x=>x.IsDeleted==false), "Id", "FirstName", instructorAllocation.UserId);
             return View(instructorAllocation);
         }
 
-        // GET: InstructorAllocations/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
-            if (id == null || context.InstructorAllocations == null)
+            if (id == null || _context.InstructorAllocations == null)
             {
                 TempData["Error"] = "The information you're looking for was not found!";
                 return RedirectToAction("Index");
             }
 
-            var instructorAllocation = await context.InstructorAllocations.FindAsync(id);
+            var instructorAllocation = await _context.InstructorAllocations.FindAsync(id);
             if (instructorAllocation == null)
             {
                 TempData["Error"] = "The information you're looking for was not found!";
                 return RedirectToAction("Index");
             }
-            ViewData["ActionBy"] = new SelectList(context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName", instructorAllocation.ActionBy);
-            ViewData["BatchId"] = new SelectList(context.Batches  .Where(x=>x.IsDeleted==false), "Id", "Id", instructorAllocation.BatchId);
-            ViewData["SectionId"] = new SelectList(context.BatchSections  .Where(x=>x.IsDeleted==false), "Id", "Section", instructorAllocation.SectionId);
-            ViewData["SemesterId"] = new SelectList(context.Semesters  .Where(x=>x.IsDeleted==false), "Id", "Name", instructorAllocation.SemesterId);
-            ViewData["SubjectId"] = new SelectList(context.Subjects  .Where(x=>x.IsDeleted==false), "Id", "Name", instructorAllocation.SubjectId);
-            ViewData["UserId"] = new SelectList(context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName", instructorAllocation.UserId);
+            ViewData["ActionBy"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName", instructorAllocation.ActionBy);
+            ViewData["BatchId"] = new SelectList(_context.Batches  .Where(x=>x.IsDeleted==false), "Id", "Id", instructorAllocation.BatchId);
+            ViewData["SectionId"] = new SelectList(_context.BatchSections  .Where(x=>x.IsDeleted==false), "Id", "Section", instructorAllocation.SectionId);
+            ViewData["SemesterId"] = new SelectList(_context.Semesters  .Where(x=>x.IsDeleted==false), "Id", "Name", instructorAllocation.SemesterId);
+            ViewData["SubjectId"] = new SelectList(_context.Subjects  .Where(x=>x.IsDeleted==false), "Id", "Name", instructorAllocation.SubjectId);
+            ViewData["UserId"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName", instructorAllocation.UserId);
             return View(instructorAllocation);
         }
 
@@ -201,8 +214,8 @@ namespace AIMS.Controllers
             {
                 try
                 {
-                    context.Update(instructorAllocation);
-                    await context.SaveChangesAsync();
+                    _context.Update(instructorAllocation);
+                    await _context.SaveChangesAsync();
                 }
                 catch (DbUpdateConcurrencyException)
                 {
@@ -219,26 +232,25 @@ namespace AIMS.Controllers
                 TempData["Success"] = "instructorAllocation saved successfully.";
                 return RedirectToAction(nameof(Index));
             }
-            TempData["Error"] = "An error occured while saving instructorAllocation. Please review your input.";
-            ViewData["ActionBy"] = new SelectList(context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName", instructorAllocation.ActionBy);
-            ViewData["BatchId"] = new SelectList(context.Batches  .Where(x=>x.IsDeleted==false), "Id", "Id", instructorAllocation.BatchId);
-            ViewData["SectionId"] = new SelectList(context.BatchSections  .Where(x=>x.IsDeleted==false), "Id", "Section", instructorAllocation.SectionId);
-            ViewData["SemesterId"] = new SelectList(context.Semesters  .Where(x=>x.IsDeleted==false), "Id", "Name", instructorAllocation.SemesterId);
-            ViewData["SubjectId"] = new SelectList(context.Subjects  .Where(x=>x.IsDeleted==false), "Id", "Name", instructorAllocation.SubjectId);
-            ViewData["UserId"] = new SelectList(context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName", instructorAllocation.UserId);
+            TempData["Error"] = "An error occurred while saving instructorAllocation. Please review your input.";
+            ViewData["ActionBy"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName", instructorAllocation.ActionBy);
+            ViewData["BatchId"] = new SelectList(_context.Batches  .Where(x=>x.IsDeleted==false), "Id", "Id", instructorAllocation.BatchId);
+            ViewData["SectionId"] = new SelectList(_context.BatchSections  .Where(x=>x.IsDeleted==false), "Id", "Section", instructorAllocation.SectionId);
+            ViewData["SemesterId"] = new SelectList(_context.Semesters  .Where(x=>x.IsDeleted==false), "Id", "Name", instructorAllocation.SemesterId);
+            ViewData["SubjectId"] = new SelectList(_context.Subjects  .Where(x=>x.IsDeleted==false), "Id", "Name", instructorAllocation.SubjectId);
+            ViewData["UserId"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName", instructorAllocation.UserId);
             return View(instructorAllocation);
         }
 
-        // GET: InstructorAllocations/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
-            if (id == null || context.InstructorAllocations == null)
+            if (id == null || _context.InstructorAllocations == null)
             {
                 TempData["Error"] = "The information you're looking for was not found!";
                 return RedirectToAction("Index");
             }
 
-            var instructorAllocation = await context.InstructorAllocations
+            var instructorAllocation = await _context.InstructorAllocations
                 .Include(i => i.ActionByNavigation)
                 .Include(i => i.Batch)
                 .Include(i => i.Section)
@@ -255,29 +267,28 @@ namespace AIMS.Controllers
             return View(instructorAllocation);
         }
 
-        // POST: InstructorAllocations/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            if (context.InstructorAllocations == null)
+            if (_context.InstructorAllocations == null)
             {
-                return Problem("Entity set 'AIMSContext.InstructorAllocations'  is null.");
+                return Problem("Entity set 'AIMS_context.InstructorAllocations'  is null.");
             }
-            var instructorAllocation = await context.InstructorAllocations.FindAsync(id);
+            var instructorAllocation = await _context.InstructorAllocations.FindAsync(id);
             if (instructorAllocation != null)
             {
                  instructorAllocation.IsDeleted = true;
-                context.Update(instructorAllocation);
+                _context.Update(instructorAllocation);
             }
             
-            await context.SaveChangesAsync();
+            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
         private bool InstructorAllocationExists(int id)
         {
-          return context.InstructorAllocations.Any(e => e.Id == id);
+          return _context.InstructorAllocations.Any(e => e.Id == id);
         }
     }
 }

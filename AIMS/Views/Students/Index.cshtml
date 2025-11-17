@@ -4,7 +4,9 @@
 }
 <div class="card">
     <div class="card-header bg-light header-elements-inline py-2">
-        <h5 class="card-title">@ViewData["Title"]</h5>
+        <h5 class="card-title">
+			@ViewData["Title"]
+		</h5>
         <div class="header-elements">
             <partial name="Controls/_Common" />
         </div>
@@ -40,8 +42,7 @@
 </div>
 @section Scripts {
 	<partial name="js/_datatables" />
-	<partial name="js/_batch_selector" />
-		
+
 	<script>
 		$('.datatable-init').DataTable({
 			buttons: {
@@ -78,7 +79,7 @@
 				{ "data": "id", "name": "Id", "autoWidth": true },
 				
 				{
-					"data": "name", "name": "Name", "autoWidth": true,
+                    "data": "firstName", "name": "FirstName", "autoWidth": true,
 					"render": function (data, type, row, meta) {
 						return `<a href="/Students/Details/${row.id}" class="text-info-800">${row.fullName}</a>`;
 					}

@@ -42,6 +42,7 @@ public class Startup
         services.AddTransient<HttpContextAccessor, HttpContextAccessor>();
         services.AddScoped<ExcelImporter, ExcelImporter>();
         services.AddScoped<IExcelExport, ExcelExport>();
+        services.AddScoped<StudentManager, StudentManager>();
         services.AddScoped<Localization, Localization>();
         services.AddScoped<UserManagement, UserManagement>();
         services.AddScoped<CurrentUser, CurrentUser>();

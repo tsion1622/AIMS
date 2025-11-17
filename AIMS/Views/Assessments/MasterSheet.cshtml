@@ -9,11 +9,7 @@
 
     var totalWeight = Assessments.Sum(x => x.Weight);
 }
-
-@Html.Partial("Components/_AllocationHead", Model)
-
-@*@Html.Partial("Controls/_Common")*@
-
+<partial name="Components/_AllocationHead" model="Model" />
 <div class="card">
     <div class="card-header bg-light">
         <h5 class="card-title">

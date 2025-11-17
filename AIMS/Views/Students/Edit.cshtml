@@ -16,6 +16,9 @@
                 <div class="col-md-12">
                     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                     <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="ActionBy" />
+                    <input type="hidden" asp-for="CreatedDate" />
+
                     <div class="form-group">
                         <label asp-for="IdNumber" class="form-label"></label>
                         <input asp-for="IdNumber" class="form-control" autocomplete="off" />
@@ -36,31 +39,25 @@
                         <input asp-for="LastName" class="form-control" autocomplete="off" />
                         <span asp-validation-for="LastName" class="text-danger"></span>
                     </div>
+
                     <div class="form-group">
                         <label asp-for="SexId" class="form-label"></label>
                         <select asp-for="SexId" class="form-control select" asp-items="ViewBag.SexId"><option value="">---Select---</option></select>
                         <span asp-validation-for="SexId" class="text-danger"></span>
                     </div>
-                    <div class="form-group">
-                        <label asp-for="DateOfBirth" class="form-label"></label>
-                        <input asp-for="DateOfBirth" class="form-control" autocomplete="off" />
-                        <span asp-validation-for="DateOfBirth" class="text-danger"></span>
-                    </div>
+
                     <div class="form-group">
                         <label asp-for="NationalityId" class="form-label"></label>
                         <select asp-for="NationalityId" class="form-control select" asp-items="ViewBag.NationalityId"><option value="">---Select---</option></select>
                         <span asp-validation-for="NationalityId" class="text-danger"></span>
                     </div>
+
                     <div class="form-group">
-                        <label asp-for="ActionBy" class="form-label"></label>
-                        <select asp-for="ActionBy" class="form-control select" asp-items="ViewBag.ActionBy"><option value="">---Select---</option></select>
-                        <span asp-validation-for="ActionBy" class="text-danger"></span>
+                        <label asp-for="DateOfBirth" class="form-label"></label>
+                        <input asp-for="DateOfBirth" class="form-control" autocomplete="off" />
+                        <span asp-validation-for="DateOfBirth" class="text-danger"></span>
                     </div>
-                    <div class="form-group">
-                        <label asp-for="CreatedDate" class="form-label"></label>
-                        <input asp-for="CreatedDate" class="form-control" autocomplete="off" />
-                        <span asp-validation-for="CreatedDate" class="text-danger"></span>
-                    </div>
+
                     <div class="mb-3 form-check">
                         <label class="form-check-label">
                             <input class="form-check-input" asp-for="IsActive" /> @Html.DisplayNameFor(model => model.IsActive)

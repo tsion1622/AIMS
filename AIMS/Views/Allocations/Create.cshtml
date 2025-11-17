@@ -6,7 +6,7 @@
 }
 @using (Html.BeginForm())
 {
-    @Html.Partial("Controls/_Common")
+    <partial name="Controls/_Common"/>
     <div class="card">
          @Html.AntiForgeryToken()
          <div class="card-header bg-light">

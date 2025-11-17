@@ -1,70 +1,239 @@
 ﻿@model AIMS.Models.Student
+@using Insya.Localization
 @{
     ViewData["Title"] = "Create - Student";
 }
 <form asp-action="Create">
     <div class="card">
-    <div class="card-header bg-light header-elements-inline py-2">
-        <h5 class="card-title">@ViewData["Title"]</h5>
-        <div class="header-elements">
-            <partial name="Controls/_Common" />
+        <div class="card-header bg-light header-elements-inline py-2">
+            <h5 class="card-title">@ViewData["Title"]</h5>
+            <div class="header-elements">
+                <partial name="Controls/_Common" />
+            </div>
         </div>
-    </div>
-    <div class="card-body">
-        <div class="row">
-            <div class="col-md-12">
-                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                <div class="mb-3">
-                    <label asp-for="IdNumber" class="form-label"></label>
-                    <input asp-for="IdNumber" class="form-control" autocomplete="off" />
-                    <span asp-validation-for="IdNumber" class="text-danger"></span>
+        <div class="card-body">
+
+            <ul class="nav nav-tabs" id="myTab" role="tablist">
+                <li class="nav-item">
+                    <a class="nav-link text-info active font-weight-bold" id="one-by-one-tab" data-toggle="tab" href="#app_one-by-one-tab" role="tab" aria-controls="one-by-one-tab" aria-selected="true">
+                        <i class="icon-pencil4"></i>
+                        @Localization.Get("Register One by One")
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-success font-weight-bold" id="from-excel-tab" data-toggle="tab" href="#app_from-excel-tab" role="tab" aria-controls="from-excel-tab" aria-selected="true">
+                        <i class="icon-file-excel"></i>
+                        @Localization.Get("Import From Excel")
+
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-purple font-weight-bold" id="from-database-tab" data-toggle="tab" href="#app_from-database-tab" role="tab" aria-controls="from-database-tab" aria-selected="true">
+                        <i class="icon-database-refresh"></i>
+
+                        @Localization.Get("Search from Database")
+                    </a>
+                </li>
+            </ul>
+            <div class="tab-content">
+                <div class="tab-pane active" id="app_one-by-one-tab" role="tabpanel" aria-labelledby="one-by-one-tab">
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                            <input type="hidden" asp-for="DateOfBirth" />
+                            <div class="mb-3">
+                                <label asp-for="IdNumber" class="form-label"></label>
+                                <input asp-for="IdNumber" class="form-control" autocomplete="off" />
+                                <span asp-validation-for="IdNumber" class="text-danger"></span>
+                            </div>
+                            <div class="mb-3">
+                                <label asp-for="FirstName" class="form-label"></label>
+                                <input asp-for="FirstName" class="form-control" autocomplete="off" />
+                                <span asp-validation-for="FirstName" class="text-danger"></span>
+                            </div>
+                            <div class="mb-3">
+                                <label asp-for="MiddleName" class="form-label"></label>
+                                <input asp-for="MiddleName" class="form-control" autocomplete="off" />
+                                <span asp-validation-for="MiddleName" class="text-danger"></span>
+                            </div>
+                            <div class="mb-3">
+                                <label asp-for="LastName" class="form-label"></label>
+                                <input asp-for="LastName" class="form-control" autocomplete="off" />
+                                <span asp-validation-for="LastName" class="text-danger"></span>
+                            </div>
+                            <div class="mb-3">
+                                <label asp-for="SexId" class="form-label"></label>
+                                <select asp-for="SexId" class="form-control select" asp-items="ViewBag.SexId"><option value="">---Select---</option></select>
+                            </div>
+                            <div class="mb-3">
+                                <label asp-for="NationalityId" class="form-label"></label>
+                                <select asp-for="NationalityId" class="form-control select" asp-items="ViewBag.NationalityId"><option value="">---Select---</option></select>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" asp-for="IsActive" value="True" />
                 </div>
-                <div class="mb-3">
-                    <label asp-for="FirstName" class="form-label"></label>
-                    <input asp-for="FirstName" class="form-control" autocomplete="off" />
-                    <span asp-validation-for="FirstName" class="text-danger"></span>
+                <div class="tab-pane" id="app_from-excel-tab" role="tabpanel" aria-labelledby="from-excel-tab">
+
+                    <div class="form-group mt-4 ">
+                        <h4>
+                            @Localization.Get("Select File")
+                            <a class="btn btn-link" href="@Url.Content("~/Resouses/Formats/Student_Import.xlsx")" data-toggle="tooltip" title="Upload File Format">
+                                <i class="fas fa-download"></i> @Localization.Get("Download Format")
+                            </a>
+                        </h4>
+                        <div class="row mt-3">
+                            <div class="col-md-7">
+                                <input type="file" required name="file" id="file" class="btn btn-outline-info btn-block" />
+                            </div>
+                            <div class="col-md-5">
+                                <a href="#" id="upload" class="btn btn-success">
+                                    <i class="fas fa-upload"></i>@Localization.Get("Upload")
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <ul id="ErrorReport" class="list-group"></ul>
+
                 </div>
-                <div class="mb-3">
-                    <label asp-for="MiddleName" class="form-label"></label>
-                    <input asp-for="MiddleName" class="form-control" autocomplete="off" />
-                    <span asp-validation-for="MiddleName" class="text-danger"></span>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="LastName" class="form-label"></label>
-                    <input asp-for="LastName" class="form-control" autocomplete="off" />
-                    <span asp-validation-for="LastName" class="text-danger"></span>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="SexId" class="form-label"></label>
-                    <select asp-for="SexId" class="form-control select" asp-items="ViewBag.SexId"><option value="">---Select---</option></select>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="DateOfBirth" class="form-label"></label>
-                    <input asp-for="DateOfBirth" class="form-control" autocomplete="off" />
-                    <span asp-validation-for="DateOfBirth" class="text-danger"></span>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="NationalityId" class="form-label"></label>
-                    <select asp-for="NationalityId" class="form-control select" asp-items="ViewBag.NationalityId"><option value="">---Select---</option></select>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="ActionBy" class="form-label"></label>
-                    <select asp-for="ActionBy" class="form-control select" asp-items="ViewBag.ActionBy"><option value="">---Select---</option></select>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="CreatedDate" class="form-label"></label>
-                    <input asp-for="CreatedDate" class="form-control" autocomplete="off" />
-                    <span asp-validation-for="CreatedDate" class="text-danger"></span>
-                </div>
+                <div class="tab-pane" id="app_from-database-tab" role="tabpanel" aria-labelledby="from-database-tab">
+                    <h4>
+
+                        @Localization.Get("SearchfromDatabase")
+                    </h4>
+
+                    <div class="card shadow-none">
+                        <div class="card-header">
+                            <div class="row">
+                                <div class="col-auto">
+                                    <div class="form-group">
+                                        <label>Id Number</label>
+                                        @Html.TextBox("txtIdNumber", "", new { @class = "form-control" })
+                                    </div>
+                                </div>
+                                <div class="col-auto">
+                                    <div class="form-group">
+                                        <label>First Name</label>
+                                        @Html.TextBox("txtFirstName", "", new { @class = "form-control" })
+                                    </div>
+                                </div>
+                                <div class="col-auto">
+                                    <div class="form-group">
+                                        <label>Middle Name</label>
+                                        @Html.TextBox("txtMiddleName", "", new { @class = "form-control" })
+                                    </div>
+                                </div>
+                                <div class="col-auto">
+                                    <div class="form-group">
+                                        <label>Last Name</label>
+                                        @Html.TextBox("txtLastName", "", new { @class = "form-control" })
+                                    </div>
+                                </div>
+                                <div class="col-auto pt-2">
+                                    <div class="form-group pt-4">
+                                        <button type="button" class="btn btn-info" id="btn_go">
+                                            <i class="fas fa-search"></i>@Localization.Get("Go")
+                                        </button>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>
+                                            @Localization.Get("Id Number")
+                                        </th>
+                                        <th>
+                                            @Localization.Get("Full Name")
+                                        </th>
+                                        <th>
+                                            @Localization.Get("Sex")
+                                        </th>
+                                        <th>
+                                            @Localization.Get("Status")
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
-        <input type="hidden" asp-for="IsActive" value="True" />
         </div>
         <div class="card-footer pt-2 pb-2"></div>
     </div>
 </form>
+
 @section Scripts {
     <partial name="js/_batch_selector" />
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
     @{await Html.RenderPartialAsync("js/_select2");}
+    @{await Html.RenderPartialAsync("js/_alertify");}
+    <script type="text/javascript">
+    $('INPUT[type="file"]').change(function () {
+        var ext = this.value.match(/\.(.+)$/)[1];
+        switch (ext) {
+            case 'xlsx':
+                $('#uploadButton').attr('disabled', false);
+                break;
+            default:
+                alertify.error('This is not an allowed file type.');
+                this.value = '';
+        }
+    });
+
+    $('#upload').on('click', function () {
+
+        if (document.getElementById("file").files.length == 0) {
+            alertify.error('Please Select file to upload');
+        }
+        else {
+            var formData = new FormData();
+            formData.append("file", document.getElementById("file").files[0]);
+            var reportDiv = $("#ErrorReport");
+
+            $.ajax({
+                cache: false,
+                url: '@Url.Action("Import", "Students")',
+                type: 'POST',
+                data: formData,
+                cache: false,
+                async: false,
+                dataType: 'json',
+                processData: false,
+                contentType: false,
+                success: function (data) {
+                    reportDiv.empty();
+                    var count = 0;
+                    if (data.length > 0) {
+                        reportDiv.append("<li class='list-group-item'><b>Not Imported list.</b> Please review the excel file and try again.</li>")
+                    }
+                    $.each(data, function (id, fos) {
+                        count += 1;
+                        reportDiv.append("<li class='list-group-item'>" + count + ". " + fos.name + " - " + fos.description + "</li>")
+                    });
+                },
+                complete: function () {
+                    alertify.success("Success");
+                }
+            });
+        }
+    });
+
+    $("#btn_go").on('click', function () {
+
+        var IdNumber = $("#txtIdNumber").val();
+        var FirstName = $("#txtFirstName").val();
+        var MiddleName = $("#txtMiddleName").val();
+        var LastName = $("#txtLastName").val();
+
+    });
+    </script>
 }
