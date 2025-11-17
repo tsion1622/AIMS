@@ -5,22 +5,21 @@
     ViewBag.Title = Localization.Get("InstructorAllocation");
     ViewBag.PageDescription = Localization.Get("Index");
 
+    
     var subjects = Model
         .Where(x => x.Subject != null)
         .Select(x => x.Subject)
-        .Distinct()
+        .GroupBy(s => s.Id)
+        .Select(g => g.First())
         .ToList();
 }
-
-@Html.Partial("Controls/_Common")
-
 <div class="card">
-    <div class="card-header bg-light">
-        <h5 class="card-title">
-            @Localization.Get("Index") | @Localization.Get("InstructorAllocation")
-        </h5>
+    <div class="card-header bg-light header-elements-inline py-2">
+        <h5 class="card-title">@ViewData["Title"]</h5>
+        <div class="header-elements">
+            <partial name="Controls/_Common" />
+        </div>
     </div>
-
     <div class="card-group-control card-group-control-right">
         @foreach (var subject in subjects)
         {
@@ -32,6 +31,7 @@
                         </a>
                     </h6>
                 </div>
+
                 <div id="g_@subject.Id" class="collapse">
                     <div class="card-body">
                         <ul class="nav nav-tabs" role="tablist">
@@ -57,20 +57,21 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        @foreach (var item in Model
-                                                                            .Where(x => x.SubjectId == subject.Id && x.IsActive)
-                                                                            .OrderBy(x => x.Semester.Name)
-                                                                            .ThenBy(z => z.Batch.BatchSections))
-                                        {
+                                     @foreach (var item in Model
+                                        .Where(x => x.SubjectId == subject.Id && x.IsActive)
+                                        .OrderBy(x => x.Semester?.Name ?? "")
+                                        .ThenBy(x => x.Batch?.BatchSections.FirstOrDefault()?.Section ?? ""))
+                                        
+                                                                            {
                                             var status = item.IsActive ? Localization.Get("Active") : Localization.Get("Inactive");
                                             <tr>
                                                 <td>
                                                     <a href="@Url.Action("Details", new { id = item.Id })" class="text-info font-weight-bold">
-                                                        @item.Batch.BatchSections
+                                                        @item.Batch?.BatchSections.FirstOrDefault()?.Section
                                                     </a>
                                                 </td>
-                                                <td>@item.Semester.Name</td>
-                                                <td>@item.User.FullName</td>
+                                                <td>@item.Semester?.Name</td>
+                                                <td>@item.User?.FullName</td>
                                                 <td>@status</td>
                                                 <td class="text-center">
                                                     <div class="dropdown">
@@ -102,14 +103,14 @@
                                     <tbody>
                                         @foreach (var item in Model
                                                                             .Where(x => x.SubjectId == subject.Id && !x.IsActive)
-                                                                            .OrderBy(x => x.Batch.BatchSections))
+                                                                            .OrderBy(x => x.Batch?.BatchSections.FirstOrDefault()?.Section ?? ""))
                                         {
                                             var status = item.IsActive ? Localization.Get("Active") : Localization.Get("Inactive");
                                             <tr>
-                                                <td>@item.Batch.BatchSections</td>
+                                                <td>@item.Batch?.BatchSections.FirstOrDefault()?.Section</td>
                                                 <td>
                                                     <a href="@Url.Action("Details", new { id = item.Id })" class="text-info font-weight-bold">
-                                                        @item.User.FullName
+                                                        @item.User?.FullName
                                                     </a>
                                                 </td>
                                                 <td>@status</td>
@@ -126,6 +127,7 @@
                                     </tbody>
                                 </table>
                             </div>
+
                         </div>
                     </div>
                 </div>

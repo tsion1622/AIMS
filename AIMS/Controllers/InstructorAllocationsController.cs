@@ -25,7 +25,6 @@ namespace AIMS.Controllers
                 int pageSize = !string.IsNullOrEmpty(length) ? Convert.ToInt32(length) : 10;
                 int skip = !string.IsNullOrEmpty(start) ? Convert.ToInt32(start) : 0;
 
-                // Step 1: Load data from EF (no string concatenation yet)
                 var query = context.InstructorAllocations
                     .Include(x => x.Batch).ThenInclude(b => b.AcademicYear)
                     .Include(x => x.Batch).ThenInclude(b => b.AdmissionType)
@@ -35,9 +34,8 @@ namespace AIMS.Controllers
                     .Include(x => x.User)
                     .Include(x => x.ActionByNavigation)
                     .Where(x => x.IsDeleted == false)
-                    .ToList(); // ✅ force load before filtering
+                    .ToList();
 
-                // Step 2: Project into a clean list
                 var dataList = query.Select(s => new
                 {
                     s.Id,
@@ -51,34 +49,21 @@ namespace AIMS.Controllers
                     ActionByNavigation = (s.ActionByNavigation?.FirstName ?? "") + " " + (s.ActionByNavigation?.LastName ?? "")
                 }).AsQueryable();
 
-                // Step 3: Apply search *in memory*
                 if (!string.IsNullOrWhiteSpace(searchValue))
                 {
                     dataList = dataList.Where(s =>
-                        (s.User != null && s.User.Contains(searchValue, StringComparison.OrdinalIgnoreCase)) ||
-                        (s.Subject != null && s.Subject.Contains(searchValue, StringComparison.OrdinalIgnoreCase)) ||
-                        (s.Semester != null && s.Semester.Contains(searchValue, StringComparison.OrdinalIgnoreCase)) ||
-                        (s.Section != null && s.Section.Contains(searchValue, StringComparison.OrdinalIgnoreCase)) ||
-                        (s.Batch != null && s.Batch.Contains(searchValue, StringComparison.OrdinalIgnoreCase)) ||
-                        (s.ActionByNavigation != null && s.ActionByNavigation.Contains(searchValue, StringComparison.OrdinalIgnoreCase))
+                        s.User.Contains(searchValue, StringComparison.OrdinalIgnoreCase) ||
+                        s.Subject.Contains(searchValue, StringComparison.OrdinalIgnoreCase) ||
+                        s.Semester.Contains(searchValue, StringComparison.OrdinalIgnoreCase) ||
+                        s.Section.Contains(searchValue, StringComparison.OrdinalIgnoreCase) ||
+                        s.Batch.Contains(searchValue, StringComparison.OrdinalIgnoreCase) ||
+                        s.ActionByNavigation.Contains(searchValue, StringComparison.OrdinalIgnoreCase)
                     );
                 }
 
-                // Step 4: Sorting (optional, safe)
-                if (!string.IsNullOrEmpty(sortColumn) && !string.IsNullOrEmpty(sortColumnDirection))
-                {
-                    dataList = dataList.OrderBy($"{sortColumn} {sortColumnDirection}");
-                }
-                else
-                {
-                    dataList = dataList.OrderByDescending(s => s.Id);
-                }
-
-               
                 var recordsTotal = dataList.Count();
                 var data = dataList.Skip(skip).Take(pageSize).ToList();
 
-                
                 return Ok(new { draw, recordsFiltered = recordsTotal, recordsTotal, data });
             }
             catch (Exception ex)
@@ -87,17 +72,36 @@ namespace AIMS.Controllers
             }
         }
 
-        // GET: InstructorAllocations
-
-
-        public IActionResult Index()
+        public IActionResult Index(int? page)
         {
-            return View();
+            int pageSize = 10;
+            int pageNumber = page ?? 1;
+
+            var allocations = context.InstructorAllocations
+                .Include(a => a.Subject)
+                .Include(a => a.Semester)
+                .Include(a => a.Batch).ThenInclude(b => b.BatchSections)
+                .Include(a => a.User)
+                .Where(a => !a.IsDeleted)
+                .AsEnumerable() 
+                .OrderBy(a => a.Subject?.Name ?? string.Empty)
+                .ThenBy(a => a.Semester?.Name ?? string.Empty)
+                .ThenBy(a => a.Batch?.BatchSections.FirstOrDefault()?.Section ?? string.Empty)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            ViewBag.PageNumber = pageNumber;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalRecords = context.InstructorAllocations.Count(a => !a.IsDeleted);
+
+            return View(allocations);
         }
+
         //public async Task<IActionResult> Index()
         //{
-            //var aIMSContext = _context.InstructorAllocations.Include(i => i.ActionByNavigation).Include(i => i.Batch).Include(i => i.Section).Include(i => i.Semester).Include(i => i.Subject).Include(i => i.User);
-            //return View(await aIMSContext.ToListAsync());
+        //var aIMSContext = _context.InstructorAllocations.Include(i => i.ActionByNavigation).Include(i => i.Batch).Include(i => i.Section).Include(i => i.Semester).Include(i => i.Subject).Include(i => i.User);
+        //return View(await aIMSContext.ToListAsync());
         //}
 
 
