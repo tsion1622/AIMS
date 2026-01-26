@@ -1,0 +1,190 @@
+﻿@model AIMS.Models.InstructorAllocation
+
+@using AIMS.ViewModels
+@using Insya.Localization;
+@using Microsoft.Extensions.Options
+@inject IOptions<AppConfig> AppConfig
+
+@{
+    var assessments = ViewBag.Assessment as List<AIMS.Models.Assessment>;
+    var existingGrades = ViewBag.ExistingGrades as List<AIMS.Models.AssessmentResult>;
+
+    int approvalStatus = ViewBag.ApprovalStatus != null ? (int)ViewBag.ApprovalStatus : 1;
+
+    bool isApproved = approvalStatus == 2;
+    bool isRejected = approvalStatus == 3;
+
+    var Assessments = Model.Assessments.Where(a => !a.IsDeleted && a.IsActive).OrderBy(a => a.Id);
+    var totalWeight = Assessments.Sum(a => a.Weight);
+}
+
+<div class="card">
+
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">@Localization.Get("Grade Submission")</h5>
+
+        <div class="text-right">
+            <span class="h6 mb-0">
+                <strong>@Model.Subject?.Name</strong>
+                | @Model.Batch?.GradeLevel?.Name
+                | Section @Model.Section?.Section
+            </span>
+        </div>
+
+        <div class="header-elements">
+            <a href="/GradeSubmissions/ApprovalList" class="btn btn-info btn-sm legitRipple">
+                <span class="icon-arrow-left16"></span> Back to List
+            </a>
+        </div>
+    </div>
+
+
+    <div class="card-body p-0">
+        <form asp-action="Submission" method="post">
+            <input type="hidden" name="allocationId" value="@Model.Id" />
+
+            <table class="table table-head-fixed table-hover table-sm table-striped">
+                <thead class="table-light">
+                    <tr>
+                        <th>Student Name</th>
+
+                        @foreach (var type in assessments)
+                        {
+                            <th class="text-center">
+                                <span>
+                                    @type.Name
+                                    <span class="badge bg-secondary ml-1">@type.Weight</span>
+                                </span>
+                            </th>
+                        }
+
+                        @{
+                            var clsTotalWeight = totalWeight == 100 ? "bg-success-600" : "bg-warning-600";
+                        }
+
+                        <th class="text-center">
+                            Total
+                            <span class="badge @clsTotalWeight ml-1">@totalWeight</span>
+                        </th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var sb in Model.Batch.StudentBatches)
+                    {
+                        <tr>
+                            <td>@sb.Student?.FirstName @sb.Student?.LastName</td>
+
+                            @foreach (var type in assessments)
+                            {
+                                var grade = existingGrades
+                                .FirstOrDefault(g => g.StudentBatchId == sb.Id && g.AssessmentId == type.Id);
+
+                                <td class="text-center">
+                                    <input type="number"
+                                           step="0.01"
+                                           class="form-control form-control-sm text-center"
+                                           name="marks[@sb.Id][@type.Id]"
+                                           value="@(grade?.Score ?? 0)"
+                                           @(isApproved ? "disabled" : "") />
+                                </td>
+                            }
+
+                            <td class="text-center">
+                                @assessments.Sum(a =>
+                                a.AssessmentResults.FirstOrDefault(r => r.StudentBatchId == sb.Id)?.Score ?? 0)
+                        </td>
+                    </tr>
+                                        }
+                </tbody>
+            </table>
+        </form>
+    </div>
+
+    <div class="card-footer bg-light">
+
+        @if (approvalStatus == 2)  
+        {
+            <div class="alert alert-success text-center">
+                <strong>This grade submission is already APPROVED.</strong>
+            </div>
+
+            <div class="row justify-content-center">
+                <div class="col-md-4">
+                    <form method="post" action="@Url.Action("Reject")" class="p-3 border rounded bg-white shadow-sm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+
+                        <textarea class="form-control mb-3" name="memo" rows="2"
+                              placeholder="Reason for rejection..." required></textarea>
+
+                        <button class="btn btn-danger btn-block">
+                            <i class="icon-cross2 mr-1"></i> Reject
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+        else if (approvalStatus == 3) 
+        {
+            <div class="alert alert-warning text-center">
+                <strong>This submission is rejected.</strong>
+            </div>
+
+            <div class="row justify-content-center">
+                <div class="col-md-4">
+                    <form method="post" action="@Url.Action("Approve")" class="p-3 border rounded bg-white shadow-sm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+
+                        <textarea class="form-control mb-3" name="memo" rows="2"
+                              placeholder="Optional approval memo..."></textarea>
+
+                        <button class="btn btn-success btn-block">
+                            <i class="icon-checkmark4 mr-1"></i> Approve
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+        else  
+        {
+            <div class="row">
+
+                <div class="col-md-6">
+                    <form method="post" action="@Url.Action("Approve")" class="p-3 border rounded bg-white shadow-sm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+
+                        <textarea class="form-control mb-3" name="memo" rows="2"
+                              placeholder="Optional approval memo..."></textarea>
+
+                        <button class="btn btn-success btn-block">
+                            <i class="icon-checkmark4 mr-1"></i> Approve
+                        </button>
+                    </form>
+                </div>
+
+               
+                <div class="col-md-6">
+                    <form method="post" action="@Url.Action("Reject")" class="p-3 border rounded bg-white shadow-sm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+
+                        <textarea class="form-control mb-3" name="memo" rows="2"
+                              placeholder="Reason for rejection..." required></textarea>
+
+                        <button class="btn btn-danger btn-block">
+                            <i class="icon-cross2 mr-1"></i> Reject
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+</div>
+
+@section Scripts { }

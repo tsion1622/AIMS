@@ -1,0 +1,47 @@
+﻿@{
+    ViewBag.Title = "Student Grades Matrix";
+    var sectionId = ViewBag.SectionId;
+}
+
+<h3>Student Grades Matrix</h3>
+
+<table class="table table-bordered table-striped" id="gradesMatrix">
+    <thead>
+        <tr id="matrixHeader"><th>Student Name</th></tr>
+    </thead>
+    <tbody id="matrixBody"></tbody>
+</table>
+
+@section Scripts {
+    <script>
+        $(document).ready(function(){
+
+            function loadMatrix(sectionId){
+                $.ajax({
+                    url: '@Url.Action("GetStudentsMatrixForSection")',
+                    type: 'POST',
+                    data: { sectionId: sectionId },
+                    success: function(res){
+                        $("#matrixHeader").html('<th>Student Name</th>');
+                        $("#matrixBody").html('');
+
+                        res.Subjects.forEach(sub => $("#matrixHeader").append('<th>'+sub+'</th>'));
+                        $("#matrixHeader").append('<th>Total</th>');
+
+                        res.Matrix.forEach(row=>{
+                            var tr='<tr><td>'+row.FullName+'</td>';
+                            row.Marks.forEach(m=>tr+='<td>'+m+'</td>');
+                            tr+='<td>'+row.Total+'</td></tr>';
+                            $("#matrixBody").append(tr);
+                        });
+                    }
+                });
+            }
+
+            var sectionId = '@sectionId';
+            if(sectionId){
+                loadMatrix(sectionId);
+            }
+        });
+    </script>
+}

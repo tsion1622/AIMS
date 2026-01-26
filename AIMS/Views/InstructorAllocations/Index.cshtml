@@ -2,10 +2,9 @@
 @model IEnumerable<AIMS.Models.InstructorAllocation>
 
 @{
-    ViewBag.Title = Localization.Get("InstructorAllocation");
+    ViewBag.Title = Localization.Get("Instructor Allocations");
     ViewBag.PageDescription = Localization.Get("Index");
 
-    
     var subjects = Model
         .Where(x => x.Subject != null)
         .Select(x => x.Subject)
@@ -13,9 +12,8 @@
         .Select(g => g.First())
         .ToList();
 }
-
-<partial name="Controls/_Common"/>
-
+@* 
+<partial name="Controls/_Common"/> *@
 <div class="card">
     <div class="card-header bg-light header-elements-inline py-2">
         <h5 class="card-title">@ViewData["Title"]</h5>
@@ -26,11 +24,11 @@
     <div class="card-group-control card-group-control-right">
         @foreach (var subject in subjects)
         {
-            <div class="card mb-2">
+            <div class="card mt-2 mb-0">
                 <div class="card-header bg-light">
                     <h6 class="card-title">
                         <a class="text-info collapsed" data-toggle="collapse" href="#g_@subject.Id">
-                            <i class="icon-menu7 mr-2 text-slate"></i> @subject.Name
+                            <i class="icon-book3 mr-2 text-slate"></i> @subject.Name
                         </a>
                     </h6>
                 </div>
@@ -52,9 +50,9 @@
                                 <table class="table table-hover table-striped table-bordered table-sm mt-3">
                                     <thead class="thead-light">
                                         <tr>
-                                            <th>@Localization.Get("Section")</th>
-                                            <th>@Localization.Get("Semester")</th>
                                             <th>@Localization.Get("Instructor")</th>
+                                           <th>@Localization.Get("Semester")</th>
+                                            <th>@Localization.Get("Section")</th>
                                             <th>@Localization.Get("Status")</th>
                                             <th class="text-center"><i class="icon-menu-open2"></i></th>
                                         </tr>
@@ -70,23 +68,49 @@
                                             <tr>
                                                 <td>
                                                     <a href="@Url.Action("Details", new { id = item.Id })" class="text-info font-weight-bold">
-                                                        @item.Batch?.BatchSections.FirstOrDefault()?.Section
+                                                        @item.User?.FullName
                                                     </a>
                                                 </td>
                                                 <td>@item.Semester?.Name</td>
-                                                <td>@item.User?.FullName</td>
+                                                <td>
+                                                    @item.Batch?.BatchSections.FirstOrDefault()?.Section
+                                                </td>
                                                 <td>@status</td>
                                                 <td class="text-center">
-                                                    <div class="dropdown">
-                                                        <a href="#" class="dropdown-toggle text-dark" data-toggle="dropdown"><i class="fas fa-bars"></i></a>
-                                                        <div class="dropdown-menu dropdown-menu-right">
-                                                            <a href="@Url.Action("Details", new { id = item.Id })" class="dropdown-item"><i class="fas fa-list"></i> @Localization.Get("ViewDetails")</a>
-                                                            <div class="dropdown-divider"></div>
-                                                            <a href="@Url.Action("Edit", new { id = item.Id })" class="dropdown-item"><i class="fas fa-edit"></i> @Localization.Get("Edit")</a>
-                                                            <a href="@Url.Action("Delete", new { id = item.Id })" class="dropdown-item"><i class="fas fa-trash-alt"></i> @Localization.Get("Remove")</a>
+                                                 
+                                                    <div class="list-icons">
+                                                        <div class="list-icons-item dropdown">
+                                                            <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
+                                                            <div class="dropdown-menu dropdown-menu-right">
+                                                                <a href="@Url.Action("Details", new { id = item.Id })" class="dropdown-item">
+                                                                    <i class="icon-list"></i> @Localization.Get("ViewDetails")
+                                                                </a>
+
+                                                                <div class="dropdown-divider"></div>
+
+                                                                <a href="@Url.Action("Edit", new { id = item.Id })" class="dropdown-item">
+                                                                    <i class="icon-pencil7"></i> @Localization.Get("Edit")
+                                                                </a>
+                                                                <form action="@Url.Action("ToggleStatus", "InstructorAllocations")" method="post" style="display:inline;">
+                                                                    @Html.AntiForgeryToken()
+                                                                    <input type="hidden" name="id" value="@item.Id" />
+                                                                    <input type="hidden" name="setActive" value="@(item.IsActive ? "false" : "true")" />
+                                                                    <button type="submit" class="dropdown-item"
+                                                                            onclick="return confirm('@(item.IsActive ? "Are you sure you want to make this inactive?" : "Are you sure you want to activate this?")');">
+                                                                        <i class="@(item.IsActive ? "fas fa-ban" : "icon-checkmark")"></i>
+                                                                        @(item.IsActive ? " Make Inactive" : " Make Active")
+                                                                    </button>
+                                                                </form>
+
+                                                                <a href="@Url.Action("Delete", new { id = item.Id })" class="dropdown-item">
+                                                                    <i class="icon-trash"></i> @Localization.Get("Remove")
+                                                                </a>
+                                                            </div>
                                                         </div>
                                                     </div>
+
                                                 </td>
+
                                             </tr>
                                         }
                                     </tbody>
@@ -97,33 +121,50 @@
                                 <table class="table table-hover table-striped table-bordered table-sm mt-3">
                                     <thead class="thead-light">
                                         <tr>
-                                            <th>@Localization.Get("Section")</th>
                                             <th>@Localization.Get("Instructor")</th>
+                                            <th>@Localization.Get("Section")</th>
                                             <th>@Localization.Get("Status")</th>
                                             <th class="text-center"><i class="icon-menu-open2"></i></th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        @foreach (var item in Model
-                                                                            .Where(x => x.SubjectId == subject.Id && !x.IsActive)
+                                        @foreach (var item in Model.Where(x => x.SubjectId == subject.Id && !x.IsActive)
                                                                             .OrderBy(x => x.Batch?.BatchSections.FirstOrDefault()?.Section ?? ""))
                                         {
                                             var status = item.IsActive ? Localization.Get("Active") : Localization.Get("Inactive");
                                             <tr>
-                                                <td>@item.Batch?.BatchSections.FirstOrDefault()?.Section</td>
                                                 <td>
                                                     <a href="@Url.Action("Details", new { id = item.Id })" class="text-info font-weight-bold">
                                                         @item.User?.FullName
                                                     </a>
                                                 </td>
+                                                <td>@item.Batch?.BatchSections.FirstOrDefault()?.Section</td>
+                                               
                                                 <td>@status</td>
                                                 <td class="text-center">
-                                                    <div class="dropdown">
-                                                        <a href="#" class="dropdown-toggle text-dark" data-toggle="dropdown"><i class="fas fa-bars"></i></a>
-                                                        <div class="dropdown-menu dropdown-menu-right">
-                                                            <a href="@Url.Action("Details", new { id = item.Id })" class="dropdown-item"><i class="fas fa-list"></i> @Localization.Get("ViewDetails")</a>
+                                                   <div class="list-icons">
+                                                        <div class="list-icons-item dropdown">
+                                                            <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
+                                                            <div class="dropdown-menu dropdown-menu-right">
+                                                                <a href="@Url.Action("Details", new { id = item.Id })" class="dropdown-item">
+                                                                    <i class="icon-list"></i> @Localization.Get("ViewDetails")
+                                                                </a>
+
+                                                                <div class="dropdown-divider"></div>
+                                                                <form action="@Url.Action("ToggleStatus", "InstructorAllocations")" method="post" style="display:inline;">
+                                                                    @Html.AntiForgeryToken()
+                                                                    <input type="hidden" name="id" value="@item.Id" />
+                                                                    <input type="hidden" name="setActive" value="true" />
+
+                                                                    <button type="submit" class="dropdown-item text-success"
+                                                                            onclick="return confirm('Are you sure you want to activate this allocation?');">
+                                                                        <i class="icon-close text-danger"></i> Make Active
+                                                                    </button>
+                                                                </form>
+                                                            </div>
                                                         </div>
                                                     </div>
+
                                                 </td>
                                             </tr>
                                         }

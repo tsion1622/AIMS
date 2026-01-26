@@ -14,10 +14,9 @@
         <div class="row">
             <div class="col-md-12">
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                <div class="mb-3">
-                    <label asp-for="BatchId" class="form-label"></label>
-                    <select asp-for="BatchId" class="form-control select" asp-items="ViewBag.BatchId"><option value="">---Select---</option></select>
-                </div>
+              @*  <input type="hidden"  asp-for="BatchId"/>
+               <input type="hidden"  asp-for="ActionBy"/>
+               <input type="hidden"  asp-for="AllocatedDate"/> *@
                 <div class="mb-3">
                     <label asp-for="SectionId" class="form-label"></label>
                     <select asp-for="SectionId" class="form-control select" asp-items="ViewBag.SectionId"><option value="">---Select---</option></select>
@@ -33,15 +32,6 @@
                 <div class="mb-3">
                     <label asp-for="SemesterId" class="form-label"></label>
                     <select asp-for="SemesterId" class="form-control select" asp-items="ViewBag.SemesterId"><option value="">---Select---</option></select>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="AllocatedDate" class="form-label"></label>
-                    <input asp-for="AllocatedDate" class="form-control" autocomplete="off" />
-                    <span asp-validation-for="AllocatedDate" class="text-danger"></span>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="ActionBy" class="form-label"></label>
-                    <select asp-for="ActionBy" class="form-control select" asp-items="ViewBag.ActionBy"><option value="">---Select---</option></select>
                 </div>
                 </div>
             </div>

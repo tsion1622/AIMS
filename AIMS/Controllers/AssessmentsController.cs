@@ -1,4 +1,5 @@
 ﻿using AIMS.Models;
+using DocumentFormat.OpenXml.Office2010.Excel;
 using Insya.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -63,13 +64,49 @@ namespace AIMS.Controllers
             }
         }
 
-        // GET: Assessments
-
-       
-        public IActionResult Index()
+        public IActionResult Index(int? id)
         {
+            int allocationId = id ?? HttpContext.Session.GetInt32("InstructorAllocationId") ?? 0;
+
+            if (allocationId == 0)
+                return RedirectToAction("Index");
+
+            var allocation = _context.InstructorAllocations
+                .Include(al => al.Batch)
+                    .ThenInclude(b => b.StudentBatches)
+                        .ThenInclude(sb => sb.Student)
+                .Include(al => al.Subject)
+                .Include(al => al.Assessments)
+                    .ThenInclude(asmt => asmt.AssessmentResults)
+                .FirstOrDefault(al => al.Id == allocationId);
+
+            if (allocation == null)
+            {
+                TempData["Error"] = "Allocation not found!";
+                return RedirectToAction("Active");
+            }
+
+            HttpContext.Session.SetInt32("InstructorAllocationId", allocationId);
+
+            var submission = _context.GradeSubmissions
+                .FirstOrDefault(gs => gs.InstructionAllocationId == allocationId && !gs.IsDeleted);
+
+            bool isApproved = submission != null && submission.ApprovalStatusId == 2;
+
+            ViewBag.AssessmentTypes = new SelectList(
+                _context.AssessmentTypes
+                    .Where(a => !a.IsDeleted && a.IsActive),
+                "Id",
+                "Name"
+            );
+
+            ViewBag.AllocationId = allocationId;
+            
+            ViewBag.IsApproved = isApproved;
+
             return View();
         }
+
 
         public ActionResult MasterSheet()
         {
@@ -121,19 +158,15 @@ namespace AIMS.Controllers
 
         public IActionResult Create()
         {
-            // Get the InstructorAllocationId from session
             var instructorAllocationId = HttpContext.Session.GetInt32("InstructorAllocationId");
 
             if (instructorAllocationId == null)
             {
-                // If session is empty, redirect back to Active page
                 return RedirectToAction("Active", "Allocations");
             }
 
-            // Fetch the allocation object
             var allocation = _context.InstructorAllocations.Find(instructorAllocationId.Value);
 
-            // Pass data to ViewBag
             ViewBag.Allocation = allocation;
 
             ViewBag.assessmentTypeId = new SelectList(
@@ -153,7 +186,6 @@ namespace AIMS.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Create([Bind("Id,Name,AssessmentTypeId,Weight,IsActive,IsDeleted")] Assessment assessment)
         {
-            // ✅ Use ASP.NET Core Session API
             int? allocationId = _httpContext.HttpContext.Session.GetInt32("InstructorAllocationId");
             if (allocationId == null)
                 return RedirectToAction("Active", "Allocations");
@@ -163,33 +195,44 @@ namespace AIMS.Controllers
             assessment.AllocationId = allocationId.Value;
             if (ModelState.IsValid)
             {
-                // ✅ Check if assessment already exists for this allocation
                 if (IsAssessmentExist(allocationId.Value, assessment.Name))
                 {
                     TempData["Info"] = Localization.Get("Assessment with the same name exists in the database for this allocation!");
                     return RedirectToAction("Index");
                 }
 
-                // ✅ Validate total weight
                 if (!IsAssessmentValid(allocationId.Value, assessment.Weight))
                 {
                     TempData["Info"] = Localization.Get("Total weight for assessment cannot exceed 100");
                     return RedirectToAction("Index");
                 }
 
-                // ✅ Assign allocation and save
-               
                 _context.Assessments.Add(assessment);
                 _context.SaveChanges();
+                var studentBatches = _context.InstructorAllocations
+              .Include(a => a.Batch).ThenInclude(b => b.StudentBatches)
+              .FirstOrDefault(a => a.Id == allocationId)?
+              .Batch.StudentBatches;
 
-                // ✅ Create corresponding results
-              //  AddAssessmentResult(assessment.Id);
+                if (studentBatches != null)
+                {
+                    foreach (var sb in studentBatches)
+                    {
+                        _context.AssessmentResults.Add(new AssessmentResult
+                        {
+                            StudentBatchId = sb.Id,
+                            AssessmentId = assessment.Id,
+                            IsActive = true,
+                            IsDeleted = false
+                        });
+                    }
+                    _context.SaveChanges();
+                }
 
-                TempData["Success"] = Localization.Get("Operation Successful");
+                    TempData["Success"] = Localization.Get("Operation Successful");
                 return RedirectToAction("Index");
             }
 
-            // ✅ If invalid model, rebind dropdowns and return view
             ViewBag.assessmentTypeId = new SelectList(
                 _context.AssessmentTypes
                     .Where(b => !b.IsDeleted && b.IsActive),
@@ -209,8 +252,146 @@ namespace AIMS.Controllers
             TempData["Error"] = Localization.Get("An error occurred while saving the assessment.");
             return View(assessment);
         }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateFromModal(int allocationId, string Name, int AssessmentTypeId, double Weight)
+        {
+            if (string.IsNullOrWhiteSpace(Name))
+                return Json(new { success = false, message = "Assessment Name is required!" });
 
-       
+            var totalWeight = _context.Assessments
+                .Where(a => a.AllocationId == allocationId && !a.IsDeleted)
+                .Sum(a => a.Weight);
+
+            if (totalWeight + Weight > 100)
+                return Json(new { success = false, message = "Total weight cannot exceed 100!" });
+
+            var assessment = new Assessment
+            {
+                Name = Name,
+                AssessmentTypeId = AssessmentTypeId,
+                Weight = Weight,
+                AllocationId = allocationId,
+                IsActive = true,
+                IsDeleted = false
+            };
+
+            _context.Assessments.Add(assessment);
+            await _context.SaveChangesAsync();
+
+
+            var studentBatches = _context.InstructorAllocations
+                .Include(a => a.Batch).ThenInclude(b => b.StudentBatches)
+                .FirstOrDefault(a => a.Id == allocationId)?
+                .Batch.StudentBatches;
+
+            if (studentBatches != null)
+            {
+                foreach (var sb in studentBatches)
+                {
+                    _context.AssessmentResults.Add(new AssessmentResult
+                    {
+                        StudentBatchId = sb.Id,
+                        AssessmentId = assessment.Id,
+                        IsActive = true,
+                        IsDeleted = false
+                    });
+                }
+                await _context.SaveChangesAsync();
+            }
+
+            return Json(new { success = true, message = "Assessment created successfully!" });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetAssessmentById(int id)
+        {
+            var assessment = await _context.Assessments
+                .Include(a => a.AssessmentResults.Where(r => !r.IsDeleted))
+                .FirstOrDefaultAsync(a => a.Id == id && !a.IsDeleted);
+
+            if (assessment == null)
+                return Json(new { success = false, message = "Assessment not found." });
+
+
+            var otherWeights = await _context.Assessments
+                .Where(a => a.AllocationId == assessment.AllocationId && a.Id != id && !a.IsDeleted)
+                .SumAsync(a => (double?)a.Weight) ?? 0.0;
+
+            var result = new
+            {
+                id = assessment.Id,
+                name = assessment.Name,
+                assessmentTypeId = assessment.AssessmentTypeId,
+                weight = assessment.Weight,
+                allocationId = assessment.AllocationId,
+                otherWeights = Math.Round(otherWeights, 2)
+            };
+
+            return Json(new { success = true, data = result });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditFromModal(int Id, string Name, int AssessmentTypeId, double Weight)
+        {
+
+            if (string.IsNullOrWhiteSpace(Name))
+                return Json(new { success = false, message = "Name is required." });
+
+            var assessment = await _context.Assessments
+                .Include(a => a.AssessmentResults)
+                .FirstOrDefaultAsync(a => a.Id == Id && !a.IsDeleted);
+
+            if (assessment == null)
+                return Json(new { success = false, message = "Assessment not found." });
+
+            var otherWeights = await _context.Assessments
+                .Where(a => a.AllocationId == assessment.AllocationId && a.Id != Id && !a.IsDeleted)
+                .SumAsync(a => (double?)a.Weight) ?? 0.0;
+
+            if (otherWeights + Weight > 100.0)
+                return Json(new { success = false, message = $"Total weight cannot exceed 100%. (other={otherWeights}%, new={Weight}%)" });
+
+            bool weightChanged = Math.Abs(assessment.Weight - Weight) > 0.0001;
+            double oldWeight = assessment.Weight;
+            double newWeight = Weight;
+            bool recalculated = false;
+
+            if (weightChanged && assessment.AssessmentResults != null && assessment.AssessmentResults.Any())
+            {
+
+                if (oldWeight > 0)
+                {
+                    foreach (var res in assessment.AssessmentResults)
+                    {
+                        if (res.Score.HasValue)
+                        {
+                            double oldScore = res.Score.Value;
+                            double scaled = (oldScore / oldWeight) * newWeight;
+
+                            res.Score = Math.Round(scaled, 2);
+                        }
+                    }
+                    recalculated = true;
+                }
+                else
+                {
+                    recalculated = false;
+                }
+            }
+
+
+            assessment.Name = Name;
+            assessment.AssessmentTypeId = AssessmentTypeId;
+            assessment.Weight = newWeight;
+
+            await _context.SaveChangesAsync();
+
+            return Json(new { success = true, message = "Assessment updated successfully.", recalculated });
+        }
+
+
 
 
 

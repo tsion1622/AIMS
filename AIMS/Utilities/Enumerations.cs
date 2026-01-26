@@ -115,3 +115,10 @@ public enum contentType
     Video = 5
    
 }
+public enum approvalStatus
+{
+    Pending = 1,
+    Accepted = 2,
+    Rejected = 3
+   
+}

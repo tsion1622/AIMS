@@ -3,12 +3,12 @@
 @{
     ViewData["Title"] = "Create - Student";
 }
-<form asp-action="Create">
+
     <div class="card">
         <div class="card-header bg-light header-elements-inline py-2">
             <h5 class="card-title">@ViewData["Title"]</h5>
             <div class="header-elements">
-                <partial name="Controls/_Common" />
+                @* <partial name="Controls/_Common" /> *@
             </div>
         </div>
         <div class="card-body">
@@ -37,16 +37,25 @@
             </ul>
             <div class="tab-content">
                 <div class="tab-pane active" id="app_one-by-one-tab" role="tabpanel" aria-labelledby="one-by-one-tab">
+                   
+                    <form asp-action="Create">
+                        <div class="float-right">
+                        <button type="submit" class="btn-success btn-sm">
+                            <i class="icon-floppy-disk mr-1"></i> Save
+                        </button>
+                        </div>
+                     
                     <div class="row">
                         <div class="col-md-12">
                             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
+                            <input type="hidden" asp-for="IsActive" value="True" />
                             <input type="hidden" asp-for="DateOfBirth" />
-                            <div class="mb-3">
+                            <input type="hidden" asp-for="IdNumber" />
+                           @*  <div class="mb-3">
                                 <label asp-for="IdNumber" class="form-label"></label>
                                 <input asp-for="IdNumber" class="form-control" autocomplete="off" />
                                 <span asp-validation-for="IdNumber" class="text-danger"></span>
-                            </div>
+                            </div> *@
                             <div class="mb-3">
                                 <label asp-for="FirstName" class="form-label"></label>
                                 <input asp-for="FirstName" class="form-control" autocomplete="off" />
@@ -72,7 +81,7 @@
                             </div>
                         </div>
                     </div>
-                    <input type="hidden" asp-for="IsActive" value="True" />
+                </form>
                 </div>
                 <div class="tab-pane" id="app_from-excel-tab" role="tabpanel" aria-labelledby="from-excel-tab">
 
@@ -142,26 +151,20 @@
                             </div>
                         </div>
                         <div class="card-body">
-                            <table class="table">
-                                <thead>
-                                    <tr>
-                                        <th>
-                                            @Localization.Get("Id Number")
-                                        </th>
-                                        <th>
-                                            @Localization.Get("Full Name")
-                                        </th>
-                                        <th>
-                                            @Localization.Get("Sex")
-                                        </th>
-                                        <th>
-                                            @Localization.Get("Status")
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                </tbody>
-                            </table>
+                        <table class="table" id="tblStudents">
+                            <thead>
+                                <tr>
+                                    <th>Id Number</th>
+                                    <th>Full Name</th>
+                                    <th>Sex</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+
                         </div>
                     </div>
                 </div>
@@ -169,7 +172,6 @@
         </div>
         <div class="card-footer pt-2 pb-2"></div>
     </div>
-</form>
 
 @section Scripts {
     <partial name="js/_batch_selector" />
@@ -227,13 +229,97 @@
         }
     });
 
-    $("#btn_go").on('click', function () {
+    // $("#btn_go").on('click', function () {
 
-        var IdNumber = $("#txtIdNumber").val();
-        var FirstName = $("#txtFirstName").val();
-        var MiddleName = $("#txtMiddleName").val();
-        var LastName = $("#txtLastName").val();
+    //     var IdNumber = $("#txtIdNumber").val();
+    //     var FirstName = $("#txtFirstName").val();
+    //     var MiddleName = $("#txtMiddleName").val();
+    //     var LastName = $("#txtLastName").val();
 
-    });
-    </script>
+
+    // });
+
+            $("#btn_go").on('click', function () {
+
+            var IdNumber = $("#txtIdNumber").val().trim();
+            var FirstName = $("#txtFirstName").val().trim();
+            var MiddleName = $("#txtMiddleName").val().trim();
+            var LastName = $("#txtLastName").val().trim();
+
+            if (IdNumber === "" && FirstName === "" && MiddleName === "" && LastName === "") {
+                alertify.error("Please enter at least one search field");
+                return;
+            }
+
+            var resultBody = $("#tblStudents tbody");
+            resultBody.empty();
+
+            $.ajax({
+                url: '@Url.Action("Search", "Students")',
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    IdNumber: IdNumber,
+                    FirstName: FirstName,
+                    MiddleName: MiddleName,
+                    LastName: LastName
+                },
+                success: function (data) {
+
+                    if (data.length === 0) {
+                        resultBody.append(
+                            "<tr><td colspan='4' class='text-center'>No student found</td></tr>"
+                        );
+                        return;
+                    }
+
+                          $.each(data, function (i, student) {
+            resultBody.append(
+                "<tr>" +
+                    "<td>" + student.idNumber + "</td>" +
+                    "<td>" + student.firstName + " " +
+                             student.middleName + " " +
+                             student.lastName + "</td>" +
+                    "<td>" + (student.sex ?? "") + "</td>" +
+                    "<td>" + (student.isActive ? "Active" : "Inactive") + "</td>" +
+                    "<td>" +
+                        "<button class='btn btn-sm btn-success btn-add' " +
+                        "data-id='" + student.studentId + "'>" +
+                        "<i class='icon-plus2'></i> Add</button>" +
+                    "</td>" +
+                "</tr>"
+            );
+        });
+
+                },
+                error: function () {
+                    alertify.error("Error while searching student");
+                }
+            });
+        });
+                       $(document).on("click", ".btn-add", function () {
+            var studentId = $(this).data("id");
+            var sectionId = parseInt($("#ddlSections").val());
+            if (isNaN(sectionId)) sectionId = 0;
+
+            $.ajax({
+                url: '@Url.Action("AddStudentToBatch", "Students")',
+                type: 'POST',
+                data: { studentId: studentId, sectionId: sectionId },
+                success: function (res) {
+                    if (res.success) {
+                        alertify.success(res.message);
+                        $("#btn_go").click(); 
+                    } else {
+                        alertify.error(res.message);
+                    }
+                },
+                error: function () {
+                    alertify.error("Error adding student to batch");
+                }
+            });
+        });
+
+
+   </script>
 }

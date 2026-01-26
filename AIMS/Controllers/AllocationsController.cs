@@ -1,6 +1,7 @@
 ﻿using AIMS.Models;
 using AIMS.Utilities;
 using ClosedXML.Excel;
+using DocumentFormat.OpenXml.Drawing.Diagrams;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -8,22 +9,15 @@ using System.Data;
 
 namespace AIMS.Controllers
 {
-    public class AllocationsController(AIMSContext context, Configurations config) : Controller
+    public class AllocationsController(AIMSContext context, Configurations config, CurrentUser currentUser) : Controller
     {
         private readonly AIMSContext _context = context;
         private readonly Configurations _config = config;
+        private readonly CurrentUser _currentUser = currentUser;
+         //private readonly HttpContextAccessor _httpContext = httpContext;
+        private int CurrentUserId => _currentUser.GetActionBy();
 
-        private int? CurrentUserId => HttpContext.Session.GetInt32("ActionBy");
 
-        private IActionResult SessionExpired()
-        {
-            TempData["Error"] = "Session expired. Please log in again.";
-            return RedirectToAction("Login", "Account");
-        }
-
-        // ============================
-        // Helper: Search & Sort
-        // ============================
         private IQueryable<InstructorAllocation> SearchAndSort(IQueryable<InstructorAllocation> query, string search, string sortOrder)
         {
             if (!string.IsNullOrEmpty(search))
@@ -31,11 +25,8 @@ namespace AIMS.Controllers
                 search = search.ToUpper();
                 query = query.Where(a =>
                     a.Batch.AcademicYear.Name.ToUpper().Contains(search) ||
-                    //a.BatchSection.Section.ToUpper().Contains(search) ||
-                    a.Subject.Name.ToUpper().Contains(search) 
-                    //a.Employee.FirstName.ToUpper().Contains(search) ||
-                    //a.Employee.LastName.ToUpper().Contains(search) ||
-                    //a.Employee.MiddleName.ToUpper().Contains(search)
+                    a.Subject.Name.ToUpper().Contains(search)
+
                 );
             }
 
@@ -43,7 +34,6 @@ namespace AIMS.Controllers
             {
                 "AllocatedDate_desc" => query.OrderByDescending(a => a.AllocatedDate),
                 "Batch_desc" => query.OrderByDescending(a => a.BatchId),
-                //"BatchSection_desc" => query.OrderByDescending(a => a.BatchSectionId),
                 "Subject_desc" => query.OrderByDescending(a => a.SubjectId),
                 _ => query.OrderBy(a => a.Id)
             };
@@ -61,13 +51,16 @@ namespace AIMS.Controllers
             return (query, totalCount);
         }
 
+        public async Task<IActionResult> Index()
+        {
+            return RedirectToAction("Active");
+        }
+
         // ============================
         // Active Allocations
         // ============================
         public async Task<IActionResult> Active(string sortOrder, string search, int? page, int? pageSize)
         {
-            if (CurrentUserId == null)
-                return SessionExpired();
 
             int currentPage = page ?? 1;
             int limit = pageSize ?? 5;
@@ -84,10 +77,9 @@ namespace AIMS.Controllers
                 .Include(a => a.Subject)
                 .Include(a => a.Semester)
                 .Include(a => a.Assessments)
-                .Where(a => a.UserId == CurrentUserId && !a.IsDeleted)
+                .Where(a => a.UserId == _currentUser.GetActionBy() && a.IsActive && !a.IsDeleted)
                 .AsQueryable();
 
-            // 🔍 Search by subject name, section, or semester
             if (!string.IsNullOrWhiteSpace(search))
             {
                 query = query.Where(a =>
@@ -96,7 +88,6 @@ namespace AIMS.Controllers
                     a.Semester.Name.Contains(search));
             }
 
-            // 🔃 Sorting (optional)
             query = sortOrder switch
             {
                 "subject_desc" => query.OrderByDescending(a => a.Subject.Name),
@@ -105,11 +96,10 @@ namespace AIMS.Controllers
                 _ => query.OrderBy(a => a.Subject.Name)
             };
 
-            // 📄 Pagination
             var totalCount = await query.CountAsync();
             var list = await query.Skip((currentPage - 1) * limit).Take(limit).ToListAsync();
 
-            // 🔧 Pass data to ViewBag for UI
+
             ViewBag.Search = search;
             ViewBag.SortOrder = sortOrder;
             ViewBag.CurrentPage = currentPage;
@@ -126,18 +116,14 @@ namespace AIMS.Controllers
         // ============================
         public async Task<IActionResult> Submitted(string sortOrder, string search, int? page, int? pageSize)
         {
-            if (CurrentUserId == null)
-                return SessionExpired();
 
             int currentPage = page ?? 1;
             int limit = pageSize ?? 10;
 
-            // Step 1: Base query with filtering first (no Include yet)
             var baseQuery = _context.InstructorAllocations
-                .Where(a => a.UserId == CurrentUserId && !a.IsDeleted)
-                .Where(a => a.GradeSubmissions.Any(x => x.ApprovalStatusId == 1 && !x.IsDeleted));
+                .Where(a => a.UserId == _currentUser.GetActionBy() && !a.IsDeleted)
+                .Where(a => a.GradeSubmissions.Any(x => x.ApprovalStatusId == 1 && x.IsActive));
 
-            // Step 2: Add Includes AFTER filtering
             var query = baseQuery
                 .Include(a => a.Batch).ThenInclude(b => b.AcademicYear)
                 .Include(a => a.Batch).ThenInclude(b => b.GradeLevel)
@@ -151,20 +137,16 @@ namespace AIMS.Controllers
 
             query = SearchAndSort(query, search, sortOrder);
 
-            // Step 4: Apply pagination
             var (pagedQuery, totalCount) = await PaginateAsync(query, currentPage, limit);
 
-            // Step 5: Prepare data for view
             ViewBag.Search = search;
             ViewBag.SortOrder = sortOrder;
             ViewBag.CurrentPage = currentPage;
             ViewBag.PageSize = limit;
             ViewBag.TotalCount = totalCount;
 
-            // Optional: Adjust your menu type
             _config.changeMenuType((int)menuTypes.General);
 
-            // Step 6: Return paginated result
             return View(await pagedQuery.ToListAsync());
         }
 
@@ -173,8 +155,6 @@ namespace AIMS.Controllers
         // ============================
         public async Task<IActionResult> Approved(string sortOrder, string search, int? page, int? pageSize)
         {
-            if (CurrentUserId == null) return SessionExpired();
-
             int currentPage = page ?? 1;
             int limit = pageSize ?? 10;
 
@@ -186,12 +166,13 @@ namespace AIMS.Controllers
                         .ThenInclude(b => b.AdmissionType)
                     .Include(a => a.Batch)
                         .ThenInclude(b => b.Branch)
-                .Include(a=> a.GradeSubmissions)
+                .Include(a => a.GradeSubmissions)
                 .Include(a => a.Batch).ThenInclude(a => a.BatchSections)
                 .Include(a => a.User)
+                //.Include(a => a.ActionBy)
                 .Include(a => a.ActionByNavigation)
                 .Include(a => a.Subject)
-                .Where(a => a.UserId == CurrentUserId && a.GradeSubmissions.Any(x => x.ApprovalStatusId == 2 && !x.IsDeleted) && !a.IsDeleted)
+                .Where(a => a.UserId == _currentUser.GetActionBy() && a.GradeSubmissions.Any(x => x.ApprovalStatusId == 2 && !x.IsDeleted) && !a.IsDeleted)
                 .AsQueryable();
 
             query = SearchAndSort(query, search, sortOrder);
@@ -211,7 +192,6 @@ namespace AIMS.Controllers
         // ============================
         public async Task<IActionResult> Rejected(string sortOrder, string search, int? page, int? pageSize)
         {
-            if (CurrentUserId == null) return SessionExpired();
 
             int currentPage = page ?? 1;
             int limit = pageSize ?? 10;
@@ -229,7 +209,7 @@ namespace AIMS.Controllers
                 .Include(a => a.User)
                 .Include(a => a.ActionByNavigation)
                 .Include(a => a.Subject)
-                .Where(a => a.UserId == CurrentUserId && a.GradeSubmissions.Any(x => x.ApprovalStatusId == 3 && !x.IsDeleted) && !a.IsDeleted)
+                .Where(a => a.UserId == _currentUser.GetActionBy() && a.GradeSubmissions.Any(x => x.ApprovalStatusId == 3 && !x.IsDeleted) && !a.IsDeleted)
                 .AsQueryable();
 
             query = SearchAndSort(query, search, sortOrder);
@@ -244,24 +224,26 @@ namespace AIMS.Controllers
             return View(await pagedQuery.ToListAsync());
         }
 
-        
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
                 return BadRequest();
 
             var instructorAllocation = await _context.InstructorAllocations
-                .Include(a => a.Subject)
-                .Include(a=>a.Batch).ThenInclude(a => a.BatchSections)
-                .Include(a => a.Batch)
-                        .ThenInclude(b => b.AcademicYear)
-                    .Include(a => a.Batch)
-                        .ThenInclude(b => b.GradeLevel)
-                    .Include(a => a.Batch)
-                        .ThenInclude(b => b.AdmissionType)
-                    .Include(a => a.Batch)
-                        .ThenInclude(b => b.Branch)
-                .FirstOrDefaultAsync(a => a.Id == id);
+                 .Include(a => a.Subject)
+                 .Include(a => a.Batch)
+                     .ThenInclude(b => b.BatchSections)
+                 .Include(a => a.Batch)
+                     .ThenInclude(b => b.AcademicYear)
+                 .Include(a => a.Batch)
+                     .ThenInclude(b => b.GradeLevel)
+                 .Include(a => a.Batch)
+                     .ThenInclude(b => b.AdmissionType)
+                 .Include(a => a.Batch)
+                     .ThenInclude(b => b.Branch)
+                 .Include(a => a.User)
+                 .Include(a => a.ActionByNavigation)
+                 .FirstOrDefaultAsync(a => a.Id == id);
 
             if (instructorAllocation == null)
                 return NotFound();
@@ -271,8 +253,6 @@ namespace AIMS.Controllers
             _config.changeMenuType((int)menuTypes.Allocation, id.ToString(), "Course Title", "", "Code");
             return View(instructorAllocation);
         }
-
-
         public IActionResult Create()
         {
             PopulateDropdowns();
@@ -315,10 +295,10 @@ namespace AIMS.Controllers
             return View(model);
         }
 
-       
+
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,BatchId,SectionId,SubjectId,UserId,AllocatedDate,ActionBy,IsActive,IsDeleted")] InstructorAllocation model)
+        public async Task<IActionResult> Edit(int id, [Bind("Id,BatchId,SemesterId,SectionId,SubjectId,UserId,AllocatedDate,ActionBy,IsActive,IsDeleted")] InstructorAllocation model)
         {
             if (id != model.Id)
             {
@@ -330,8 +310,13 @@ namespace AIMS.Controllers
             {
                 try
                 {
+                    int actionBy = _currentUser.GetActionBy();
+
+                    model.ActionBy = actionBy;
+
                     _context.Update(model);
                     await _context.SaveChangesAsync();
+
                     TempData["Success"] = "Instructor allocation updated successfully.";
                     return RedirectToAction(nameof(Index));
                 }
@@ -351,7 +336,7 @@ namespace AIMS.Controllers
             return View(model);
         }
 
-       
+
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null)
@@ -419,7 +404,7 @@ namespace AIMS.Controllers
                 "InstructorAllocations.xlsx");
         }
 
-        private void PopulateDropdowns(InstructorAllocation model=null)
+        private void PopulateDropdowns(InstructorAllocation model = null)
         {
             ViewBag.BatchId = new SelectList(_context.Batches.Where(b => !b.IsDeleted && b.IsActive), "Id", "Id", model?.BatchId);
             ViewBag.SectionId = new SelectList(_context.BatchSections.Where(b => !b.IsDeleted && b.IsActive), "Id", "Section", model?.SectionId);
@@ -428,140 +413,344 @@ namespace AIMS.Controllers
             ViewBag.ActionBy = new SelectList(_context.Employees.Where(e => !e.IsDeleted && e.IsActive), "Id", "RecordNumber", model?.ActionBy);
         }
 
+        [HttpGet]
         public async Task<IActionResult> Submission(int? id)
         {
-            int? instructorId = CurrentUserId;
-            if (instructorId == null) return SessionExpired();
-
+            
             int allocationId = id ?? HttpContext.Session.GetInt32("InstructorAllocationId") ?? 0;
 
             if (allocationId == 0)
-            {
-                allocationId = await _context.InstructorAllocations
-                    .Where(a => a.UserId == instructorId && a.IsActive && !a.IsDeleted)
-                    .Select(a => a.Id)
-                    .FirstOrDefaultAsync();
-            }
+                return RedirectToAction("Active");
 
-            if (allocationId == 0)
+            var allocation = await _context.InstructorAllocations
+                .Include(a => a.Batch).ThenInclude(b => b.StudentBatches)
+                    .ThenInclude(sb => sb.Student)
+                .Include(a => a.Subject)
+                .Include(a => a.Assessments)
+                    .ThenInclude(a => a.AssessmentResults)
+                .FirstOrDefaultAsync(a => a.Id == allocationId);
+
+            if (allocation == null)
             {
-                TempData["Error"] = "No active allocation found.";
+                TempData["Error"] = "Allocation not found!";
                 return RedirectToAction("Active");
             }
 
             HttpContext.Session.SetInt32("InstructorAllocationId", allocationId);
 
-            var allocation = await _context.InstructorAllocations
-                .Include(a => a.Subject)
-                .Include(a => a.Semester)
-                .Include(a => a.Batch)
-                    .ThenInclude(b => b.StudentBatches)
-                        .ThenInclude(sb => sb.Student)
-                .FirstOrDefaultAsync(a => a.Id == allocationId);
+            var assessments = allocation.Assessments
+                                    .Where(a => !a.IsDeleted && a.IsActive)
+                                    .OrderBy(a => a.Id)
+                                    .ToList();
 
-            if (allocation == null) return NotFound();
+            var studentIds = allocation.Batch.StudentBatches
+                .Where(s=>s.SectionId== allocation.SectionId)
+                .Select(sb => sb.Id).ToList();
 
-           
-            var assessmentTypes = await _context.Assessments
-                .Where(a => a.AssessmentTypeId == allocationId && !a.IsDeleted)
-                .OrderBy(a => a.Id)
+            var assessmentIds = assessments.Select(a => a.Id).ToList();
+
+            var existingGrades = await _context.AssessmentResults
+                .Where(ar => studentIds.Contains(ar.StudentBatchId)
+                          && assessmentIds.Contains(ar.AssessmentId)
+                          && !ar.IsDeleted)
                 .ToListAsync();
 
-          
-            var existingGrades = await _context.StudentGrades
-                .Where(g => g.SubjectId == allocation.SubjectId
-                         && g.SemesterId == allocation.SemesterId
-                         && g.StudentBatch.BatchId == allocation.BatchId
-                         && !g.IsDeleted)
-                .ToListAsync();
+            var submission = await _context.GradeSubmissions
+                .FirstOrDefaultAsync(gs => gs.InstructionAllocationId == allocationId && !gs.IsDeleted);
 
-            ViewBag.AssessmentTypes = assessmentTypes;
+            bool isApproved = submission != null && submission.ApprovalStatusId == 2;
+
+
+            ViewBag.Assessment = assessments;
+            ViewBag.AssessmentTypeId = new SelectList(_context.AssessmentTypes.Where(x => x.IsActive), "Id", "Name");
             ViewBag.ExistingGrades = existingGrades;
+            ViewBag.AssessmentTypes = new SelectList(
+             _context.AssessmentTypes.Where(a => !a.IsDeleted && a.IsActive),
+             "Id",
+             "Name"
+             );
+            ViewBag.IsApproved = isApproved;
 
             return View(allocation);
+
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Submission(int allocationId, Dictionary<int, Dictionary<int, double>> marks)
+        public async Task<IActionResult> AddResult(int allocationId, Dictionary<int, Dictionary<int, double?>> marks)
         {
-           
-            if (marks == null || !marks.Any())
+            var submission = await _context.GradeSubmissions
+                .FirstOrDefaultAsync(x => x.InstructionAllocationId == allocationId && !x.IsDeleted);
+
+            if (submission != null && submission.ApprovalStatusId == 2)
             {
-                TempData["Error"] = "No grades provided!";
+                TempData["Error"] = "Editing is not allowed. Grades are approved.";
                 return RedirectToAction(nameof(Submission), new { id = allocationId });
             }
 
-            var allocation = await _context.InstructorAllocations
-                .Include(a => a.Batch)
-                    .ThenInclude(b => b.StudentBatches)
-                .Include(a => a.Subject)
-                .Include(a => a.Semester)
-                .FirstOrDefaultAsync(a => a.Id == allocationId);
-
-            if (allocation == null) return NotFound();
-
-            int actionBy = CurrentUserId ?? 0;
-            var now = DateTime.Now;
+            if (marks == null || !marks.Any())
+            {
+                TempData["Error"] = "No marks provided!";
+                return RedirectToAction(nameof(Submission), new { id = allocationId });
+            }
 
             foreach (var studentEntry in marks)
             {
                 int studentBatchId = studentEntry.Key;
+
                 foreach (var assessmentEntry in studentEntry.Value)
                 {
-                    int assessmentId = assessmentEntry.Key; 
-                    double mark = assessmentEntry.Value;
+                    int assessmentId = assessmentEntry.Key;
+                    double? score = assessmentEntry.Value;
 
-                   
-                    var existingGrade = await _context.StudentGrades
-                        .FirstOrDefaultAsync(g => g.StudentBatchId == studentBatchId
-                                                  && g.SubjectId == allocation.SubjectId
-                                                  && g.SemesterId == allocation.SemesterId
-                                                  && !g.IsDeleted);
+                    if (score == null) continue;
 
-                    if (existingGrade != null)
+                    var assessment = await _context.Assessments
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(a => a.Id == assessmentId && !a.IsDeleted);
+
+                    if (assessment == null) continue;
+
+                    if (score < 0) score = 0;
+                    if (score > assessment.Weight) score = assessment.Weight;
+
+                    var result = await _context.AssessmentResults
+                        .FirstOrDefaultAsync(r =>
+                            r.StudentBatchId == studentBatchId &&
+                            r.AssessmentId == assessmentId &&
+                            !r.IsDeleted);
+
+                    if (result != null)
                     {
-                        existingGrade.Mark = mark; 
-                        existingGrade.CreatedDate = now;
-                        existingGrade.ActionBy = actionBy;
-                        _context.Update(existingGrade);
+                        result.Score = score;
+                        result.IsActive = true;
+                        _context.Update(result);
                     }
                     else
                     {
-                        _context.Add(new StudentGrade
+                        result = new AssessmentResult
                         {
                             StudentBatchId = studentBatchId,
-                            SubjectId = allocation.SubjectId,
-                            SemesterId = allocation.SemesterId,
-                            Mark = mark,
-                            CreatedDate = now,
-                            ActionBy = actionBy,
+                            AssessmentId = assessmentId,
+                            Score = score,
                             IsActive = true,
                             IsDeleted = false
-                        });
+                        };
+                        _context.Add(result);
                     }
                 }
             }
 
-          _context.Add(new GradeSubmission
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Marks saved successfully!";
+            return RedirectToAction(nameof(Submission), new { id = allocationId });
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SubmitGrade(int allocationId)
+        {
+
+            int actionBy = CurrentUserId;
+            var now = DateTime.Now;
+            var existing = await _context.GradeSubmissions
+       .FirstOrDefaultAsync(x => x.InstructionAllocationId == allocationId && !x.IsDeleted);
+
+            if (existing != null && existing.ApprovalStatusId == (int)approvalStatus.Accepted)//Approved
+            {
+                TempData["Error"] = "This grade submission is already approved.";
+                return RedirectToAction(nameof(Submission), new { id = allocationId });
+            }
+            var submission = new GradeSubmission
             {
                 InstructionAllocationId = allocationId,
                 SubmittedBy = actionBy,
                 SubmissionDate = now,
-                ApprovalStatusId = 1,
+                ApprovalStatusId = (int)approvalStatus.Pending,
                 IsActive = true,
                 IsDeleted = false
-            });
+            };
+
+            _context.Add(submission);
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Grade submitted for approval!";
+            return Redirect(Request.Headers["Referer"].ToString());
+            // return RedirectToAction(nameof(Submission), new { id = allocationId });
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateFromModal(int allocationId, string Name, int AssessmentTypeId, double Weight)
+        {
+            if (string.IsNullOrWhiteSpace(Name))
+                return Json(new { success = false, message = "Assessment Name is required!" });
+
+            var totalWeight = _context.Assessments
+                .Where(a => a.AllocationId == allocationId && !a.IsDeleted)
+                .Sum(a => a.Weight);
+
+            if (totalWeight + Weight > 100)
+                return Json(new { success = false, message = "Total weight cannot exceed 100!" });
+
+            var assessment = new Assessment
+            {
+                Name = Name,
+                AssessmentTypeId = AssessmentTypeId,
+                Weight = Weight,
+                AllocationId = allocationId,
+                IsActive = true,
+                IsDeleted = false
+            };
+
+            _context.Assessments.Add(assessment);
+            await _context.SaveChangesAsync();
+
+
+            var studentBatches = _context.InstructorAllocations
+                .Include(a => a.Batch).ThenInclude(b => b.StudentBatches)
+                .FirstOrDefault(a => a.Id == allocationId)?
+                .Batch.StudentBatches;
+
+            if (studentBatches != null)
+            {
+                foreach (var sb in studentBatches)
+                {
+                    _context.AssessmentResults.Add(new AssessmentResult
+                    {
+                        StudentBatchId = sb.Id,
+                        AssessmentId = assessment.Id,
+                        IsActive = true,
+                        IsDeleted = false
+                    });
+                }
+                await _context.SaveChangesAsync();
+            }
+
+            return Json(new { success = true, message = "Assessment created successfully!" });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetAssessmentById(int id)
+        {
+            var assessment = await _context.Assessments
+                .Include(a => a.AssessmentResults.Where(r => !r.IsDeleted))
+                .FirstOrDefaultAsync(a => a.Id == id && !a.IsDeleted);
+
+            if (assessment == null)
+                return Json(new { success = false, message = "Assessment not found." });
+
+
+            var otherWeights = await _context.Assessments
+                .Where(a => a.AllocationId == assessment.AllocationId && a.Id != id && !a.IsDeleted)
+                .SumAsync(a => (double?)a.Weight) ?? 0.0;
+
+            var result = new
+            {
+                id = assessment.Id,
+                name = assessment.Name,
+                assessmentTypeId = assessment.AssessmentTypeId,
+                weight = assessment.Weight,
+                allocationId = assessment.AllocationId,
+                otherWeights = Math.Round(otherWeights, 2)
+            };
+
+            return Json(new { success = true, data = result });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditFromModal(int Id, string Name, int AssessmentTypeId, double Weight)
+        {
+
+            if (string.IsNullOrWhiteSpace(Name))
+                return Json(new { success = false, message = "Name is required." });
+
+            var assessment = await _context.Assessments
+                .Include(a => a.AssessmentResults)
+                .FirstOrDefaultAsync(a => a.Id == Id && !a.IsDeleted);
+
+            if (assessment == null)
+                return Json(new { success = false, message = "Assessment not found." });
+
+            var otherWeights = await _context.Assessments
+                .Where(a => a.AllocationId == assessment.AllocationId && a.Id != Id && !a.IsDeleted)
+                .SumAsync(a => (double?)a.Weight) ?? 0.0;
+
+            if (otherWeights + Weight > 100.0)
+                return Json(new { success = false, message = $"Total weight cannot exceed 100%. (other={otherWeights}%, new={Weight}%)" });
+
+            bool weightChanged = Math.Abs(assessment.Weight - Weight) > 0.0001;
+            double oldWeight = assessment.Weight;
+            double newWeight = Weight;
+            bool recalculated = false;
+
+            if (weightChanged && assessment.AssessmentResults != null && assessment.AssessmentResults.Any())
+            {
+
+                if (oldWeight > 0)
+                {
+                    foreach (var res in assessment.AssessmentResults)
+                    {
+                        if (res.Score.HasValue)
+                        {
+                            double oldScore = res.Score.Value;
+                            double scaled = (oldScore / oldWeight) * newWeight;
+
+                            res.Score = Math.Round(scaled, 2);
+                        }
+                    }
+                    recalculated = true;
+                }
+                else
+                {
+                    recalculated = false;
+                }
+            }
+
+
+            assessment.Name = Name;
+            assessment.AssessmentTypeId = AssessmentTypeId;
+            assessment.Weight = newWeight;
 
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = "Grades submitted successfully!";
-            return RedirectToAction(nameof(Submission), new { id = allocationId });
+            return Json(new { success = true, message = "Assessment updated successfully.", recalculated });
         }
 
+      
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RemoveAssessment(int id)
+        {
+            
+            var assessment = await _context.Assessments
+                .Include(a => a.AssessmentResults)
+                .FirstOrDefaultAsync(a => a.Id == id && !a.IsDeleted);
+
+            if (assessment == null)
+                return Json(new { success = false, message = "Assessment not found." });
+
+            assessment.IsActive = false;
+            assessment.IsDeleted = true;
+
+            if (assessment.AssessmentResults != null)
+            {
+                foreach (var result in assessment.AssessmentResults)
+                {
+                    result.IsDeleted = true;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+
+            return Json(new { success = true, message = "Assessment removed successfully." });
+        }
+
+     
     
     }
 }
+
 
 
    

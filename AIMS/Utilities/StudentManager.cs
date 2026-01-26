@@ -24,7 +24,7 @@ namespace AIMS.Models
             var errorList = new List<ImportErrorViewModel>();
 
             using var stream = File.Open(fileLocation, FileMode.Open, FileAccess.Read);
-            using var excelReader = fileLocation.EndsWith(".xls", StringComparison.OrdinalIgnoreCase)
+            using var excelReader = fileLocation.ToLower().EndsWith(".xls")
                 ? ExcelReaderFactory.CreateBinaryReader(stream)
                 : ExcelReaderFactory.CreateOpenXmlReader(stream);
 
@@ -56,7 +56,7 @@ namespace AIMS.Models
                     string firstName = row["FirstName"].ToString().Trim().ToUpperInvariant();
                     string middleName = row["MiddleName"].ToString().Trim().ToUpperInvariant();
                     string lastName = row["LastName"].ToString().Trim().ToUpperInvariant();
-                    string sex = row["Sex"].ToString().Trim().StartsWith("M", StringComparison.OrdinalIgnoreCase) ? "Male" : "Female";
+                    string sex = row["Sex"].ToString().ToLower().Trim().StartsWith("m") ? "Male" : "Female";
                     string nationality = row["Nationality"].ToString().Trim();
 
                     if (string.IsNullOrEmpty(idNumber) || string.IsNullOrEmpty(firstName) || string.IsNullOrEmpty(middleName))
@@ -107,10 +107,10 @@ namespace AIMS.Models
         }
 
         private int GetSexId(string name) =>
-            _context.Sexes.FirstOrDefault(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.Id ?? 1;
+            _context.Sexes.FirstOrDefault(x => x.Name.ToLower().Trim()==name.Trim().ToLower())?.Id ?? 1;
 
         private int GetCountryId(string name) =>
-            _context.Countries.FirstOrDefault(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.Id ?? 1;
+            _context.Countries.FirstOrDefault(x => x.Name.ToLower().Trim() == name.Trim().ToLower())?.Id ?? 1;
 
         public void SaveStudent(string idNumber, string firstName, string middleName, string lastName,
                                  string sex, string nationality, int batchId, int? sectionId)
@@ -164,23 +164,23 @@ namespace AIMS.Models
         }
 
         public bool IsStudentIdExist(string idNumber) =>
-            _context.Students.Any(x => x.IdNumber.Equals(idNumber, StringComparison.OrdinalIgnoreCase) && !x.IsDeleted);
+            _context.Students.Any(x => x.IdNumber.Trim().ToLower()== idNumber.Trim().ToLower() && !x.IsDeleted);
 
         public bool IsStudentExist(string firstName, string middleName, string lastName) =>
             _context.Students.Any(x =>
-                x.FirstName.Equals(firstName, StringComparison.OrdinalIgnoreCase) &&
-                x.MiddleName.Equals(middleName, StringComparison.OrdinalIgnoreCase) &&
-                x.LastName.Equals(lastName, StringComparison.OrdinalIgnoreCase) &&
+                x.FirstName.Trim().ToLower()==firstName.Trim().ToLower() &&
+                x.MiddleName.Trim().ToLower()==middleName.Trim().ToLower() &&
+                x.LastName.Trim().ToLower()==lastName.Trim().ToLower() &&
                 !x.IsDeleted);
 
         public bool IsStudentIdExist(int id,string idNumber) =>
-            _context.Students.Any(x =>x.Id!=id && x.IdNumber.Equals(idNumber, StringComparison.OrdinalIgnoreCase) && !x.IsDeleted);
+            _context.Students.Any(x =>x.Id!=id && x.IdNumber.Trim().ToLower() == idNumber.Trim().ToLower() && !x.IsDeleted);
 
         public bool IsStudentExist(int id,string firstName, string middleName, string lastName) =>
             _context.Students.Any(x => x.Id != id &&
-                x.FirstName.Equals(firstName, StringComparison.OrdinalIgnoreCase) &&
-                x.MiddleName.Equals(middleName, StringComparison.OrdinalIgnoreCase) &&
-                x.LastName.Equals(lastName, StringComparison.OrdinalIgnoreCase) &&
+                x.FirstName.Trim().ToLower() == firstName.Trim().ToLower() &&
+                x.MiddleName.Trim().ToLower() == middleName.Trim().ToLower() &&
+                x.LastName.Trim().ToLower() == lastName.Trim().ToLower() &&
                 !x.IsDeleted);
     }
 

@@ -1,45 +1,436 @@
 ﻿@model AIMS.Models.InstructorAllocation
+@using AIMS.ViewModels
+@using Insya.Localization;
+@using Microsoft.Extensions.Options
+@inject IOptions<AppConfig> AppConfig
+
 @{
-    var assessmentTypes = ViewBag.AssessmentTypes as List<AIMS.Models.Assessment>;
-    var existingGrades = ViewBag.ExistingGrades as List<AIMS.Models.StudentGrade>;
+    var assessments = ViewBag.Assessment as List<AIMS.Models.Assessment>;
+    var existingGrades = ViewBag.ExistingGrades as List<AIMS.Models.AssessmentResult>;
+
+    bool isApproved = ViewBag.IsApproved != null && (bool)ViewBag.IsApproved;
+
+    var Assessments = Model.Assessments
+        .Where(a => !a.IsDeleted && a.IsActive)
+        .OrderBy(a => a.Id);
+
+    var totalWeight = Assessments.Sum(a => a.Weight);
 }
 
-<h2>Grade Submission</h2>
-<h4>@Model.Subject?.Name for @Model.Batch?</h4>
+<div class="card">
 
-<form asp-action="Submission" method="post">
-    <input type="hidden" name="allocationId" value="@Model.Id" />
+    <form asp-action="Submission" method="post">
+        <input type="hidden" name="allocationId" value="@Model.Id" />
 
-    <table class="table table-bordered">
-        <thead>
-            <tr>
-                <th>Student Name</th>
-                @foreach (var type in assessmentTypes)
+        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+
+            <h5 class="card-title mb-0">
+                @Localization.Get("Grade Submission") |
+                @Model.Subject?.Name |
+                @Model.Batch?.GradeLevel?.Name |
+                Section @Model.Section?.Section
+            </h5>
+
+            <div class="d-flex align-items-center">
+
+                @if (!isApproved)
                 {
-                    <th>@type.Name</th>
+                    <button type="button"
+                            class="btn btn-outline-success btn-sm mr-2"
+                            data-toggle="modal" data-target="#createAssessmentModal">
+                        <i class="icon-plus3"></i> @Localization.Get("Create Assessment")
+                    </button>
                 }
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var sb in Model.Batch.StudentBatches)
-            {
-                <tr>
-                    <td>@sb.Student?.FirstName</td>
-                    @foreach (var type in assessmentTypes)
-                    {
-                        var grade = existingGrades
-                        .FirstOrDefault(g => g.StudentBatchId == sb.Id);
-                        <td>
-                            <input type="number" step="0.01"
-                                   name="marks[@sb.Id][@type.Id]"
-                                   class="form-control"
-                                   value="@(grade?.Mark ?? 0)" />
-                        </td>
-                    }
-                </tr>
-            }
-        </tbody>
-    </table>
 
-    <button type="submit" class="btn btn-primary">Submit Grades</button>
-</form>
+                @if (!isApproved)
+                {
+                    <button type="submit"
+                            formaction="/Allocations/AddResult"
+                            class= "btn btn-outline-success btn-sm mr-2">
+                        <i class="icon-floppy-disk"></i> @Localization.Get("Save")
+                    </button>
+
+                    <button type="submit"
+                            formaction="/Allocations/SubmitGrade"
+                            class="btn btn-outline-info btn-sm">
+                        <i class="icon-checkmark4"></i> @Localization.Get("Submit")
+                    </button>
+                }
+                else
+                {
+                    <span class="badge bg-info text-dark p-2">
+                        @Localization.Get("Approved – Editing Disabled")
+                    </span>
+                }
+
+            </div>
+
+        </div>
+       
+        <div class="card-body p-0">
+
+            <table class="table table-head-fixed table-hover table-sm table-striped">
+                <thead class="table-light">
+                    <tr>
+                        <th>@Localization.Get("Student Name")</th>
+
+                        @foreach (var type in assessments)
+                        {
+                            <th class="text-center">
+
+                                <div class="d-flex justify-content-center align-items-center">
+
+                                    <span class="mr-2">
+                                        @type.Name
+                                        <span class="badge badge-pill bg-secondary ml-1">@type.Weight</span>
+                                    </span>
+
+                                    @if (!isApproved)
+                                    {
+                                        <div class="list-icons float-right">
+                                            <div class="list-icons-item dropdown">
+                                                <a href="#" class="list-icons-item dropdown-toggle caret-0"
+                                                   data-toggle="dropdown">
+                                                    <i class="icon-more2"></i> 
+                                                </a>
+
+                                                <div class="dropdown-menu dropdown-menu-right">
+
+                                                    <button type="button"
+                                                            class="dropdown-item editAssessmentBtn"
+                                                            data-id="@type.Id">
+                                                        <i class="icon-pencil"></i>
+                                                        @Localization.Get("Edit")
+                                                    </button>
+
+                                                    <div class="dropdown-divider"></div>
+
+                                                    <button type="button"
+                                                            class="dropdown-item  removeAssessmentBtn"
+                                                            data-id="@type.Id">
+                                                        <i class="icon-trash"></i>
+                                                        @Localization.Get("Delete")
+                                                    </button>
+
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+
+                                </div>
+
+                            </th>
+                        }
+
+                        @{
+                            var clsTotalWeight = totalWeight == 100
+                            ? "bg-success-600" : "bg-warning-600";
+                        }
+
+                        <th class="text-center">
+                            Total <span class="badge badge-pill @clsTotalWeight ml-1">@totalWeight</span>
+                        </th>
+                    </tr>
+                </thead>
+
+
+                <tbody>
+                    @foreach (var sb in Model.Batch.StudentBatches.Where(x =>x.SectionId==Model.SectionId))
+                    {
+                        <tr>
+                            <td>@sb.Student?.FullName</td>
+
+                            @foreach (var type in assessments)
+                            {
+                                var grade = existingGrades
+                                .FirstOrDefault(g => g.StudentBatchId == sb.Id
+                                && g.AssessmentId == type.Id);
+
+                                <td class="text-center">
+                                    <input type="text"
+                                           class="form-control form-control-sm text-center mark-input"
+                                           name="marks[@sb.Id][@type.Id]"
+                                           value="@(grade?.Score.HasValue == true ? grade.Score.ToString() : "")"
+                                           data-max="@type.Weight"
+                                           @(isApproved ? "disabled" : "") />
+
+
+                                </td>
+                            }
+
+                            <td class="text-center">
+                                @assessments.Sum(a =>
+                                a.AssessmentResults
+                                .FirstOrDefault(r => r.StudentBatchId == sb.Id)?.Score ?? 0)
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+
+        </div>
+        <div class="card-footer text-muted text-center">
+            @Localization.Get("End of Students List")
+        </div>
+    </form>
+</div>
+
+
+<div class="modal fade" id="createAssessmentModal" tabindex="-1" aria-labelledby="createAssessmentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="createAssessmentForm">
+                @Html.AntiForgeryToken()
+                <div class="modal-header mt-0 @AppConfig.Value.BrandColor py-2">
+                    <h4 class="modal-title">
+                        <i class="icon-plus22 mr-1"></i>
+                        @Localization.Get("Create Assessment")
+                    </h4>
+                    <a href="#" class="pt-2" data-dismiss="modal">
+                        <i class="icon-cross text-white"></i>
+                    </a>
+                    </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">@Localization.Get("Assessment Name")</label>
+                        <input type="text" class="form-control" name="Name" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@Localization.Get("Assessment Type")</label>
+                        <select class="form-control" name="AssessmentTypeId" required>
+                            <option value="">---Select---</option>
+                            @foreach (var type in ViewBag.AssessmentTypeId as SelectList)
+                            {
+                                <option value="@type.Value">@type.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@Localization.Get("Weight")</label>
+                        <input type="number" class="form-control" name="Weight" min="0" max="100" required />
+                        <small class="text-muted">@Localization.Get("Total weight for this allocation cannot exceed 100")</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                        <input type="submit" class="btn btn-success" value="Save" />
+                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                
+                    </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="editAssessmentModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <form id="editAssessmentForm" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="modal-header mt-0 @AppConfig.Value.BrandColor py-2">
+                    <h4 class="modal-title">
+                        <i class="icon-plus22 mr-1"></i>
+                        @Localization.Get("Create Assessment")
+                    </h4>
+                    <a href="#" class="pt-2" data-dismiss="modal">
+                        <i class="icon-cross text-white"></i>
+                    </a>
+                </div>
+
+                <div class="modal-body">
+
+                    <input type="hidden" name="Id" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Assessment Name</label>
+                        <input type="text" name="Name" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Assessment Type</label>
+                        <select name="AssessmentTypeId" class="form-control">
+                            <option value="">---Select---</option>
+                            @foreach (var t in ViewBag.AssessmentTypes)
+                            {
+                                <option value="@t.Value">@t.Text</option>
+                            }
+                        </select>
+
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Weight (%)</label>
+                        <input type="number" name="Weight" class="form-control" min="1" max="100" required />
+                    </div>
+
+                    <div class="alert alert-info">
+                        Other assessments total weight:
+                        <strong class="other-weight">0</strong>%
+                        <br />
+                        New total must not exceed <strong>100%</strong>.
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <input type="submit" class="btn btn-success" value="Save" />
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    
+    <script>
+        $(document).ready(function () {
+            $('#createAssessmentForm').on('submit', function (e) {
+                    e.preventDefault();
+                var form = $(this);
+                var data = form.serialize();   
+                var allocationId = @Model.Id;
+                $.ajax({
+                    url: '/Allocations/CreateFromModal',
+                    type: 'POST',
+                    data: data + '&allocationId=' + allocationId,
+                    success: function (res) {
+                        if (res.success) {
+                            alert(res.message);
+                            location.reload(); 
+                        } else {
+                            alert(res.message);
+                        }
+                    },
+                    error: function () {
+                        alert("An error occurred while creating assessment.");
+                    }
+                });
+            });
+        });
+      
+          $(function () {
+          $(document).on('click', '.editAssessmentBtn', function () {
+
+                const id = $(this).data('id');
+                if (!id) {
+                    alert("Invalid assessment ID");
+                    return;
+                }
+
+                $.get('/Allocations/GetAssessmentById', { id: id })
+                    .done(function (res) {
+
+                        if (!res || !res.success) {
+                            alert(res?.message || "Failed to load data");
+                            return;
+                        }
+
+                        const d = res.data;
+
+                        $("#editAssessmentModal input[name='Id']").val(d.id);
+                        $("#editAssessmentModal input[name='Name']").val(d.name);
+                        $("#editAssessmentModal select[name='AssessmentTypeId']").val(d.assessmentTypeId);
+                        $("#editAssessmentModal input[name='Weight']").val(d.weight);
+
+                        $("#editAssessmentModal .other-weight").text(d.otherWeights);
+
+                        let modal = new bootstrap.Modal(document.getElementById("editAssessmentModal"));
+                        modal.show();
+                    })
+                    .fail(function (xhr) {
+                        console.error(xhr);
+                        alert("Error loading assessment.");
+                    });
+            });
+            $('#editAssessmentForm').on('submit', function (e) {
+                e.preventDefault();
+
+                const form = $(this);
+                const originalWeight = parseFloat($("#editAssessmentModal input[name='Weight']").data("old-weight"));
+                const newWeight = parseFloat($("#editAssessmentModal input[name='Weight']").val());
+
+                $.ajax({
+                    url: '/Allocations/EditFromModal',
+                    type: 'POST',
+                    data: form.serialize(),
+                    success: function (res) {
+                        if (res && res.success) {
+
+                            if (res.recalculated === true) {
+                                alert("Marks recalculated based on new weight.");
+                            }
+
+                            alert(res.message);
+                            location.reload();
+                        } else {
+                            alert(res?.message || "Update failed");
+                        }
+                    },
+                    error: function (xhr) {
+                        console.error(xhr);
+                        alert("Server error: " + (xhr.responseText || xhr.statusText));
+                    }
+                });
+            });
+
+        });
+
+           $(function(){
+            $(document).on('click', '.removeAssessmentBtn', function(){
+                var id = $(this).data('id');
+                if(!id) return alert('Invalid assessment id');
+
+                if(!confirm('Are you sure you want to remove this assessment?')) return;
+
+                $.ajax({
+                    url: '/Allocations/RemoveAssessment',
+                    method: 'POST',
+                    data: {
+                        id: id,
+                        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function(res){
+                        if(res && res.success){
+                            alert(res.message);
+                            location.reload();  
+                        } else {
+                            alert(res.message || 'Failed to remove assessment.');
+                        }
+                    },
+                    error: function(xhr){
+                        console.error(xhr);
+                        alert('Server error while removing assessment.');
+                    }
+                });
+            });
+        });
+
+         document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.mark-input').forEach(input => {
+                input.addEventListener('input', function () {
+
+                    this.value = this.value
+                        .replace(/[^0-9.]/g, '')     
+                        .replace(/(\..*)\./g, '$1'); 
+
+                    const max = parseFloat(this.dataset.max);
+                    let val = parseFloat(this.value);
+
+                    if (this.value.endsWith('.')) return;
+
+                    if (!isNaN(val)) {
+                        if (val < 0) val = 0;
+                        if (val > max) val = max;
+                        this.value = val;
+                    }
+                });
+            });
+        });
+
+                
+       </script>
+}
+

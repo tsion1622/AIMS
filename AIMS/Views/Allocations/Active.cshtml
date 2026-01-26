@@ -46,17 +46,12 @@
                         var exams = item.Assessments.Count(x => x.IsActive);
                         <tr>
                             <td>
-                                <a href="@Url.Action("Details", new { id = item.Id })" class="text-decoration-none text-dark d-block">
-                                    <div class="fw-bold text-primary">
-                                        Batch
-                                    </div>
-                                    <small class="text-muted" style="font-size: 14px;">
-                                        @(item.Batch?.GradeLevel?.Name) |
-                                        @(item.Batch?.AcademicYear?.Name) |
-                                        @(item.Batch?.AdmissionType?.Name)
-                                       @(item.Batch?.Branch?.Name)
-                                       
-                                    </small>
+                                <a href="@Url.Action("Details", new { id = item.Id })" class="text-info-800">
+
+                                    @(item.Batch?.GradeLevel?.Name) |
+                                    @(item.Batch?.AcademicYear?.Name) |
+                                    @(item.Batch?.Steam?.Name) |
+                                    @(item.Batch?.AdmissionType?.Name)
 
                                 </a>
                             </td>
@@ -78,24 +73,11 @@
                                 }
                             </td>
                             <td class="text-center">
-                                @* <div class="list-icons-item dropdown">
-                                    <a href="#" class="dropdown-toggle text-dark" data-toggle="dropdown">
-                                        <i class="icon-menu9"></i>
-                                    </a>
-                                    <div class="dropdown-menu dropdown-menu-right">
-                                        <a href="@Url.Action("Details", new { id = item.Id })" class="dropdown-item">
-                                            <i class="icon-plus3"></i> @Localization.Get("View Details")
-                                        </a>
-                                    </div>
-                                </div> *@
-                                <div class="list-icons">
+                              <div class="list-icons">
                                     <div class="list-icons-item dropdown">
                                         <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
                                         <div class="dropdown-menu dropdown-menu-right">
-                                            @* <a href="/InstructorAllocations/Details/${row.id}" class="dropdown-item"><i class="icon-list3"></i>View Details</a>
-                                            <div class="dropdown-divider"></div>
-                                            <a href="/InstructorAllocations/Edit/${row.id}" class="dropdown-item"><i class="icon-pencil7"></i>Edit</a>
-                                            <a href="/InstructorAllocations/Delete/${row.id}" class="dropdown-item"><i class="icon-cross2"></i>Remove</a> *@
+                                           
                                             <a href="@Url.Action("Details", new { id = item.Id })" class="dropdown-item">
                                                 <i class="icon-plus3"></i> @Localization.Get("View Details")
                                             </a>

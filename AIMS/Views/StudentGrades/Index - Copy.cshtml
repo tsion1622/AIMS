@@ -1,0 +1,111 @@
+﻿@model IEnumerable<AIMS.Models.StudentBatch>
+@{
+    ViewData["Title"] = "List of StudentGrade";
+}
+@using Insya.Localization;
+
+@{
+
+    ViewBag.Title = Localization.Get("Master Sheet");
+
+    ViewBag.PageDescription = Localization.Get("Index");
+    var subjects = (IEnumerable<AIMS.Models.Subject>)ViewBag.Subjects;
+    int? semesterId = ViewBag.SemesterId as int?;
+
+    // var studentTotals = Model.Select(sb =>
+    // {
+    //     double total = 0;
+    //     int subjectCount = subjects.Count();
+
+    //     foreach (var subject in subjects)
+    //     {
+    //         var grade = sb.StudentGrades?
+    //             .FirstOrDefault(x => x.SubjectId == subject.Id && x.IsActive && x.SemesterId == semesterId);
+    //         total += grade?.Mark ?? 0;
+    //     }
+
+    //     double average = subjectCount > 0 ? total / subjectCount : 0;
+
+    //     return new
+    //     {
+    //         StudentBatch = sb,
+    //         Total = total,
+    //         Average = average,
+    //         SubjectCount = subjectCount
+    //     };
+    // })
+    // .OrderByDescending(x => x.Total)
+    // .ToList();
+}
+
+<div class="card">
+    <div class="card-header bg-light">
+        <h5 class="card-title">@Localization.Get("Master Sheet")</h5>
+    </div>
+
+    <div class="card-body p-0">
+        <table class="table table-bordered table-sm table-striped">
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Full Name</th>
+                    @foreach (var subject in subjects)
+                    {
+                        <th>@subject.Name</th>
+                    }
+                    <th>Total</th>
+                    <th>Average</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    double prevTotal = -1;
+                    int rankCounter = 1;
+                    int currentRank = 1;
+                }
+
+                @foreach (var student in Model)
+                {
+                    if (student.Total != prevTotal)
+                    {
+                        currentRank = rankCounter;
+                    }
+
+                    <tr>
+                        <td>@currentRank</td>
+                        <td>@student.StudentBatch.Student.FirstName @student.StudentBatch.Student.LastName</td>
+
+                        @foreach (var subject in subjects)
+                        {
+                            var studenGrade = ((List<AIMS.Models.StudentGrade>)ViewBag.AllGrades)
+                            .FirstOrDefault(g => g.StudentBatchId == student.StudentBatch.Id
+                            && g.SubjectId == subject.Id);
+
+                            <td>@(studenGrade?.Mark ?? 0)</td>
+                        }
+
+
+                        <td>@student.Total</td>
+                        <td>@student.Average.ToString("0.00")</td>
+                        <td>@student.SubjectCount</td>
+                    </tr>
+
+                    prevTotal = student.Total;
+                    rankCounter++;
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-footer"></div>
+</div>
+
+@section Scripts {
+        Styles.Render("~/datatable/css")
+        Scripts.Render("~/datatable/js")
+    <script>
+        function export_data() {
+            $.ajax(window.location = '@Url.Action("export")');
+        }
+    </script>
+}

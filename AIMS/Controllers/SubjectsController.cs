@@ -1,26 +1,28 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using AIMS.Models;
+using AIMS.Utilities;
 using ClosedXML.Excel;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Dynamic.Core;
-using System.Data;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using AIMS.Models;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using System.Linq.Dynamic.Core;
+using System.Threading.Tasks;
 
 namespace AIMS.Controllers
 {
-    public class SubjectsController : Controller
+    public class SubjectsController(AIMSContext context, HttpContextAccessor httpContext, CurrentUser currentUser, StudentManager sm) : Controller
     {
-        private readonly AIMSContext _context;
-        public SubjectsController(AIMSContext context)
-        {
-            _context = context;
-        }
+        private readonly AIMSContext _context = context;
+        private readonly HttpContextAccessor _httpContext = httpContext;
+        private readonly CurrentUser _currentUser = currentUser;
+        private readonly StudentManager _sm = sm;
+
         [HttpPost]
         public IActionResult GetSubjects()
         {
@@ -110,8 +112,10 @@ namespace AIMS.Controllers
         // GET: Subjects/Create
         public IActionResult Create()
         {
+           
+         
             ViewData["CategoryId"] = new SelectList(_context.SubjectCategories  .Where(x=>x.IsDeleted==false), "Id", "Name");
-            ViewData["GradeLevelId"] = new SelectList(_context.GradeLevels  .Where(x=>x.IsDeleted==false), "Id", "Name");
+            ViewData["GradeLevelId"] = new SelectList(_context.GradeLevels  .Where(x=> x.IsDeleted==false), "Id", "Name");
             ViewData["StreamId"] = new SelectList(_context.Streams  .Where(x=>x.IsDeleted==false), "Id", "Name");
             return View();
         }

@@ -1,13 +1,14 @@
-﻿@model AIMS.Models.Assessment
+﻿@using Insya.Localization
+@model AIMS.Models.Assessment
 @{
     ViewData["Title"] = "Assessment - Details";
 }
 <div class="card">
     <div class="card-header bg-light header-elements-inline py-2">
         <h5 class="card-title">@ViewData["Title"]</h5>
-       @*  <div class="header-elements">
-            <partial name="Controls/_Common" />
-        </div> *@
+        <a href="@Url.Action("Active", "Allocations")" class="btn btn-outline-info btn-sm">
+            <i class="icon-arrow-left13"></i> @Localization.Get("Back To List")
+        </a>
     </div>
     <div class="card-body p-0">
         <div class="row">
@@ -37,6 +38,13 @@
                             @Html.DisplayFor(model => model.IsActive)
                         </th>
                     </tr>
+                  
+                </table>
+            </div>
+
+            <div class="col-md-6">
+                <table class="table table-xs">
+                  
                     <tr>
                         <td>
                             @Html.DisplayNameFor(model => model.Allocation)
@@ -55,6 +63,7 @@
                     </tr>
                 </table>
             </div>
+
         </div>
     </div>
 </div>

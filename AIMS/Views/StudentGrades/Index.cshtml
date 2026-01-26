@@ -1,0 +1,141 @@
+﻿@model IEnumerable<AIMS.Models.StudentBatch>
+@using Insya.Localization;
+@{
+    ViewBag.Title = Localization.Get("Master Sheet");
+    var subjects = (IEnumerable<AIMS.Models.Subject>)ViewBag.Subjects;
+    var semesters = (IEnumerable<AIMS.Models.Semester>)ViewBag.Semesters;
+    int? semesterId = ViewBag.SemesterId as int?;
+    int Count = 1;
+}
+
+<div class="card">
+    <div class="card-header bg-white header-elements-inline py-2">
+        <div class="d-flex align-items-center">
+            <h5 class="card-title font-weight-bold mb-0 mr-3 text-uppercase">
+                <i class="icon-graduation2 mr-2 text-primary"></i>@Localization.Get("Master Sheet")
+            </h5>
+            @* stack2 *@
+            <div class="d-flex align-items-center bg-light px-2 py-1 rounded border">
+               @*  <span class="text-muted small font-weight-bold text-uppercase mr-2">Semester:</span>
+                *@
+                <form method="get" asp-action="Index" class="m-0">
+                    <select name="semesterId" class="form-control form-control-sm border-0 bg-transparent font-weight-semibold" style="cursor: pointer; min-width: 120px;" onchange="this.form.submit()">
+                        @foreach (var sem in (List<AIMS.Models.Semester>)ViewBag.Semesters)
+                        {
+                            <option value="@sem.Id" selected="@(ViewBag.SemesterId == sem.Id)">@sem.Name</option>
+                        }
+                    </select>
+                </form>
+            </div>
+        </div>
+
+        <div class="header-elements">
+            <form method="post" asp-action="ProcessGrade" class="d-inline">
+                <input type="hidden" name="semesterId" value="@ViewBag.SemesterId" />
+                <button type="submit" class="btn btn-success btn-sm btn-labeled btn-labeled-left shadow-sm font-weight-bold">
+                    <b><i class="icon-checkmark"></i></b>
+                    Process Grades
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card-body p-0">
+        <table class="table table-bordered table-sm table-striped">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Full Name</th>
+                    @foreach (var subject in subjects)
+                    {
+                        <th title="@subject.Name">@subject.Code</th>
+                    }
+                    <th>Total</th>
+                    <th>Average</th>
+                    <th>Rank</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    var StudentBatchs = Model
+                    .Select(sb => new
+                    {
+                        StudentBatch = sb,
+                        Grades = sb.StudentGrades.ToList(),
+                        Total = sb.StudentGrades.Sum(g => g.Mark),
+                        Average = subjects.Any() ? sb.StudentGrades.Sum(g => g.Mark) / subjects.Count() : 0
+                    })
+                    .OrderByDescending(x => x.Average).ToList();
+
+                    int rankCounter = 1;
+                    double previousAverage = -1;
+                    int displayRank = 1;
+                }
+
+                @foreach (var item in StudentBatchs)
+                {
+                    var semesterMark = item.StudentBatch.StudentSemesterMarks.FirstOrDefault(x => x.SemesterId == semesterId);
+                    var sb = item.StudentBatch;
+
+                    if (item.Average != previousAverage)
+                    {
+                        displayRank = rankCounter;
+                        previousAverage = item.Average;
+                    }
+
+                    <tr>
+                        <td>@Count</td>
+                        <td>
+                            <a href="javascript:void(0);" class="view-student text-info-600" data-id="@sb.Id">
+                                @sb.Student.FullName
+                            </a>
+                        </td>
+
+                        @foreach (var subject in subjects)
+                        {
+                            var grade = item.Grades.FirstOrDefault(g => g.SubjectId == subject.Id);
+                            <td>@(grade?.Mark ?? 0)</td>
+                        }
+
+                        @if (semesterMark == null)
+                        {
+                            <td class="text-warning">@item.Total</td>
+                            <td class="text-warning">@item.Average.ToString("0.00")</td>
+                            <td class="text-warning">@displayRank</td>
+                        }
+                        else
+                        {
+                            <td class="text-success">@semesterMark.TotalMark</td>
+                            <td class="text-success">@semesterMark.Average.ToString("0.00")</td>
+                            <td class="text-success">@semesterMark.RankOfClass</td>
+                        }
+                    </tr>
+                    rankCounter++;
+                    Count++;
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="studentModal" class="modal fade" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" id="modalContent"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('.view-student').on('click', function() {
+                var id = $(this).data('id');
+                $('#modalContent').html('<div class="p-3 text-center"><i class="icon-spinner2 spinner mr-2"></i> Loading...</div>');
+                $('#studentModal').modal('show');
+
+                $.get('@Url.Action("StudentDetails")?studentBatchId=' + id, function(data) {
+                    $('#modalContent').html(data);
+                });
+            });
+        });
+    </script>
+}

@@ -1,0 +1,76 @@
+﻿@model AIMS.Models.StudentGrade
+@{
+    ViewData["Title"] = "StudentGrade - Details";
+}
+<div class="card">
+    <div class="card-header bg-light header-elements-inline py-2">
+        <h5 class="card-title">@ViewData["Title"]</h5>
+        <div class="header-elements">
+            <partial name="Controls/_Common" />
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="row">
+            <div class="col-md-6">
+                <table class="table table-xs">
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.Mark)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.Mark)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.CreatedDate)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.CreatedDate)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.IsActive)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.IsActive)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.ActionByNavigation)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.ActionByNavigation.FirstName)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.Semester)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.Semester.Name)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.StudentBatch)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.StudentBatch.Id)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.Subject)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.Subject.Name)
+                        </th>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

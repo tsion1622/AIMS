@@ -7,13 +7,19 @@
  
 @using (Html.BeginForm())
 { 
-    <partial name="Controls/_Common"/>
     <div class="card">
         @Html.AntiForgeryToken()
-        <div class="card-header bg-light">
+        <input asp-for="UserId" type="hidden" />
+      @*   <input asp-for="SemesterId" type="SemesterId" /> *@
+
+        <div class="card-header bg-light header-elements-inline py-2">
 		    <h5 class="card-title">
 			    @Localization.Get("Edit") | @Localization.Get("InstructorAllocation")
 		    </h5>
+            <div class="header-elements">
+                <partial name="Controls/_Common" />
+            </div>
+        </div>
             <div class="card-tools">
                 <button type="button" class="btn btn-tool" data-card-widget="collapse">
                     <i class="fas fa-minus"></i>
@@ -22,7 +28,7 @@
                     <i class="fas fa-times"></i>
                 </button>
             </div>
-        </div>
+       
         <div class="card-body">
             <div class="row">
                 <div class="col-md-6">
@@ -64,26 +70,20 @@
                         </select>
                         @Html.ValidationMessageFor(model => model.SubjectId)
                     </div>
+                  
+                </div>
+                <div class="col-md-6">
+                    @Html.ValidationSummary(true)
+                    @Html.HiddenFor(model => model.Id)
+                 
                     <div class="form-group">
- 
-                        @Html.LabelFor(model => model.UserId,Localization.Get("User"), new { @class = "form-label font-weight-semibold" })
-                        <select name="UserId" class="form-control">
-                            <option></option>
-                            @foreach (var item in (IEnumerable<SelectListItem>)ViewBag.UserId)
-                            {
-                                <option selected="@item.Selected" value="@item.Value">@item.Text</option>
-                            }
-                        </select>
-                        @Html.ValidationMessageFor(model => model.UserId)
-                    </div>
-                    <div class="form-group">
-                        @Html.LabelFor(model => model.AllocatedDate,Localization.Get("AllocatedDate"), new { @class = "form-label font-weight-semibold" })
-                        @Html.TextBoxFor(model => model.AllocatedDate, new {@class="form-control"})
+                        @Html.LabelFor(model => model.AllocatedDate, Localization.Get("AllocatedDate"), new { @class = "form-label font-weight-semibold" })
+                        @Html.TextBoxFor(model => model.AllocatedDate, new { @class = "form-control" })
                         @Html.ValidationMessageFor(model => model.AllocatedDate)
                     </div>
-		           @*  <input type="hidden" name="ActionBy" value="@Session["ActionBy"]" /> *@
+                    @*  <input type="hidden" name="ActionBy" value="@Session["ActionBy"]" /> *@
                     <div class="form-group">
-                        @Html.LabelFor(model => model.IsActive,Localization.Get("IsActive"), new { @class = "form-label font-weight-semibold" })
+                        @Html.LabelFor(model => model.IsActive, Localization.Get("IsActive"), new { @class = "form-label font-weight-semibold" })
                         @Html.EditorFor(model => model.IsActive)
                         @Html.ValidationMessageFor(model => model.IsActive)
                     </div>

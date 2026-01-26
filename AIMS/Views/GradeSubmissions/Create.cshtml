@@ -1,0 +1,58 @@
+﻿@model AIMS.Models.GradeSubmission
+@{
+    ViewData["Title"] = "Create - GradeSubmission";
+}
+<form asp-action="Create">
+    <div class="card">
+    <div class="card-header bg-light header-elements-inline py-2">
+        <h5 class="card-title">@ViewData["Title"]</h5>
+        <div class="header-elements">
+            <partial name="Controls/_Common" />
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-12">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <div class="mb-3">
+                    <label asp-for="InstructionAllocationId" class="form-label"></label>
+                    <select asp-for="InstructionAllocationId" class="form-control select" asp-items="ViewBag.InstructionAllocationId"><option value="">---Select---</option></select>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="SubmittedBy" class="form-label"></label>
+                    <select asp-for="SubmittedBy" class="form-control select" asp-items="ViewBag.SubmittedBy"><option value="">---Select---</option></select>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="SubmissionDate" class="form-label"></label>
+                    <input asp-for="SubmissionDate" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="SubmissionDate" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="ApprovalStatusId" class="form-label"></label>
+                    <select asp-for="ApprovalStatusId" class="form-control select" asp-items="ViewBag.ApprovalStatusId"><option value="">---Select---</option></select>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="ApprovedBy" class="form-label"></label>
+                    <select asp-for="ApprovedBy" class="form-control select" asp-items="ViewBag.ApprovedBy"><option value="">---Select---</option></select>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="ApprovedDate" class="form-label"></label>
+                    <input asp-for="ApprovedDate" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="ApprovedDate" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="ApproverMemo" class="form-label"></label>
+                    <input asp-for="ApproverMemo" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="ApproverMemo" class="text-danger"></span>
+                </div>
+                </div>
+            </div>
+        <input type="hidden" asp-for="IsActive" value="True" />
+        </div>
+        <div class="card-footer pt-2 pb-2"></div>
+    </div>
+</form>
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    @{await Html.RenderPartialAsync("js/_select2");}
+}

@@ -35,13 +35,15 @@ else
             <table class="table table-head-fixed table-hover IndexTable">
                 <thead>
                     <tr>
+                        <th>@Localization.Get("Employee")</th>
                         <th>@Localization.Get("AllocatedDate")</th>
-                        <th>@Localization.Get("IsActive")</th>
                         <th>@Localization.Get("Batch")</th>
                         <th>@Localization.Get("BatchSection")</th>
-                        <th>@Localization.Get("Employee")</th>
+
                         <th>@Localization.Get("Employee1")</th>
                         <th>@Localization.Get("Subject")</th>
+                        <th>@Localization.Get("IsActive")</th>
+
                         <th class="text-center" style="width: 30px;"><i class="icon-menu-open2"></i></th>
                     </tr>
                 </thead>
@@ -49,17 +51,18 @@ else
                     @foreach (var item in Model)
                     {
                         <tr>
+                            <td>@item.User?.FullName</td>
                             <td>@item.AllocatedDate.ToShortDateString()</td>
-                            <td>@(item.IsActive ? "Yes" : "No")</td>
+                           
                             <td>@item.Batch?.Id</td>
                             <td>@item.Section?.Section</td>
-                            <td>@item.User?.FullName</td>
                             <td>@item.ActionByNavigation?.FullName</td>
                             <td>@item.Subject?.Name</td>
+                            <td>@(item.IsActive ? "Yes" : "No")</td>
                             <td class="text-center">
                                 <div class="dropdown">
                                     <a href="#" class="dropdown-toggle text-dark" data-toggle="dropdown">
-                                        <i class="fas fa-bars"></i>
+                                        <i class="icon-menu9"></i>
                                     </a>
                                     <div class="dropdown-menu dropdown-menu-right">
                                         <a href="@Url.Action("Details", new { id = item.Id })" class="dropdown-item">

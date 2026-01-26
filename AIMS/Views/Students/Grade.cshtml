@@ -1,0 +1,87 @@
+﻿@model AIMS.Models.StudentBatch
+@{
+    var subjects = (IEnumerable<AIMS.Models.Subject>)ViewBag.Subjects;
+    var semesters = (List<Semester>)ViewBag.Semesters ?? new List<Semester>();
+   
+    var yearlySummary = Model.StudentYearMarks?.FirstOrDefault(x => !x.IsDeleted);
+}
+
+<div class="card border-left-3 border-left-info">
+    <div class="card-header bg-light py-2">
+        <h6 class="card-title font-weight-bold text-uppercase">
+            Academic Transcript: @Model.Student.FullName
+        </h6>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm table-striped">
+            <thead class="">
+                <tr>
+                    <th class="text-left pl-3" style="min-width: 250px">Subject (Code - Name)</th>
+                    @foreach (var semester in semesters)
+                    {
+                        <th>@semester.Name</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var subject in subjects)
+                {
+                    <tr>
+                        <td class="pl-3">
+                            <span class="text-muted font-size-sm">@subject.Code</span> - @subject.Name
+                        </td>
+                        @foreach (var semester in semesters)
+                        {
+                            var grade = Model.StudentGrades.FirstOrDefault(g =>
+                            g.SubjectId == subject.Id && g.SemesterId == semester.Id && !g.IsDeleted);
+
+                            <td class="text-center font-weight-semibold">
+                                @(grade?.Mark.ToString() ?? "-")
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+          
+            <tfoot class="bg-light">
+                <tr class="font-weight-bold">
+                    <td class="text-right pr-3">Semester Average</td>
+                    @foreach (var semester in semesters)
+                    {
+                        var semSum = Model.StudentSemesterMarks.FirstOrDefault(x => x.SemesterId == semester.Id && !x.IsDeleted);
+                        <td class="text-center text-primary">@(semSum?.Average.ToString("0.00") ?? "0.00")</td>
+                    }
+                </tr>
+                <tr class="font-weight-bold">
+                    <td class="text-right pr-3">Semester Rank</td>
+                    @foreach (var semester in semesters)
+                    {
+                        var semSum = Model.StudentSemesterMarks.FirstOrDefault(x => x.SemesterId == semester.Id && !x.IsDeleted);
+                        <td class="text-center text-danger">#@(semSum?.RankOfClass ?? 0)</td>
+                    }
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    @if (yearlySummary != null)
+    {
+        <div class="">
+            <div class="row no-gutters text-center">
+                <div class="col-4 py-2 border-right border-white-alpha-10">
+                    <div class="font-size-xs text-uppercase opacity-60">Yearly Total</div>
+                    <div class="h5 mb-0 font-weight-black">@yearlySummary.TotalMark</div>
+                </div>
+                <div class="col-4 py-2 border-right border-white-alpha-10">
+                    <div class="font-size-xs text-uppercase opacity-60">Yearly Average</div>
+                    <div class="h5 mb-0 font-weight-black">@yearlySummary.Average.ToString("0.00")</div>
+                </div>
+                <div class="col-4 py-2">
+                    <div class="font-size-xs text-uppercase opacity-60">Annual Rank</div>
+                    <div class="h5 mb-0 font-weight-black text-warning">#@yearlySummary.RankOfClass</div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

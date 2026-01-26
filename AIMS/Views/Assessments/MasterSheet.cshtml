@@ -2,19 +2,29 @@
 @model AIMS.Models.InstructorAllocation
 
 @{
+    // <partial name="Components/_AllocationHead" model="Model" /> 
     ViewBag.Title = Localization.Get("Master Sheet");
     ViewBag.PageDescription = Localization.Get("Index");
-    var Assessments = Model.Assessments.Where(x => x.IsDeleted == false);
-    var Students = Model.AllocationStudents.Select(x => x.StudentBatch).Distinct();
-
-    var totalWeight = Assessments.Sum(x => x.Weight);
+    var Assessments = Model.Assessments.Where(a => !a.IsDeleted && a.IsActive).OrderBy(a => a.Id);
+    var Students = Model.Batch.StudentBatches.Where(sb => !sb.IsDeleted).ToList();
+    var totalWeight = Assessments.Sum(a => a.Weight);
 }
-<partial name="Components/_AllocationHead" model="Model" />
+
 <div class="card">
-    <div class="card-header bg-light">
-        <h5 class="card-title">
-            @Localization.Get("Master Sheet") | @Localization.Get("Master Sheet")
+    <div class="card-header bg-light header-elements-inline py-2">
+        <h5 class="card-title">@Localization.Get("Master Sheet") 
+        @Model?.Batch?.GradeLevel?.Name |
+        @Model?.Batch?.AcademicYear?.Name |
+        @Model?.Batch?.AdmissionType?.Name|
+        @Model?.Batch?.Branch?.Name | @Localization.Get("Master Sheet")
         </h5>
+       
+        <div class="header-elements">
+            <a href="@Url.Action("Active", "Allocations")" class="btn btn-outline-info btn-sm">
+                <i class="icon-arrow-left13"></i> @Localization.Get("Back To List")
+            </a>
+        </div>
+    </div>
         <div class="card-tools">
             <button type="button" class="btn btn-tool" data-card-widget="collapse">
                 <i class="fas fa-minus"></i>
@@ -23,58 +33,38 @@
                 <i class="fas fa-times"></i>
             </button>
         </div>
-    </div>
+   
     <div class="card-body p-0">
-        
+
         <table class="table table-bordered table-sm table-striped">
             <thead>
                 <tr>
-                    <th>
-                        @Localization.Get("Full Name")
-                    </th>
-                    @foreach (var assessment in Assessments.Where(x => x.IsDeleted == false).OrderBy(x => x.Id))
+                    <th>Full Name</th>
+                    @foreach (var assessment in Assessments)
                     {
-                <th style="width:150px">
-                    @assessment.Name <span class="badge badge-pill bg-secondary ">@assessment.Weight</span> 
-                </th>
+                        <th>@assessment.Name <span class="badge badge-pill bg-secondary">@assessment.Weight</span></th>
                     }
-                <th style="width:150px">
-                    @Localization.Get("Total")  <span class="badge badge-pill bg-secondary ">@totalWeight</span>
-                </th>
+                    <th>Total <span class="badge badge-pill bg-secondary">@totalWeight</span></th>
                 </tr>
             </thead>
             <tbody>
-
-                @foreach (var studen in Students)
+                @foreach (var sb in Students)
                 {
                     <tr>
-                        <td>
-                            @studen.Student.FirstName
-                        </td>
+                        <td>@sb.Student.FirstName @sb.Student.LastName</td>
 
-                        @foreach (var assessment in Assessments.Where(x => x.IsDeleted == false).OrderBy(x => x.Id))
+                        @foreach (var assessment in Assessments)
                         {
-                            var restult = assessment.AssessmentResults.Where(x => x.StudentBatchId == studen.Id);
-                            <td>
-                                @if (restult.Any())
-                                {
-                                    <input type="text" value="@restult.FirstOrDefault().Score" class="w-100" />
-                                }
-                                else
-                                {
-                                    <span>
-                                        __
-                                    </span>
-                                }
-                            </td>
+                            var result = assessment.AssessmentResults.FirstOrDefault(r => r.StudentBatchId == sb.Id);
+                          
+                            <td>@(result?.Score ?? 0)</td>
+
                         }
                         <td>
-                            
+                            @Assessments.Sum(a => a.AssessmentResults.FirstOrDefault(r => r.StudentBatchId == sb.Id)?.Score ?? 0)
                         </td>
                     </tr>
                 }
-
-
             </tbody>
         </table>
     </div>

@@ -1,0 +1,147 @@
+﻿@using Insya.Localization;
+@model IEnumerable<AIMS.Models.InstructorAllocation>
+
+@{
+    ViewBag.Title = Localization.Get("List Of Submission");
+    ViewBag.PageDescription = Localization.Get("List of all active Submission");
+}
+<partial name="Controls/_Common" />
+
+<div class="card">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            @Localization.Get("List Of Submission")
+        </h5>
+
+        <form method="get" asp-action="Active" class="d-flex">
+            <input type="text" name="search" value="@ViewBag.Search" placeholder="@Localization.Get("Search...")"
+                   class="form-control form-control-sm me-2" />
+            <button type="submit" class="btn btn-sm btn-outline-primary">
+                <i class="icon-search4"></i>
+            </button>
+        </form>
+    </div>
+
+    <div class="card-body p-0">
+        @if (Model != null && Model.Any())
+        {
+            <table class="table table-head-fixed table-hover IndexTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>@Localization.Get("Batch")</th>
+                        <th>@Localization.Get("Section")</th>
+                        <th>@Localization.Get("Subject")</th>
+                        <th>@Localization.Get("Semester")</th>
+                        <th>@Localization.Get("Allocated Date")</th>
+                        <th>@Localization.Get("Exams")</th>
+                        <th>@Localization.Get("Status")</th>
+                        <th class="text-center" style="width: 30px;"><i class="icon-menu-open2"></i></th>
+
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var allocatedDate = item.AllocatedDate.ToShortDateString();
+                        var exams = item.Assessments.Count(x => x.IsActive);
+                        <tr>
+                            <td>
+                                <a href="@Url.Action("ApprovalDetails", new { id = item.Id })" class="text-info-800">
+
+                                    @(item.Batch?.GradeLevel?.Name) |
+                                    @(item.Batch?.AcademicYear?.Name) |
+                                    @(item.Batch?.Steam?.Name) |
+                                    @(item.Batch?.AdmissionType?.Name)
+
+                                </a>
+                            </td>
+
+                            <td>@item.Section?.Section</td>
+                            <td>@item.Subject?.Name</td>
+                            <td>@item.Semester?.Name</td>
+
+                            <td>@allocatedDate</td>
+                            <td>@exams</td>
+                            <td>
+                                @if (item.IsActive)
+                                {
+                                    <span class="badge bg-success">@Localization.Get("Active")</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">@Localization.Get("Inactive")</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <div class="list-icons">
+                                    <div class="list-icons-item dropdown">
+                                        <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
+                                        <div class="dropdown-menu dropdown-menu-right">
+
+                                            <a href="@Url.Action("ApprovalDetails", new { id = item.Id })"
+                                               class="btn btn-dark btn-sm">View</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+
+
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="alert alert-info text-center m-3">
+                @Localization.Get("No active instructor allocations found.")
+            </div>
+        }
+    </div>
+
+    <div class="card-footer text-muted text-center">
+        @Localization.Get("End of Results")
+    </div>
+</div>
+<div class="card-footer text-center">
+    @{
+        int totalPages = (int)Math.Ceiling((double)ViewBag.TotalCount / ViewBag.PageSize);
+        int currentPage = ViewBag.CurrentPage;
+    }
+
+    <nav>
+        <ul class="pagination justify-content-center mb-0">
+            <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                <a class="page-link" href="@Url.Action("ApprovalList", new { page = currentPage - 1, search = ViewBag.Search })">Previous</a>
+            </li>
+
+            @for (int i = 1; i <= totalPages; i++)
+            {
+                <li class="page-item @(i == currentPage ? "active" : "")">
+                    <a class="page-link" href="@Url.Action("ApprovalList", new { page = i, search = ViewBag.Search })">@i</a>
+                </li>
+            }
+
+            <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                <a class="page-link" href="@Url.Action("ApprovalList", new { page = currentPage + 1, search = ViewBag.Search })">Next</a>
+            </li>
+        </ul>
+    </nav>
+</div>
+
+@section Scripts {
+    <link rel="stylesheet" href="~/lib/datatables/datatables.min.css" />
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/datatables/datatables.min.js"></script>
+
+
+    <script>
+        function export_data() {
+            window.location = '@Url.Action("Export")';
+        }
+    </script>
+}
+
+
+
+

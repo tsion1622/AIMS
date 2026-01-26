@@ -9,7 +9,7 @@
     <div class="card-header bg-light header-elements-inline py-2">
         <h5 class="card-title">@ViewData["Title"]</h5>
          <div class="header-elements">
-            @* <partial name="Controls/_Common" /> *@
+          
             <a href="/Allocations/Active" class="btn btn-info mr-1 legitRipple">
                 <span class="icon-arrow-left16"></span> <span class="hidden-xs">backtolist</span>
             </a>
@@ -18,7 +18,7 @@
 
     <div class="card-body p-0">
         <div class="row">
-            <!-- LEFT COLUMN -->
+           
             <div class="col-md-6">
                 <table class="table table-xs">
                     <tr>
@@ -44,16 +44,19 @@
                 </table>
             </div>
 
-            <!-- RIGHT COLUMN -->
             <div class="col-md-6">
                 <table class="table table-xs">
                     <tr>
-                        <td>@Localization.Get("User ID")</td>
-                        <th>@Model.UserId</th>
+                        <td>@Localization.Get("User")</td>
+                        <th>@Model.User.FullName</th>
                     </tr>
                     <tr>
                         <td>@Localization.Get("Allocated Date")</td>
                         <th>@Model.AllocatedDate.ToString("yyyy-MM-dd")</th>
+                    </tr>
+                    <tr>
+                        <td>@Localization.Get("ActionBy")</td>
+                        <th>@Model.ActionByNavigation.FullName</th>
                     </tr>
                     <tr>
                         <td>@Localization.Get("Is Active")</td>
@@ -74,14 +77,6 @@
     </div>
 
     <div class="card-footer text-end">
-       @*  <a asp-action="Active" class="btn btn-outline-secondary btn-sm">
-            <i class="fa fa-arrow-left"></i> @Localization.Get("Back to List")
-        </a>
-        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary btn-sm">
-            <i class="fa fa-edit"></i> @Localization.Get("Edit")
-        </a>
-        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger btn-sm">
-            <i class="fa fa-trash"></i> @Localization.Get("Delete")
-        </a> *@
+     
     </div>
 </div>

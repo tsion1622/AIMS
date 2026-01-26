@@ -26,15 +26,21 @@ namespace AIMS.Controllers
     public class HomeController : Controller
     {
         private readonly AIMSContext _context;
-       
 
-        public HomeController(AIMSContext context)
+        private readonly IHttpContextAccessor _httpContext;
+
+        private readonly CurrentUser _currentUser;
+
+        public HomeController(AIMSContext context, IHttpContextAccessor httpContext, CurrentUser currentUser)
         {
             _context = context;
+            _httpContext = httpContext;
+            _currentUser = currentUser;
         }
 
         public ActionResult Index()
         {
+            var _session=_httpContext.HttpContext.Session;
             ViewBag.MenuTypeId = 1;
             var userId = HttpContext.Session.GetInt32("UserId");
 
@@ -42,7 +48,7 @@ namespace AIMS.Controllers
             {
                 return RedirectToAction("Login", "Home");
             }
-            var applicationCode= HttpContext.Session.GetString("ApplicationCode");
+            var applicationCode= _session.GetString("ApplicationCode");
             if (applicationCode!=null)
             {
                 return RedirectToAction(applicationCode, "Dashboard");
@@ -55,7 +61,7 @@ namespace AIMS.Controllers
             return View();
         }
 
-        public async Task<ActionResult> About()
+        public IActionResult  About()
         {
             ViewBag.Message = "Your application description page.";
 
@@ -71,6 +77,7 @@ namespace AIMS.Controllers
 
         public ActionResult LogIn()
         {
+
             var userId = HttpContext.Session.GetInt32("UserId");
             if (userId!=null)
             {

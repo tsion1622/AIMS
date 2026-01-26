@@ -16,11 +16,10 @@
                 <div class="col-md-12">
                     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                     <input type="hidden" asp-for="Id" />
-                    <div class="form-group">
-                        <label asp-for="BatchId" class="form-label"></label>
-                        <select asp-for="BatchId" class="form-control select" asp-items="ViewBag.BatchId"><option value="">---Select---</option></select>
-                        <span asp-validation-for="BatchId" class="text-danger"></span>
-                    </div>
+                    <input type="hidden" asp-for="BatchId" />
+                    <input type="hidden" asp-for="ActionBy" />
+                    <input type="hidden" asp-for="AllocatedDate" />
+                   
                     <div class="form-group">
                         <label asp-for="SectionId" class="form-label"></label>
                         <select asp-for="SectionId" class="form-control select" asp-items="ViewBag.SectionId"><option value="">---Select---</option></select>
@@ -41,16 +40,7 @@
                         <select asp-for="SemesterId" class="form-control select" asp-items="ViewBag.SemesterId"><option value="">---Select---</option></select>
                         <span asp-validation-for="SemesterId" class="text-danger"></span>
                     </div>
-                    <div class="form-group">
-                        <label asp-for="AllocatedDate" class="form-label"></label>
-                        <input asp-for="AllocatedDate" class="form-control" autocomplete="off" />
-                        <span asp-validation-for="AllocatedDate" class="text-danger"></span>
-                    </div>
-                    <div class="form-group">
-                        <label asp-for="ActionBy" class="form-label"></label>
-                        <select asp-for="ActionBy" class="form-control select" asp-items="ViewBag.ActionBy"><option value="">---Select---</option></select>
-                        <span asp-validation-for="ActionBy" class="text-danger"></span>
-                    </div>
+                   
                     <div class="mb-3 form-check">
                         <label class="form-check-label">
                             <input class="form-check-input" asp-for="IsActive" /> @Html.DisplayNameFor(model => model.IsActive)

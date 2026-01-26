@@ -23,21 +23,29 @@
             <table class="table table-head-fixed table-hover IndexTable">
                 <thead class="table-light">
                     <tr>
-                        <th>@Html.ActionLink(Localization.Get("AllocatedDate"), "Index", new { Sorting_Order = "AllocatedDate", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th>
-                        <th>@Html.ActionLink(Localization.Get("IsActive"), "Index", new { Sorting_Order = "IsActive", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th>
+                        <th>@Html.ActionLink(Localization.Get("Employee1"), "Index", new { Sorting_Order = "Employee1", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th><th>@Html.ActionLink(Localization.Get("AllocatedDate"), "Index", new { Sorting_Order = "AllocatedDate", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th>
                         <th>@Html.ActionLink(Localization.Get("Batch"), "Index", new { Sorting_Order = "Batch", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th>
-                        <th>@Html.ActionLink(Localization.Get("BatchSection"), "Index", new { Sorting_Order = "BatchSection", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th>
+                      @*   <th>@Html.ActionLink(Localization.Get("BatchSection"), "Index", new { Sorting_Order = "BatchSection", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th> *@
                         <th>@Html.ActionLink(Localization.Get("Employee"), "Index", new { Sorting_Order = "Employee", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th>
-                        <th>@Html.ActionLink(Localization.Get("Employee1"), "Index", new { Sorting_Order = "Employee1", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th>
+                       
                         <th>@Html.ActionLink(Localization.Get("Subject"), "Index", new { Sorting_Order = "Subject", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th>
+                        <th>@Html.ActionLink(Localization.Get("IsActive"), "Index", new { Sorting_Order = "IsActive", Filter_Value = ViewBag.FilterValue }, new { @class = "text-dark" })</th>
                         <th class="text-center" style="width:30px"><i class="icon-menu-open2"></i></th>
+                       
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var item in Model)
                     {
                         <tr>
+                            <td>@item.ActionByNavigation.FullName</td>
                             <td>@item.AllocatedDate.ToString("yyyy-MM-dd")</td>
+                          
+                            <td>@item.Batch?.Id</td>
+                            @* <td>@item.Batch.BatchSections?</td> *@
+                            <td>@item.ActionBy</td>
+                          
+                            <td>@item.Subject?.Name</td>
                             <td>
                                 @if (item.IsActive)
                                 {
@@ -48,29 +56,32 @@
                                     <span class="badge bg-secondary">@Localization.Get("Inactive")</span>
                                 }
                             </td>
-                            <td>@item.Batch?.Id</td>
-                           @*  <td>@item.BatchSection?.Section</td>
-                            <td>@item.Employee?.RecordNumber</td>
-                            <td>@item.Employee1?.RecordNumber</td> *@
-                            <td>@item.Subject?.Name</td>
                             <td class="text-center">
                                 <div class="dropdown">
-                                    <a href="#" class="dropdown-toggle text-dark" data-bs-toggle="dropdown">
-                                        <i class="fas fa-bars"></i>
+                                    <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown">
+                                        <i class="icon-menu9"></i>
                                     </a>
-                                    <div class="dropdown-menu dropdown-menu-end">
-                                        <a href="@Url.Action("Details", new { id = item.Id })" class="dropdown-item">
-                                            <i class="fas fa-list"></i> @Localization.Get("ViewDetails")
-                                        </a>
-                                        <div class="dropdown-divider"></div>
-                                        <a href="@Url.Action("Edit", new { id = item.Id })" class="dropdown-item">
-                                            <i class="fas fa-edit"></i> @Localization.Get("Edit")
-                                        </a>
-                                        <a href="@Url.Action("Delete", new { id = item.Id })" class="dropdown-item">
-                                            <i class="fas fa-trash-alt"></i> @Localization.Get("Remove")
-                                        </a>
+                                    <ul class="dropdown-menu dropdown-menu-end" style="z-index: 1050;">
+                                       <li>
+                                            <a href="@Url.Action("Details", new { id = item.Id })" class="dropdown-item">
+                                                <i class="fas fa-list"></i> @Localization.Get("ViewDetails")
+                                            </a>
+                                       </li> 
+                                     
+                                        <li>
+                                            <a href="@Url.Action("Edit", new { id = item.Id })" class="dropdown-item">
+                                                <i class="fas fa-edit"></i> @Localization.Get("Edit")
+                                            </a>
+                                        </li>
+                                        
+                                        <li>
+                                            <a href="@Url.Action("Delete", new { id = item.Id })" class="dropdown-item">
+                                                <i class="fas fa-trash-alt"></i> @Localization.Get("Remove")
+                                            </a>
+                                        </li>
+                                       
+                                        </ul>
                                     </div>
-                                </div>
                             </td>
                         </tr>
                     }

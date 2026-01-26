@@ -6,83 +6,257 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
 using System.Linq.Dynamic.Core;
+using static Org.BouncyCastle.Math.EC.ECCurve;
 
 namespace AIMS.Controllers
 {
-    public class StudentsController(AIMSContext context, HttpContextAccessor httpContext, CurrentUser currentUser, StudentManager sm) : Controller
+    public class StudentsController(AIMSContext context, HttpContextAccessor httpContext, CurrentUser currentUser, StudentManager sm, Configurations config) : Controller
     {
         private readonly AIMSContext _context = context;
         private readonly HttpContextAccessor _httpContext = httpContext;
         private readonly CurrentUser _currentUser = currentUser;
         private readonly StudentManager _sm = sm;
+        private readonly Configurations _config = config;
 
         [HttpPost]
         public IActionResult GetStudents()
         {
-            var session = _httpContext.HttpContext.Session;
-            int batchId = session.GetInt32("BatchId") ?? 0;
-            int sectionId = session.GetInt32("SectionId") ?? 0;
+            int batchId = HttpContext.Session.GetInt32("BatchId") ?? 0;
+            int sectionId = HttpContext.Session.GetInt32("SectionId") ?? 0;
 
-            var query = _context.Students
-                .Where(x => x.StudentBatches.Any(sb => sb.BatchId == batchId && !sb.IsDeleted) && !x.IsDeleted);
+            string draw = Request.Form["draw"].FirstOrDefault();
+            int start = Convert.ToInt32(Request.Form["start"].FirstOrDefault() ?? "0");
+            int length = Convert.ToInt32(Request.Form["length"].FirstOrDefault() ?? "10");
+            string searchValue = Request.Form["search[value]"].FirstOrDefault();
 
+       
+            if (batchId == 0)
+            {
+                return Ok(new
+                {
+                    draw,
+                    recordsFiltered = 0,
+                    recordsTotal = 0,
+                    data = new List<object>()
+                });
+            }
+
+            var currentBatch = _context.Batches
+                .Include(b => b.GradeLevel)
+                .FirstOrDefault(b => b.Id == batchId && !b.IsDeleted);
+
+            if (currentBatch == null)
+            {
+                return Ok(new
+                {
+                    draw,
+                    recordsFiltered = 0,
+                    recordsTotal = 0,
+                    data = new List<object>()
+                });
+            }
+
+            
+            var nextGrade = _context.GradeLevels
+                .FirstOrDefault(g =>
+                    g.PreviousGradeLevelId == currentBatch.GradeLevelId &&
+                    g.IsActive);
+
+            var query = _context.StudentBatches
+                .Where(sb =>
+                    sb.BatchId == batchId &&
+                    !sb.IsDeleted &&
+                    sb.Student != null &&
+                    !sb.Student.IsDeleted);
+
+           
             if (sectionId > 0)
-            {
-                query = query.Where(x => x.StudentBatches.Any(sb => sb.SectionId == sectionId));
-            }
+                query = query.Where(sb => sb.SectionId == sectionId);
             else if (sectionId == -1)
-            {
-                query = query.Where(x => x.StudentBatches.Any(sb => sb.SectionId == null));
-            }
+                query = query.Where(sb => sb.SectionId == null);
 
-            var selectedStudents = query.Select(s => new
+          
+            var nextGradeBatchIds = nextGrade != null
+                ? _context.Batches
+                    .Where(b =>
+                        b.GradeLevelId == nextGrade.Id &&
+                        !b.IsDeleted)
+                    .Select(b => b.Id)
+                    .ToList()
+                : new List<int>();
+
+           
+            var registeredStudentIds = _context.StudentBatches
+                .Where(sb =>
+                    !sb.IsDeleted &&
+                    nextGradeBatchIds.Contains(sb.BatchId))
+                .Select(sb => sb.StudentId)
+                .Distinct()
+                .ToHashSet();
+
+            var studentsQuery = query.Select(sb => new
             {
-                s.Id,
-                s.IdNumber,
-                s.FirstName,
-                s.MiddleName,
-                FullName =$"{s.FirstName} {s.MiddleName} {s.LastName}" ,
-                Sex = s.Sex.Name,
-                s.DateOfBirth,
-                Nationality = s.Nationality.Name,
-                s.IsActive
+                sb.Student.Id,
+                sb.Student.IdNumber,
+                sb.Student.FirstName,
+                sb.Student.MiddleName,
+                sb.Student.LastName,
+                FullName = sb.Student.FirstName + " " +
+                           sb.Student.MiddleName + " " +
+                           sb.Student.LastName,
+                Sex = sb.Student.Sex != null ? sb.Student.Sex.Name : "",
+                DateOfBirth = sb.Student.DateOfBirth,
+                IsActive = sb.Student.IsActive ? "Active" : "Inactive",
+                StudentId = sb.StudentId
             });
-            try
-            {
-                var draw = Request.Form["draw"].FirstOrDefault();
-                var start = Request.Form["start"].FirstOrDefault();
-                var length = Request.Form["length"].FirstOrDefault();
-                var sortColumn = Request.Form["columns[" + Request.Form["order[0][column]"].FirstOrDefault() + "][name]"].FirstOrDefault();
-                var sortColumnDirection = Request.Form["order[0][dir]"].FirstOrDefault();
-                var searchValue = Request.Form["search[value]"].FirstOrDefault();
-                int pageSize = length != null ? Convert.ToInt32(length) : 0;
-                int skip = start != null ? Convert.ToInt32(start) : 0;
-                int recordsTotal = 0;
 
-                var returnData = (from manudata in selectedStudents select manudata);
-                if (!(string.IsNullOrEmpty(sortColumn) && string.IsNullOrEmpty(sortColumnDirection)))
-                {
-                    returnData = returnData.OrderBy(sortColumn + " " + sortColumnDirection);
-                }
-                if (!string.IsNullOrEmpty(searchValue))
-                {
-                    returnData = returnData.Where(m => m.FirstName.Contains(searchValue) || m.MiddleName.Contains(searchValue));
-                }
-                recordsTotal = returnData.Count();
-                var data = returnData.Skip(skip).Take(pageSize).ToList();
-                var jsonData = new { draw, recordsFiltered = recordsTotal, recordsTotal, data };
-                return Ok(jsonData);
-            }
-            catch (Exception)
+            if (!string.IsNullOrWhiteSpace(searchValue))
             {
-                throw;
+                studentsQuery = studentsQuery.Where(x =>
+                    x.FirstName.Contains(searchValue) ||
+                    x.MiddleName.Contains(searchValue) ||
+                    x.LastName.Contains(searchValue) ||
+                    x.IdNumber.Contains(searchValue));
             }
+
+            int recordsTotal = studentsQuery.Count();
+
+            var studentsPage = studentsQuery
+                .Skip(start)
+                .Take(length)
+                .AsEnumerable()
+                .Select(x => new
+                {
+                    x.Id,
+                    x.IdNumber,
+                    x.FirstName,
+                    x.MiddleName,
+                    x.FullName,
+                    x.Sex,
+                    x.DateOfBirth,
+                    x.IsActive,
+
+                    IsRegisteredNext = registeredStudentIds.Contains(x.StudentId)
+                })
+                .ToList();
+            _config.changeMenuType((int)menuTypes.General);
+            return Ok(new
+            {
+                draw,
+                recordsFiltered = recordsTotal,
+                recordsTotal,
+                data = studentsPage
+            });
         }
 
+        public IActionResult Grade()
+        {
+            var session = _httpContext.HttpContext.Session;
+            int? studentId = session.GetInt32("StudentId");
+            int batchId = session.GetInt32("BatchId") ?? 0;
+
+            if (studentId == null) return RedirectToAction("Index", "Students");
+
+            var studentBatch = _context.StudentBatches
+                .Include(x => x.Student)
+                .Include(x => x.StudentGrades)
+                .Include(x => x.StudentSemesterMarks)
+                .Include(x => x.StudentYearMarks)
+                .FirstOrDefault(x => x.StudentId == studentId && x.BatchId == batchId);
+
+            var semesters = _context.Semesters.Where(x=>x.IsActive).ToList();
+           
+          
+            var batch = _context.Batches.FirstOrDefault(x => x.Id == batchId);
+            var subjects = _context.Subjects.Where(x => x.GradeLevelId == batch.GradeLevelId).ToList();
+
+            ViewBag.Subjects = subjects;
+            ViewBag.Semesters = semesters;
+
+            return View(studentBatch);
+        }
         public IActionResult Index()
         {
+           
+            _config.changeMenuType((int)menuTypes.General);
             return View();
         }
+      
+        public IActionResult Registration()
+        {
+            int batchId = HttpContext.Session.GetInt32("BatchId") ?? 0;
+
+            if (batchId == 0)
+            {
+                ViewBag.Message = "No batch selected.";
+                return View();
+            }
+
+            var currentBatch = _context.Batches
+                .Include(b => b.GradeLevel)
+                .Include(b => b.AcademicYear)
+                .Include(b => b.Steam)
+                .Include(b => b.BatchSections)
+                .FirstOrDefault(b => b.Id == batchId && !b.IsDeleted);
+
+            if (currentBatch == null)
+            {
+                ViewBag.Message = "Batch not found.";
+                return View();
+            }
+
+            var nextGrade = _context.GradeLevels
+                .FirstOrDefault(g => g.PreviousGradeLevelId == currentBatch.GradeLevelId && g.IsActive);
+
+            var nextBatches = new List<object>();
+            var nextSections = new List<object>();
+
+            if (nextGrade != null)
+            {
+                var batches = _context.Batches
+                    .Where(b => b.GradeLevelId == nextGrade.Id && !b.IsDeleted /* && b.AcademicYearId >= currentBatch.AcademicYearId */)
+                    .Include(b => b.Steam)
+                    .Include(b => b.AcademicYear)
+                    .Include(b => b.GradeLevel)
+                    .Include(b => b.BatchSections)
+                    .ToList();
+
+                nextBatches = batches.Select(b => new
+                {
+                    b.Id,
+                    GradeLevel = b.GradeLevel.Name,
+                    Stream = b.Steam.Name,
+                    AcademicYear = b.AcademicYear.Name
+                }).ToList<object>();
+
+                nextSections = batches
+                    .SelectMany(b => b.BatchSections
+                        .Where(s => !s.IsDeleted && s.IsActive)
+                        .Select(s => new
+                        {
+                            s.Id,
+                            s.Section,
+                            BatchId = b.Id
+                        }))
+                    .ToList<object>();
+            }
+
+            ViewBag.CurrentBatch = new
+            {
+                currentBatch.Id,
+                GradeLevel = currentBatch.GradeLevel.Name,
+                Stream = currentBatch.Steam.Name,
+                AcademicYear = currentBatch.AcademicYear.Name
+            };
+
+            ViewBag.NextGradeName = nextGrade?.Name ?? "";
+            ViewBag.NextBatches = nextBatches;
+            ViewBag.NextSections = nextSections;
+            _config.changeMenuType((int)menuTypes.General);
+            return View();
+        }
+
+
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -90,17 +264,121 @@ namespace AIMS.Controllers
                 TempData["Error"] = "The information you're looking for was not found!";
                 return RedirectToAction("Index");
             }
+
             var student = await _context.Students
                 .Include(s => s.ActionByNavigation)
                 .Include(s => s.Nationality)
                 .Include(s => s.Sex)
-                .FirstOrDefaultAsync(m => m.Id == id);
+                .Include(s => s.StudentImages)
+                .Include(s => s.StudentBatches)
+                    .ThenInclude(sb => sb.Batch)
+                        .ThenInclude(b => b.GradeLevel)
+                .Include(s => s.StudentBatches)
+                    .ThenInclude(sb => sb.Batch)
+                        .ThenInclude(b => b.Steam)
+                .Include(s => s.StudentBatches)
+                    .ThenInclude(sb => sb.Batch)
+                        .ThenInclude(b => b.AcademicYear)   
+                .Include(s => s.StudentBatches)
+                    .ThenInclude(sb => sb.Section)          
+                .Include(s => s.StudentBatches)
+                    .ThenInclude(sb => sb.ActionByNavigation)
+                .FirstOrDefaultAsync(s => s.Id == id);
+
             if (student == null)
             {
                 TempData["Error"] = "The information you're looking for was not found!";
                 return RedirectToAction("Index");
             }
+            var _session = _httpContext.HttpContext.Session;
+            _session.SetInt32("StudentId", student.Id);
 
+            var activeBatches = student.StudentBatches
+                .Where(sb => sb.IsActive)
+                .OrderByDescending(sb => sb.Id)
+                .ToList();
+            var allRegistrations = student.StudentBatches
+       .OrderByDescending(sb => sb.Id)
+       .ToList();
+
+            ViewBag.LatestId = allRegistrations.FirstOrDefault()?.Id;
+            ViewBag.AllRegistrations = allRegistrations;
+            ViewBag.ActiveImages = student.StudentImages
+                .Where(img => img.IsActive && !img.IsDeleted)
+                .ToList();
+            //Registration Summary
+
+            int batchId = HttpContext.Session.GetInt32("BatchId") ?? 0;
+
+            if (batchId == 0)
+            {
+                ViewBag.Message = "No batch selected.";
+                return View();
+            }
+
+            var currentBatch = _context.Batches
+               .Include(b => b.GradeLevel)
+               .Include(b => b.AcademicYear)
+               .Include(b => b.Steam)
+               .Include(b => b.BatchSections)
+               .FirstOrDefault(b => b.Id == batchId && !b.IsDeleted);
+
+            if (currentBatch == null)
+            {
+                ViewBag.Message = "Batch not found.";
+                return View();
+            }
+
+
+            var nextGrade = _context.GradeLevels
+             .FirstOrDefault(g => g.PreviousGradeLevelId == currentBatch.GradeLevelId && g.IsActive);
+
+            var nextBatches = new List<object>();
+            var nextSections = new List<object>();
+
+            if (nextGrade != null)
+            {
+                var batches = _context.Batches
+                    .Where(b => b.GradeLevelId == nextGrade.Id && !b.IsDeleted /* && b.AcademicYearId >= currentBatch.AcademicYearId */)
+                    .Include(b => b.Steam)
+                    .Include(b => b.AcademicYear)
+                    .Include(b => b.GradeLevel)
+                    .Include(b => b.BatchSections)
+                    .ToList();
+
+                nextBatches = batches.Select(b => new
+                {
+                    b.Id,
+                    GradeLevel = b.GradeLevel.Name,
+                    Stream = b.Steam.Name,
+                    AcademicYear = b.AcademicYear.Name
+                }).ToList<object>();
+
+                nextSections = batches
+                    .SelectMany(b => b.BatchSections
+                        .Where(s => !s.IsDeleted && s.IsActive)
+                        .Select(s => new
+                        {
+                            s.Id,
+                            s.Section,
+                            BatchId = b.Id
+                        }))
+                    .ToList<object>();
+            }
+
+            ViewBag.CurrentBatch = new
+            {
+                currentBatch.Id,
+                GradeLevel = currentBatch.GradeLevel.Name,
+                Stream = currentBatch.Steam.Name,
+                AcademicYear = currentBatch.AcademicYear.Name
+            };
+
+            ViewBag.NextGradeName = nextGrade?.Name ?? "";
+            ViewBag.NextBatches = nextBatches;
+            ViewBag.NextSections = nextSections;
+
+            _config.changeMenuType((int)menuTypes.Student, id.ToString(), student.FullName, "", "Code");
             return View(student);
         }
 
@@ -120,13 +398,13 @@ namespace AIMS.Controllers
             if (batchId == null)
                 return RedirectToAction("Index");
 
-            if (_sm.IsStudentIdExist(student.IdNumber))
+            if (!string.IsNullOrEmpty(student.IdNumber) && _sm.IsStudentIdExist(student.IdNumber))
             {
                 TempData["Error"] = $"Student with ID Number {student.IdNumber} exist in the database!";
                 GetSelectLists(student);
                 return View(student);
             }
-            if (_sm.IsStudentExist(student.FirstName,student.MiddleName,student.LastName))
+            if (_sm.IsStudentExist(student.FirstName, student.MiddleName, student.LastName))
             {
                 TempData["Error"] = $"Student with Name {student.FirstName} {student.MiddleName} {student.LastName} exist in the database!";
                 GetSelectLists(student);
@@ -335,6 +613,254 @@ namespace AIMS.Controllers
             importResults.AddRange(importResult);
             return Json(importResults);
         }
+        [HttpPost]
+        public JsonResult Search(string IdNumber, string FirstName, string MiddleName, string LastName)
+        {
+            var result = _context.Students
+                .Where(x =>
+                    (string.IsNullOrEmpty(IdNumber) || x.IdNumber == IdNumber) &&
+                    (string.IsNullOrEmpty(FirstName) || x.FirstName.Contains(FirstName)) &&
+                    (string.IsNullOrEmpty(MiddleName) || x.MiddleName.Contains(MiddleName)) &&
+                    (string.IsNullOrEmpty(LastName) || x.LastName.Contains(LastName))
+                )
+                .Select(x => new
+                {
+                    StudentId = x.Id,   
+                    IdNumber = x.IdNumber,
+                    FirstName = x.FirstName,
+                    MiddleName = x.MiddleName,
+                    LastName = x.LastName,
+                    Sex = x.Sex.Name,
+                    IsActive = x.IsActive
+                })
+                .ToList();
+
+            return Json(result);
+        }
+
+        [HttpPost]
+        public JsonResult AddStudentToBatch(int studentId)
+        {
+            int? batchId = HttpContext.Session.GetInt32("BatchId");
+            int? sectionId = HttpContext.Session.GetInt32("SectionId");
+
+            if (batchId == null || batchId == 0)
+                return Json(new { success = false, message = "Batch not selected" });
+
+            var existing = _context.StudentBatches
+                .FirstOrDefault(x =>
+                    x.StudentId == studentId &&
+                    x.BatchId == batchId &&
+                    !x.IsDeleted
+                );
+
+            int activeStatusId = _context.StudentStatuses
+                .Where(x => x.Name == "Active")
+                .Select(x => x.Id)
+                .FirstOrDefault();
+
+            if (activeStatusId == 0)
+                return Json(new { success = false, message = "Student status not configured" });
+
+           
+            if (existing != null)
+            {
+                existing.SectionId = sectionId > 0 ? sectionId : null;
+                existing.StudentStatuseId = activeStatusId;
+                existing.IsActive = true;
+                existing.ActionBy = _currentUser.GetActionBy();
+
+                _context.SaveChanges();
+
+                return Json(new
+                {
+                    success = true,
+                    message = "Student section updated successfully"
+                });
+            }
+
+           
+            var studentBatch = new StudentBatch
+            {
+                StudentId = studentId,
+                BatchId = batchId.Value,
+                SectionId = sectionId > 0 ? sectionId : null,
+                StudentStatuseId = activeStatusId,
+                ActionBy = _currentUser.GetActionBy(),
+                IsActive = true,
+                IsDeleted = false
+            };
+
+            _context.StudentBatches.Add(studentBatch);
+            _context.SaveChanges();
+
+            return Json(new
+            {
+                success = true,
+                message = "Student added to batch successfully"
+            });
+        }
+
+
+        [HttpPost]
+        public async Task<IActionResult> UploadStudentImage(int studentId, IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+                return RedirectToAction("Details", new { id = studentId });
+
+            var student = await _context.Students
+                .Include(s => s.StudentImages)
+                .FirstOrDefaultAsync(s => s.Id == studentId);
+
+            if (student == null) return NotFound();
+
+            var oldImage = student.StudentImages.FirstOrDefault(x => x.IsProfileImage && !x.IsDeleted);
+            if (oldImage != null)
+            {
+                oldImage.IsDeleted = true;
+                oldImage.IsActive = false;
+
+                var oldPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", oldImage.ImageUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+                if (System.IO.File.Exists(oldPath)) System.IO.File.Delete(oldPath);
+            }
+
+            var uploads = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/uploads/students");
+            if (!Directory.Exists(uploads)) Directory.CreateDirectory(uploads);
+
+            var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+            var filePath = Path.Combine(uploads, fileName);
+            using (var stream = new FileStream(filePath, FileMode.Create))
+                await file.CopyToAsync(stream);
+
+            var studentImage = new StudentImage
+            {
+                StudentId = studentId,
+                ImageUrl = "/uploads/students/" + fileName,
+                IsProfileImage = true,
+                IsActive = true,
+                IsDeleted = false
+            };
+
+            _context.StudentImages.Add(studentImage);
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction("Details", new { id = studentId });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> DeleteStudentImage(int imageId)
+        {
+            var image = await _context.StudentImages.FindAsync(imageId);
+            if (image != null)
+            {
+                image.IsDeleted = true;
+                image.IsActive = false;
+
+                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", image.ImageUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+                if (System.IO.File.Exists(filePath))
+                    System.IO.File.Delete(filePath);
+
+                await _context.SaveChangesAsync();
+            }
+
+            return RedirectToAction("Details", new { id = image.StudentId });
+        }
+
+       
+        [HttpPost]
+        public JsonResult GetNextRegistrationInfo(int studentId)
+        {
+            var student = _context.Students.Find(studentId);
+            if (student == null)
+                return Json(new { success = false, message = "Student not found." });
+
+            var currentBatch = _context.StudentBatches
+                .Include(sb => sb.Batch)
+                    .ThenInclude(b => b.GradeLevel)
+                .Include(sb => sb.Batch)
+                    .ThenInclude(b => b.AcademicYear)
+                .Include(sb => sb.Batch)
+                    .ThenInclude(b => b.Steam)
+                .FirstOrDefault(sb => sb.StudentId == studentId && !sb.IsDeleted);
+
+            if (currentBatch == null)
+                return Json(new { success = false, message = "Student batch not found." });
+
+            var nextGrade = _context.GradeLevels
+                .FirstOrDefault(g => g.PreviousGradeLevelId == currentBatch.Batch.GradeLevelId && g.IsActive);
+
+            if (nextGrade == null)
+                return Json(new { success = false, message = "Next grade not found." });
+
+            var streams = _context.Streams
+     .Where(s => _context.Batches.Any(/*b => b.GradeLevelId == nextGrade.Id && b.SteamId == s.Id &&*/ ))
+     .OrderBy(s => s.Name)
+     .Select(s => new { id = s.Id, name = s.Name })
+     .ToList();
+
+            var studentBatchIdsInNextGrade = _context.Batches
+                .Where(b => b.GradeLevelId == nextGrade.Id && !b.IsDeleted)
+                .Select(b => b.Id)
+                .ToList();
+
+            var alreadyRegistered = _context.StudentBatches
+                .Any(sb => sb.StudentId == studentId &&
+                           !sb.IsDeleted &&
+                           studentBatchIdsInNextGrade.Contains(sb.BatchId));
+
+            return Json(new
+            {
+                success = true,
+                gradeName = nextGrade.Name,
+                academicYear = currentBatch.Batch.AcademicYear?.Name ?? "",
+                streams,
+                alreadyRegistered
+            });
+        }
+
+
+        [HttpPost]
+        public JsonResult RegisterToNextGrade(int studentId, int batchId, int sectionId)
+        {
+            var batch = _context.Batches
+                .Include(b => b.BatchSections)
+                .FirstOrDefault(b => b.Id == batchId && !b.IsDeleted);
+
+           
+            var section = batch.BatchSections.FirstOrDefault(s => s.Id == sectionId && s.IsActive && !s.IsDeleted);
+            if (section == null)
+                return Json(new { success = false, message = "Section not found or inactive." });
+
+            var activeStatus = _context.StudentStatuses.FirstOrDefault(s => s.Name == "Active");
+            if (activeStatus == null)
+                return Json(new { success = false, message = "Active student status not found." });
+
+            var exists = _context.StudentBatches.Any(sb =>
+                sb.StudentId == studentId &&
+                sb.BatchId == batch.Id &&
+                sb.SectionId == sectionId &&
+                !sb.IsDeleted);
+
+            if (exists)
+                return Json(new { success = false, message = "Student already registered in this batch and section." });
+
+            _context.StudentBatches.Add(new StudentBatch
+            {
+                StudentId = studentId,
+                BatchId = batch.Id,
+                SectionId = sectionId,
+                StudentStatuseId = activeStatus.Id,
+                IsActive = true,
+                IsDeleted = false,
+                ActionBy = _currentUser.GetActionBy()
+            });
+
+            _context.SaveChanges();
+            TempData["RegisteredStudentId"] = studentId;
+
+            return Json(new { success = true, message = "Student registered successfully." });
+        }
+
 
     }
 }

@@ -1,0 +1,25 @@
+﻿@model List<AIMS.Models.BatchSection>
+
+<h3>Sections for Batch: @ViewBag.BatchName</h3>
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Section</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var sec in Model) 
+        {
+            <tr>
+                <td>
+                   
+                    @sec.Section</td>
+                <td>
+                    <a href="@Url.Action("StudentMatrix", "StudentGrades", new { sectionId = sec.Id })" 
+                       class="btn btn-primary btn-sm">View Matrix</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
