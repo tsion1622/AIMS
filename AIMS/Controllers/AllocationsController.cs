@@ -14,7 +14,6 @@ namespace AIMS.Controllers
         private readonly AIMSContext _context = context;
         private readonly Configurations _config = config;
         private readonly CurrentUser _currentUser = currentUser;
-         //private readonly HttpContextAccessor _httpContext = httpContext;
         private int CurrentUserId => _currentUser.GetActionBy();
 
 
@@ -56,9 +55,7 @@ namespace AIMS.Controllers
             return RedirectToAction("Active");
         }
 
-        // ============================
-        // Active Allocations
-        // ============================
+        
         public async Task<IActionResult> Active(string sortOrder, string search, int? page, int? pageSize)
         {
 
@@ -169,7 +166,7 @@ namespace AIMS.Controllers
                 .Include(a => a.GradeSubmissions)
                 .Include(a => a.Batch).ThenInclude(a => a.BatchSections)
                 .Include(a => a.User)
-                //.Include(a => a.ActionBy)
+               
                 .Include(a => a.ActionByNavigation)
                 .Include(a => a.Subject)
                 .Where(a => a.UserId == _currentUser.GetActionBy() && a.GradeSubmissions.Any(x => x.ApprovalStatusId == 2 && !x.IsDeleted) && !a.IsDeleted)
@@ -575,7 +572,7 @@ namespace AIMS.Controllers
 
             TempData["Success"] = "Grade submitted for approval!";
             return Redirect(Request.Headers["Referer"].ToString());
-            // return RedirectToAction(nameof(Submission), new { id = allocationId });
+           
         }
         [HttpPost]
         [ValidateAntiForgeryToken]

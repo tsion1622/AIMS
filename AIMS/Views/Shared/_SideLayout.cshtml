@@ -42,7 +42,7 @@
                 </li>
             </ul>
             <span class=" ml-md-3 mr-md-auto"></span>
-            @*<partial name="Components/_Languages" />*@
+           
             <ul class="navbar-nav">
                 <li class="class=" nav-item">
                     <a href="#" class="navbar-nav-link" data-toggle="modal" data-target="#modal_info">
@@ -301,7 +301,7 @@
     </div>
     <!-- /page content -->
     <partial name="Components/_Popup" />
-    <partial name="Components/_SelectBatch" />
+    @* <partial name="Components/_SelectBatch" /> *@
     <partial name="js/_batch_selector" />
     @await RenderSectionAsync("Scripts", required: false)
     <script src="~/Content/global/js/plugins/ui/perfect_scrollbar.min.js"></script>

@@ -7,10 +7,25 @@
 
 <div class="modal-header bg-primary text-white py-2">
     <h6 class="modal-title">Transcript: @Model.Student.FullName</h6>
-    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+
+    <div>
+        <button type="button" class="btn btn-light btn-sm mr-1"
+                onclick="printTranscript()">
+            <i class="icon-printer"></i> Print
+        </button>
+        <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+    </div>
 </div>
 
-<div class="modal-body p-0">
+<div class="modal-body p-0" id="printArea">
+
+    <div class="d-none d-print-block text-center mb-3">
+        <h4 class="mb-1">Student Academic Transcript</h4>
+        <strong>@Model.Student.FullName</strong><br />
+        <small>Official Transcript</small>
+        <hr />
+    </div>
+
     <div class="table-responsive">
         <table class="table table-bordered table-sm table-striped mb-0">
             <thead class="bg-light">
@@ -22,6 +37,7 @@
                     }
                 </tr>
             </thead>
+
             <tbody>
                 @foreach (var subject in subjects)
                 {
@@ -30,27 +46,42 @@
                         @foreach (var sem in semesters)
                         {
                             var grade = Model.StudentGrades.FirstOrDefault(g =>
-                            g.SubjectId == subject.Id && g.SemesterId == sem.Id && !g.IsDeleted);
-                            <td class="text-center">@(grade?.Mark.ToString() ?? "-")</td>
+                            g.SubjectId == subject.Id &&
+                            g.SemesterId == sem.Id &&
+                            !g.IsDeleted);
+
+                            <td class="text-center">
+                                @(grade?.Mark.ToString() ?? "-")
+                            </td>
                         }
                     </tr>
                 }
             </tbody>
+
             <tfoot class="bg-light font-weight-bold">
                 <tr>
                     <td class="text-right pr-3">Semester Average</td>
                     @foreach (var sem in semesters)
                     {
-                        var semSum = Model.StudentSemesterMarks.FirstOrDefault(x => x.SemesterId == sem.Id && !x.IsDeleted);
-                        <td class="text-center text-primary">@(semSum?.Average.ToString("0.00") ?? "0.00")</td>
+                        var semSum = Model.StudentSemesterMarks
+                        .FirstOrDefault(x => x.SemesterId == sem.Id && !x.IsDeleted);
+
+                        <td class="text-center text-primary">
+                            @(semSum?.Average.ToString("0.00") ?? "0.00")
+                        </td>
                     }
                 </tr>
+
                 <tr>
                     <td class="text-right pr-3">Semester Rank</td>
                     @foreach (var sem in semesters)
                     {
-                        var semSum = Model.StudentSemesterMarks.FirstOrDefault(x => x.SemesterId == sem.Id && !x.IsDeleted);
-                        <td class="text-center text-danger">#@(semSum?.RankOfClass ?? 0)</td>
+                        var semSum = Model.StudentSemesterMarks
+                        .FirstOrDefault(x => x.SemesterId == sem.Id && !x.IsDeleted);
+
+                        <td class="text-center text-danger">
+                            #@(semSum?.RankOfClass ?? 0)
+                        </td>
                     }
                 </tr>
             </tfoot>
@@ -59,21 +90,48 @@
 
     @if (yearlySummary != null)
     {
-        <div class="bg-slate-800 text-white p-2 text-center">
-            <div class="row no-gutters">
-                <div class="col-4 border-right border-white-alpha-10">
-                    <small class="d-block opacity-60">Yearly Total</small>
-                    <div class="font-weight-black">@yearlySummary.TotalMark</div>
+        <div class="p-3 border-top bg-light">
+            <div class="row text-center">
+                <div class="col-md-4 mb-2">
+                    <div class="bg-white rounded shadow-sm p-2">
+                        <small class="text-muted d-block">Yearly Total</small>
+                        <h6 class="mb-0 font-weight-bold">
+                            @yearlySummary.TotalMark
+                        </h6>
+                    </div>
                 </div>
-                <div class="col-4 border-right border-white-alpha-10">
-                    <small class="d-block opacity-60">Yearly Average</small>
-                    <div class="font-weight-black">@yearlySummary.Average.ToString("0.00")</div>
+
+                <div class="col-md-4 mb-2">
+                    <div class="bg-white rounded shadow-sm p-2">
+                        <small class="text-muted d-block">Yearly Average</small>
+                        <h6 class="mb-0 font-weight-bold text-primary">
+                            @yearlySummary.Average.ToString("0.00")
+                        </h6>
+                    </div>
                 </div>
-                <div class="col-4">
-                    <small class="d-block opacity-60">Annual Rank</small>
-                    <div class="font-weight-black text-warning">#@yearlySummary.RankOfClass</div>
+
+                <div class="col-md-4 mb-2">
+                    <div class="bg-white rounded shadow-sm p-2">
+                        <small class="text-muted d-block">Annual Rank</small>
+                        <h6 class="mb-0 font-weight-bold text-success">
+                            #@yearlySummary.RankOfClass
+                        </h6>
+                    </div>
                 </div>
             </div>
         </div>
     }
+
 </div>
+
+@section Scripts {
+    <link href="~/content/css/aims.css" rel="stylesheet" />
+
+
+    <script>
+
+           function printTranscript() {
+            window.print();
+        }
+    </script>
+}

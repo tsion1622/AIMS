@@ -63,9 +63,6 @@ namespace AIMS.Controllers
             }
         }
 
-        // GET: GradeSubmissions
-
-       
         public IActionResult Index()
         {
             return View();
@@ -100,7 +97,7 @@ namespace AIMS.Controllers
             return View(gradeSubmission);
         }
 
-        // GET: GradeSubmissions/Create
+       
         public IActionResult Create()
         {
             ViewData["ApprovalStatusId"] = new SelectList(_context.ApprovalStatuses  .Where(x=>x.IsDeleted==false), "Id", "Name");
@@ -129,7 +126,6 @@ namespace AIMS.Controllers
             return View(gradeSubmission);
         }
 
-        // GET: GradeSubmissions/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null || _context.GradeSubmissions == null)
@@ -191,7 +187,6 @@ namespace AIMS.Controllers
             return View(gradeSubmission);
         }
 
-        // GET: GradeSubmissions/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null || _context.GradeSubmissions == null)
@@ -215,7 +210,6 @@ namespace AIMS.Controllers
             return View(gradeSubmission);
         }
 
-        // POST: GradeSubmissions/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -277,101 +271,69 @@ namespace AIMS.Controllers
             return (query, totalCount);
         }
 
-        public IActionResult ApprovalListx()
-        {
-           
-
-            var submissions = _context.GradeSubmissions
-                .Include(g => g.InstructionAllocation)
-                .Include(g => g.SubmittedByNavigation)
-                .Include(g => g.ApprovalStatus)
-                .Where(g => g.IsActive && !g.IsDeleted)
-                .OrderByDescending(g => g.SubmissionDate)
-                .ToList();
-
-            return View(submissions);
-        }
-
-        public async Task<IActionResult> ApprovalList(string sortOrder, string search, int? page, int? pageSize)
+       
+        public async Task<IActionResult> ApprovalList(string sortOrder, string search, int? status, int? page, int? pageSize)
         {
             int currentPage = page ?? 1;
-            int limit = pageSize ?? 5;
+            int limit = pageSize ?? 10;
+
+            var statusList = await _context.ApprovalStatuses
+                .Where(s => s.IsActive && !s.IsDeleted)
+                .ToListAsync();
+            ViewBag.StatusList = statusList;
 
             var query = _context.InstructorAllocations
                 .Include(a => a.Batch).ThenInclude(b => b.AcademicYear)
                 .Include(a => a.Batch).ThenInclude(b => b.GradeLevel)
-                .Include(a => a.Batch).ThenInclude(b => b.AdmissionType)
-                .Include(a => a.Batch).ThenInclude(b => b.Branch)
-                .Include(a => a.Batch).ThenInclude(b => b.BatchSections)
-                .Include(a => a.User)
-                .Include(a => a.ActionByNavigation)
                 .Include(a => a.Section)
                 .Include(a => a.Subject)
                 .Include(a => a.Semester)
-                .Include(a => a.Assessments)
-               
+                .Include(a => a.GradeSubmissions).ThenInclude(gs => gs.ApprovalStatus)
                 .Where(a => a.IsActive && !a.IsDeleted)
                 .AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(search))
+            if (status.HasValue && status.Value > 0)
             {
-                query = query.Where(a =>
-                    a.Subject.Name.Contains(search) ||
-                    a.Section.Section.Contains(search) ||
-                    a.Semester.Name.Contains(search));
+                
+                var pendingStatus = statusList.FirstOrDefault(s => s.Name.Contains("Pending") || s.Name.Contains("New"));
+
+                if (pendingStatus != null && status.Value == pendingStatus.Id)
+                {
+                    
+                    query = query.Where(a => !a.GradeSubmissions.Any() ||
+                        a.GradeSubmissions.OrderByDescending(gs => gs.Id)
+                        .Select(gs => gs.ApprovalStatusId).FirstOrDefault() == status.Value);
+                }
+                else
+                {
+                    
+                    query = query.Where(a => a.GradeSubmissions
+                        .OrderByDescending(gs => gs.Id)
+                        .Select(gs => gs.ApprovalStatusId)
+                        .FirstOrDefault() == status.Value);
+                }
             }
 
-            query = sortOrder switch
+            if (!string.IsNullOrWhiteSpace(search))
             {
-                "subject_desc" => query.OrderByDescending(a => a.Subject.Name),
-                "date" => query.OrderBy(a => a.AllocatedDate),
-                "date_desc" => query.OrderByDescending(a => a.AllocatedDate),
-                _ => query.OrderBy(a => a.Subject.Name)
-            };
+                query = query.Where(a => a.Subject.Name.Contains(search) || a.Section.Section.Contains(search));
+            }
+
+            query = query.OrderByDescending(a => a.AllocatedDate);
 
             var totalCount = await query.CountAsync();
             var list = await query.Skip((currentPage - 1) * limit).Take(limit).ToListAsync();
 
-           
             ViewBag.Search = search;
-            ViewBag.SortOrder = sortOrder;
-            ViewBag.CurrentPage = currentPage;
-            ViewBag.PageSize = limit;
+            ViewBag.CurrentStatus = status ?? 0;
             ViewBag.TotalCount = totalCount;
-
-            _config.changeMenuType((int)menuTypes.General);
+            ViewBag.PageSize = limit;
+            ViewBag.CurrentPage = currentPage;
 
             return View(list);
         }
-
-        public async Task<IActionResult> ApprovalDetailsx(int id)
-        {
-            var submission = await _context.GradeSubmissions
-                .Include(gs => gs.InstructionAllocation)
-                    .ThenInclude(a => a.Batch)
-                        .ThenInclude(b => b.StudentBatches)
-                            .ThenInclude(sb => sb.Student)
-                .Include(gs => gs.InstructionAllocation.Assessments.Where(a => !a.IsDeleted && a.IsActive))
-                    .ThenInclude(a => a.AssessmentResults)
-                .FirstOrDefaultAsync(gs => gs.Id == id && !gs.IsDeleted);
-
-            if (submission == null)
-                return NotFound();
-
-            var assessments = submission.InstructionAllocation?.Assessments?.ToList() ?? new List<Assessment>();
-            var studentIds = submission.InstructionAllocation?.Batch?.StudentBatches.Select(sb => sb.Id).ToList() ?? new List<int>();
-            var assessmentIds = assessments.Select(a => a.Id).ToList();
-
-            var results = await _context.AssessmentResults
-                .Where(ar => studentIds.Contains(ar.StudentBatchId) && assessmentIds.Contains(ar.Id) && !ar.IsDeleted)
-                .ToListAsync();
-
-            ViewBag.Assessments = assessments;
-            ViewBag.Results = results;
-
-            return View(submission);
-        }
-
+       
+       
         [HttpGet]
         public async Task<IActionResult> ApprovalDetails(int? id)
         {
@@ -401,7 +363,8 @@ namespace AIMS.Controllers
                                     .OrderBy(a => a.Id)
                                     .ToList();
 
-            var studentIds = allocation.Batch.StudentBatches.Select(sb => sb.Id).ToList();
+            var studentIds = allocation.Batch.StudentBatches.Where(s => s.SectionId == allocation.SectionId)
+                .Select(sb => sb.Id).ToList();
             var assessmentIds = assessments.Select(a => a.Id).ToList();
             var existingGrades = await _context.AssessmentResults
                 .Where(ar => studentIds.Contains(ar.StudentBatchId)

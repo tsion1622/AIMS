@@ -125,17 +125,30 @@
 </div>
 
 @section Scripts {
+    <link href="~/content/css/aims.css" rel="stylesheet" />
+
     <script>
-        $(document).ready(function() {
-            $('.view-student').on('click', function() {
+        $(document).ready(function () {
+            $('.view-student').on('click', function () {
                 var id = $(this).data('id');
-                $('#modalContent').html('<div class="p-3 text-center"><i class="icon-spinner2 spinner mr-2"></i> Loading...</div>');
+
+                $('#modalContent').html(
+                    '<div class="p-3 text-center">' +
+                    '<i class="icon-spinner2 spinner mr-2"></i> Loading...' +
+                    '</div>'
+                );
+
                 $('#studentModal').modal('show');
 
-                $.get('@Url.Action("StudentDetails")?studentBatchId=' + id, function(data) {
+                $.get('@Url.Action("StudentDetails")?studentBatchId=' + id, function (data) {
                     $('#modalContent').html(data);
                 });
             });
         });
+
+
+           function printTranscript() {
+            window.print();
+        }
     </script>
 }

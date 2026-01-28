@@ -3,132 +3,194 @@
 
 @{
     ViewBag.Title = Localization.Get("List Of Submission");
-    ViewBag.PageDescription = Localization.Get("List of all active Submission");
+    int currentStatus = ViewBag.CurrentStatus;
+    var dbStatuses = ViewBag.StatusList as List<AIMS.Models.ApprovalStatus>;
 }
-<partial name="Controls/_Common" />
 
-<div class="card">
-    <div class="card-header bg-light d-flex justify-content-between align-items-center">
-        <h5 class="card-title mb-0">
-            @Localization.Get("List Of Submission")
-        </h5>
+<div class="card border-0 shadow-sm">
+   
+    <div class="card-header bg-white d-flex flex-column flex-md-row justify-content-between align-items-md-center py-2 px-3">
+        <div class="mb-2 mb-md-0">
+            <h6 class="mb-0 font-weight-bold text-primary">
+                <i class="icon-stack2 mr-2"></i>@Localization.Get("Grade Submissions")
+            </h6>
+        </div>
 
-        <form method="get" asp-action="Active" class="d-flex">
-            <input type="text" name="search" value="@ViewBag.Search" placeholder="@Localization.Get("Search...")"
-                   class="form-control form-control-sm me-2" />
-            <button type="submit" class="btn btn-sm btn-outline-primary">
-                <i class="icon-search4"></i>
-            </button>
-        </form>
+        <div class="d-flex align-items-center">
+            <form method="get" class="d-flex align-items-center">
+                <input type="hidden" name="status" value="@currentStatus" />
+
+                <div class="input-group input-group-sm mr-2" style="width: 220px;">
+                    <div class="input-group-prepend">
+                        <span class="input-group-text bg-light border-right-0"><i class="icon-search4 font-size-xs text-muted"></i></span>
+                    </div>
+                    <input type="text" name="search" value="@ViewBag.Search"
+                           class="form-control border-left-0 pl-0"
+                           placeholder="Search subject/section...">
+                    <div class="input-group-append">
+                        <button type="submit" class="btn btn-primary px-3">@Localization.Get("Go")</button>
+                    </div>
+                </div>
+            </form>
+
+            @if (!string.IsNullOrEmpty(ViewBag.Search))
+            {
+                <a href="@Url.Action("ApprovalList", new { status = currentStatus })"
+                   class="btn btn-sm btn-light border rounded-pill text-muted shadow-none">
+                    <i class="icon-cross2 font-size-xs"></i>
+                </a>
+            }
+        </div>
     </div>
 
-    <div class="card-body p-0">
-        @if (Model != null && Model.Any())
-        {
-            <table class="table table-head-fixed table-hover IndexTable">
-                <thead class="table-light">
-                    <tr>
-                        <th>@Localization.Get("Batch")</th>
-                        <th>@Localization.Get("Section")</th>
-                        <th>@Localization.Get("Subject")</th>
-                        <th>@Localization.Get("Semester")</th>
-                        <th>@Localization.Get("Allocated Date")</th>
-                        <th>@Localization.Get("Exams")</th>
-                        <th>@Localization.Get("Status")</th>
-                        <th class="text-center" style="width: 30px;"><i class="icon-menu-open2"></i></th>
+   
+    <div class="card-body bg-light border-bottom py-2">
+        <div class="btn-group btn-group-sm shadow-sm rounded">
+            <a href="@Url.Action("ApprovalList", new { status = 0, search = ViewBag.Search })"
+               class="btn btn-white @(currentStatus == 0 ? "bg-primary text-white border-primary" : "")">
+                All
+            </a>
 
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model)
+            @if (dbStatuses != null)
+            {
+                foreach (var s in dbStatuses)
+                {
+                    string activeStyle = "";
+                    if (currentStatus == s.Id)
                     {
-                        var allocatedDate = item.AllocatedDate.ToShortDateString();
-                        var exams = item.Assessments.Count(x => x.IsActive);
+                        if (s.Name.Contains("Accepted") || s.Name.Contains("Approve")) activeStyle = "bg-success text-white border-success";
+                        else if (s.Name.Contains("Rejected") || s.Name.Contains("Reject")) activeStyle = "bg-danger text-white border-danger";
+                        else activeStyle = "bg-warning text-dark border-warning";
+                    }
+
+                    <a href="@Url.Action("ApprovalList", new { status = s.Id, search = ViewBag.Search })"
+                       class="btn btn-white @activeStyle">
+                        @s.Name
+                    </a>
+                }
+            }
+        </div>
+    </div>
+
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-light">
+                <tr>
+                    <th class="py-3 px-4">@Localization.Get("Batch & Grade")</th>
+                    <th>@Localization.Get("Subject Details")</th>
+                    <th>@Localization.Get("Date")</th>
+                    <th>@Localization.Get("Status")</th>
+                    <th class="text-center">@Localization.Get("Action")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var item in Model)
+                    {
+                    
+                        var latest = item.GradeSubmissions.OrderByDescending(x => x.Id).FirstOrDefault();
+                        var statusName = latest?.ApprovalStatus?.Name ?? "Pending";
+
+                       
+                        string badgeClass = "bg-warning text-dark"; 
+                        if (statusName.Contains("Accepted") || statusName.Contains("Approve")) badgeClass = "bg-success";
+                        else if (statusName.Contains("Rejected") || statusName.Contains("Reject")) badgeClass = "bg-danger";
+
                         <tr>
-                            <td>
-                                <a href="@Url.Action("ApprovalDetails", new { id = item.Id })" class="text-info-800">
-
-                                    @(item.Batch?.GradeLevel?.Name) |
-                                    @(item.Batch?.AcademicYear?.Name) |
-                                    @(item.Batch?.Steam?.Name) |
-                                    @(item.Batch?.AdmissionType?.Name)
-
-                                </a>
+                            <td class="px-4">
+                                <div class="font-weight-bold text-dark">@(item.Batch?.GradeLevel?.Name)</div>
+                                <div class="text-muted small">@(item.Batch?.AcademicYear?.Name)</div>
                             </td>
-
-                            <td>@item.Section?.Section</td>
-                            <td>@item.Subject?.Name</td>
-                            <td>@item.Semester?.Name</td>
-
-                            <td>@allocatedDate</td>
-                            <td>@exams</td>
                             <td>
-                                @if (item.IsActive)
-                                {
-                                    <span class="badge bg-success">@Localization.Get("Active")</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-secondary">@Localization.Get("Inactive")</span>
-                                }
-                            </td>
-                            <td class="text-center">
-                                <div class="list-icons">
-                                    <div class="list-icons-item dropdown">
-                                        <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
-                                        <div class="dropdown-menu dropdown-menu-right">
-
-                                            <a href="@Url.Action("ApprovalDetails", new { id = item.Id })"
-                                               class="btn btn-dark btn-sm">View</a>
-                                        </div>
-                                    </div>
+                                <div class="font-weight-semibold">@item.Subject?.Name</div>
+                                <div class="small text-muted">
+                                    Section: @item.Section?.Section | @item.Semester?.Name
                                 </div>
                             </td>
-
-
+                            <td class="text-nowrap small">@item.AllocatedDate.ToString("dd MMM yyyy")</td>
+                            <td>
+                                <span class="badge @badgeClass shadow-sm px-2 py-1" style="min-width: 80px;">
+                                    @statusName
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <a href="@Url.Action("ApprovalDetails", new { id = item.Id })"
+                                   class="btn btn-sm btn-outline-dark px-3 rounded-pill shadow-sm">
+                                    View
+                                </a>
+                            </td>
                         </tr>
                     }
-                </tbody>
-            </table>
-        }
-        else
-        {
-            <div class="alert alert-info text-center m-3">
-                @Localization.Get("No active instructor allocations found.")
-            </div>
-        }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="5" class="text-center py-5">
+                            <div class="text-muted opacity-50 mb-2"><i class="icon-search4 icon-2x"></i></div>
+                            <div class="text-muted">No submissions found for this filter.</div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
 
-    <div class="card-footer text-muted text-center">
-        @Localization.Get("End of Results")
+    <div class="card-footer bg-white border-top py-3">
+        @{
+            int totalPages = (int)Math.Ceiling((double)ViewBag.TotalCount / ViewBag.PageSize);
+            int cp = ViewBag.CurrentPage;
+        }
+        <nav>
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                <li class="page-item @(cp <= 1 ? "disabled" : "")">
+                    <a class="page-link" href="@Url.Action("ApprovalList", new { page = cp - 1, status = currentStatus, search = ViewBag.Search })">Previous</a>
+                </li>
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <li class="page-item @(i == cp ? "active" : "")">
+                        <a class="page-link" href="@Url.Action("ApprovalList", new { page = i, status = currentStatus, search = ViewBag.Search })">@i</a>
+                    </li>
+                }
+                <li class="page-item @(cp >= totalPages ? "disabled" : "")">
+                    <a class="page-link" href="@Url.Action("ApprovalList", new { page = cp + 1, status = currentStatus, search = ViewBag.Search })">Next</a>
+                </li>
+            </ul>
+        </nav>
     </div>
 </div>
-<div class="card-footer text-center">
-    @{
-        int totalPages = (int)Math.Ceiling((double)ViewBag.TotalCount / ViewBag.PageSize);
-        int currentPage = ViewBag.CurrentPage;
+
+<style>
+    .btn-white {
+        background: #fff;
+        border: 1px solid #dee2e6;
+        color: #495057;
     }
 
-    <nav>
-        <ul class="pagination justify-content-center mb-0">
-            <li class="page-item @(currentPage == 1 ? "disabled" : "")">
-                <a class="page-link" href="@Url.Action("ApprovalList", new { page = currentPage - 1, search = ViewBag.Search })">Previous</a>
-            </li>
+        .btn-white:hover {
+            background: #f8f9fa;
+        }
 
-            @for (int i = 1; i <= totalPages; i++)
-            {
-                <li class="page-item @(i == currentPage ? "active" : "")">
-                    <a class="page-link" href="@Url.Action("ApprovalList", new { page = i, search = ViewBag.Search })">@i</a>
-                </li>
-            }
+    .table thead th {
+        font-weight: 700;
+        font-size: 11px;
+        color: #777;
+        border-top: none;
+        text-transform: uppercase;
+    }
 
-            <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
-                <a class="page-link" href="@Url.Action("ApprovalList", new { page = currentPage + 1, search = ViewBag.Search })">Next</a>
-            </li>
-        </ul>
-    </nav>
-</div>
+    .badge {
+        padding: 6px 10px;
+        border-radius: 4px;
+        font-weight: 500;
+    }
 
+    .input-group-sm .form-control {
+        height: calc(1.5em + 0.5rem + 2px);
+        font-size: 0.8125rem;
+    }
+</style>
 @section Scripts {
     <link rel="stylesheet" href="~/lib/datatables/datatables.min.css" />
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
