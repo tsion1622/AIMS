@@ -1,0 +1,61 @@
+﻿@model AIMS.Models.Employee
+@using Insya.Localization;
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels;
+@inject IOptions<AppConfig> AppConfig
+
+<div class="modal fade" id="uploadImageModal" tabindex="-1" aria-labelledby="uploadImageModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header mt-0 @AppConfig.Value.BrandColor py-2">
+                <h6 class="modal-title text-white" id="uploadImageModalLabel">
+                    Upload Profile Image
+                </h6>
+                <a href="#" class="pt-1" data-dismiss="modal">
+                    <i class="icon-cross2 text-white opacity-75"></i>
+                </a>
+            </div>
+
+            <form asp-action="UploadEmployeeImage"
+                  asp-controller="Employees"
+                  method="post"
+                  enctype="multipart/form-data">
+
+                <div class="modal-body">
+                  
+                    <input type="hidden" name="employeeId" value="@Model.Id" />
+
+                    <div class="mb-3">
+                        <label for="photoUpload" class="form-label font-weight-semibold">
+                            Choose Image File
+                        </label>
+                      
+                        <input type="file"
+                               class="form-control"
+                               id="photoUpload"
+                               name="file"
+                               accept="image/*"
+                               required />
+                        <span class="form-text text-muted font-size-xs">Accepted: gif, png, jpg. Max 2Mb</span>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-link text-grey-600 btn-sm"
+                            data-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-success btn-sm px-3">
+                        <i class="icon-upload mr-1"></i> Upload Now
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>

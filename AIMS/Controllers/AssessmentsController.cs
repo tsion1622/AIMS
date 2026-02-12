@@ -141,7 +141,7 @@ namespace AIMS.Controllers
                 TempData["Error"] = "The information you're looking for was not found!";
                 return RedirectToAction("Index");
             }
-           // _httpContext.HttpContext.Session.SetInt32("InstructorAllocationId",id.Value);
+           
             var assessment = await _context.Assessments
                 .Include(a => a.Allocation)
                 .Include(a => a.AssessmentType)
@@ -154,7 +154,6 @@ namespace AIMS.Controllers
             return View(assessment);
         }
 
-        // GET: Assessments/Create
 
         public IActionResult Create()
         {
@@ -392,10 +391,6 @@ namespace AIMS.Controllers
         }
 
 
-
-
-
-        // GET: Assessments/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null || _context.Assessments == null)
@@ -453,7 +448,6 @@ namespace AIMS.Controllers
             return View(assessment);
         }
 
-        // GET: Assessments/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null || _context.Assessments == null)
@@ -475,7 +469,6 @@ namespace AIMS.Controllers
             return View(assessment);
         }
 
-        // POST: Assessments/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)

@@ -1,0 +1,70 @@
+﻿@using Insya.Localization
+@model AIMS.Models.OrganizationStructure
+
+@{
+    ViewData["Title"] = Localization.Get("Create") + " - " + Localization.Get("OrganizationStructure");
+}
+
+<form asp-action="Create" method="post">
+    <div class="card">
+
+        <div class="card-header bg-light header-elements-inline py-2">
+            <h5 class="card-title">
+                @Localization.Get("Create") | @Localization.Get("OrganizationStructure")
+            </h5>
+            <div class="header-elements">
+                <partial name="Controls/_Common" />
+            </div>
+        </div>
+
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label font-weight-semibold"></label>
+                <input asp-for="Title" class="form-control" autocomplete="off" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label font-weight-semibold"></label>
+                <textarea asp-for="Description" class="form-control"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="AcademicYearId" class="form-label font-weight-semibold"></label>
+                <select asp-for="AcademicYearId"
+                        asp-items="ViewBag.AcademicYearId"
+                        class="form-control select-search border-teal">
+                    <option value="">@Localization.Get("Select")</option>
+                </select>
+                <span asp-validation-for="AcademicYearId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="AppliedDate" class="form-label font-weight-semibold"></label>
+                <input asp-for="AppliedDate" type="date" class="form-control" />
+                <span asp-validation-for="AppliedDate" class="text-danger"></span>
+            </div>
+
+           
+            <input type="hidden" asp-for="IsActive" value="true" />
+            <input type="hidden" asp-for="IsDeleted" value="false" />
+        </div>
+
+        <div class="card-footer pt-2 pb-2">
+           
+        </div>
+
+    </div>
+</form>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    @{
+        await Html.RenderPartialAsync("js/_select2");
+    }
+}

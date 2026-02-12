@@ -1,0 +1,64 @@
+﻿@using Insya.Localization
+@model AIMS.Models.OrganizationStructure
+
+@{
+    ViewData["Title"] = Localization.Get("Delete") + " - " + Localization.Get("OrganizationStructure");
+}
+
+<form asp-action="Delete" method="post">
+    @Html.AntiForgeryToken()
+
+    <partial name="Controls/_Common" />
+
+    <div class="card">
+
+        <div class="card-header bg-light header-elements-inline py-2">
+            <h5 class="card-title">
+                @Localization.Get("Delete") | @Localization.Get("OrganizationStructure")
+            </h5>
+            <div class="header-elements">
+                <div class="list-icons">
+                    <a class="list-icons-item" data-action="collapse"></a>
+                    <a class="list-icons-item" data-action="reload"></a>
+                    <a class="list-icons-item" data-action="remove"></a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body">
+
+            <div class="alert alert-danger alert-arrow-left alert-styled-left alpha-danger">
+                @Localization.Get("areyousure")
+            </div>
+
+            <dl class="row">
+
+                <dt class="col-sm-3">@Localization.Get("Title")</dt>
+                <dd class="col-sm-9">@Model.Title</dd>
+
+                <dt class="col-sm-3">@Localization.Get("Description")</dt>
+                <dd class="col-sm-9">@Model.Description</dd>
+
+                <dt class="col-sm-3">@Localization.Get("AppliedDate")</dt>
+                <dd class="col-sm-9">@Model.AppliedDate</dd>
+
+                <dt class="col-sm-3">@Localization.Get("IsActive")</dt>
+                <dd class="col-sm-9">@Model.IsActive</dd>
+
+                <dt class="col-sm-3">@Localization.Get("Employee")</dt>
+                <dd class="col-sm-9">@Model.ActionByNavigation?.FullName</dd>
+
+                <dt class="col-sm-3">@Localization.Get("FiscalYear")</dt>
+                <dd class="col-sm-9">@Model.AcademicYear?.Name</dd>
+
+            </dl>
+
+            <input type="hidden" asp-for="Id" />
+        </div>
+
+        <div class="card-footer pt-2 pb-2">
+          
+        </div>
+
+    </div>
+</form>

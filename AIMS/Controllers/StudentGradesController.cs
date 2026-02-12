@@ -35,9 +35,7 @@ namespace AIMS.Controllers
                     returnData = returnData.OrderBy(sortColumn + " " + sortColumnDirection);
                 }
                 if (!string.IsNullOrEmpty(searchValue))
-                //{
-                //    returnData = returnData.Where(m => m..Contains(searchValue));
-                //}
+               
                 recordsTotal = returnData.Count();
                 var data = returnData.Skip(skip).Take(pageSize).ToList();
                 var jsonData = new { draw, recordsFiltered = recordsTotal, recordsTotal, data };
@@ -49,31 +47,7 @@ namespace AIMS.Controllers
             }
         }
 
-        // GET: StudentGrades
-
-
-        //public IActionResult Index(int? semesterId)
-        //{
-        //    var session = _httpContext.HttpContext.Session;
-        //    int batchId = session.GetInt32("BatchId") ?? 0;
-        //    int sectionId = session.GetInt32("SectionId") ?? 0;
-
-        //    var studentBatches = _context.StudentBatches
-        //        .Include(x => x.StudentGrades.Where(x=>x.SemesterId== semesterId && x.IsActive))
-        //        .Include(x => x.Student).ThenInclude(x => x.Sex)
-        //        .Where(x => x.BatchId == batchId);
-        //    if (sectionId != 0)
-        //    {
-        //        studentBatches = studentBatches.Where(x => x.SectionId == sectionId);
-        //    }
-        //    var batch = _context.Batches.FirstOrDefault(x => x.Id == batchId);
-        //    var subjects = _context.Subjects.Where(x => x.GradeLevelId == batch.GradeLevelId);
-
-
-        //    ViewBag.Subjects = subjects;
-        //    return View(studentBatches);
-        //}
-
+  
         public IActionResult Index(int? semesterId)
         {
             var session = _httpContext.HttpContext.Session;
@@ -267,92 +241,6 @@ namespace AIMS.Controllers
             _context.SaveChanges();
         }
 
-
-        //private void SavesemMark(StudentBatch sb, int semesterId, double total, double average, int displayRank, int actionBy)
-        //{
-        //    var semesterMark = _context.StudentSemesterMarks
-        //        .FirstOrDefault(s => s.StudentBatchId == sb.Id && s.SemesterId == semesterId);
-
-        //    if (semesterMark != null)
-        //    {
-        //        semesterMark.TotalMark = total;
-        //        semesterMark.Average = average;
-        //        semesterMark.RankOfClass = displayRank;
-        //        semesterMark.RankOfBatch = displayRank;
-        //        semesterMark.ActionBy = actionBy;
-        //    }
-        //    else
-        //    {
-        //        _context.StudentSemesterMarks.Add(new StudentSemesterMark
-        //        {
-        //            StudentBatchId = sb.Id,
-        //            SemesterId = semesterId,
-        //            TotalMark = total,
-        //            Average = average,
-        //            RankOfClass = displayRank,
-        //            RankOfBatch = displayRank,
-        //            AcademicStatusId = 1,
-        //            ActionBy = actionBy,
-        //            IsActive = true,
-        //            IsDeleted = false
-        //        });
-        //    }
-
-
-        //    var semesterMarks = _context.StudentSemesterMarks
-        //        .Where(s => s.StudentBatchId == sb.Id)
-        //        .ToList();
-
-        //    double yearTotal = semesterMarks.Sum(s => s.TotalMark);
-        //    double yearAverage = semesterMarks.Count > 0 ? semesterMarks.Sum(s => s.Average) / semesterMarks.Count : 0;
-
-        //    var yearMark = _context.StudentYearMarks.FirstOrDefault(y => y.StudentBatchId == sb.Id);
-        //    if (yearMark != null)
-        //    {
-        //        yearMark.TotalMark = yearTotal;
-        //        yearMark.Average = yearAverage;
-        //        yearMark.ActionBy = actionBy;
-        //    }
-        //    else
-        //    {
-        //        _context.StudentYearMarks.Add(new StudentYearMark
-        //        {
-        //            StudentBatchId = sb.Id,
-        //            TotalMark = yearTotal,
-        //            Average = yearAverage,
-        //            AcademicStatusId = 1,
-        //            ActionBy = actionBy,
-        //            IsActive = true,
-        //            IsDeleted = false
-        //        });
-        //    }
-
-        //    _context.SaveChanges();
-        //}
-
-
-
-        //if (batchId == 0)
-        //{
-        //    TempData["Error"] = "No batch selected.";
-        //    return RedirectToAction("Index", "Batches");
-        //}
-
-        //var batch = _context.Batches.FirstOrDefault(b => b.Id == batchId);
-
-        //ViewBag.BatchName = batch != null && batch.AcademicYear != null
-        //    ? batch.AcademicYear.Name
-        //    : "Unknown Batch";
-
-        //var sections = _context.BatchSections
-        //    .Where(s => s.BatchId == batchId && !s.IsDeleted)
-        //    .OrderBy(s => s.Section) 
-        //    .ToList();
-
-        //var subjects
-
-
-
         public IActionResult StudentMatrixList()
         {
             var session = _httpContext.HttpContext.Session;
@@ -429,9 +317,6 @@ namespace AIMS.Controllers
             return Json(new { Subjects = subjects.Select(s => s.Name).ToList(), Matrix = matrix });
         }
 
-
-
-        // GET: StudentGrades/Details/5
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null || _context.StudentGrades == null)
@@ -454,7 +339,7 @@ namespace AIMS.Controllers
             return View(studentGrade);
         }
 
-        // GET: StudentGrades/Create
+        
         public IActionResult Create()
         {
             ViewData["ActionBy"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName");
@@ -483,7 +368,7 @@ namespace AIMS.Controllers
             return View(studentGrade);
         }
 
-        // GET: StudentGrades/Edit/5
+       
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null || _context.StudentGrades == null)
@@ -545,7 +430,7 @@ namespace AIMS.Controllers
             return View(studentGrade);
         }
 
-        // GET: StudentGrades/Delete/5
+      
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null || _context.StudentGrades == null)
@@ -569,7 +454,7 @@ namespace AIMS.Controllers
             return View(studentGrade);
         }
 
-        // POST: StudentGrades/Delete/5
+       
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)

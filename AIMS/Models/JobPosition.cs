@@ -38,6 +38,9 @@ public partial class JobPosition
     public virtual BranchDepartment BranchDepartment { get; set; }
 
     [InverseProperty("JobPosition")]
+    public virtual ICollection<JobDescription> JobDescriptions { get; set; } = new List<JobDescription>();
+
+    [InverseProperty("JobPosition")]
     public virtual ICollection<JobPositionSalary> JobPositionSalaries { get; set; } = new List<JobPositionSalary>();
 
     [ForeignKey("JobTitleId")]

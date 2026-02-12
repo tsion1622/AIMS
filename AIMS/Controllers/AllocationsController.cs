@@ -54,8 +54,7 @@ namespace AIMS.Controllers
         {
             return RedirectToAction("Active");
         }
-
-        
+ 
         public async Task<IActionResult> Active(string sortOrder, string search, int? page, int? pageSize)
         {
 

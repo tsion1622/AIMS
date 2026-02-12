@@ -1,0 +1,85 @@
+﻿@using Insya.Localization
+@model AIMS.Models.OrganizationStructure
+
+@{
+    ViewBag.Title = Localization.Get("OrganizationStructure");
+    ViewBag.PageDescription = Localization.Get("Edit");
+}
+
+@using (Html.BeginForm())
+{
+    @Html.Partial("Controls/_Common") 
+
+    <div class="card">
+        @Html.AntiForgeryToken()
+
+        <div class="card-header bg-light header-elements-inline">
+            <h5 class="card-title">
+                @Localization.Get("Edit") | @Localization.Get("OrganizationStructure")
+            </h5>
+            <div class="header-elements">
+                <div class="list-icons">
+                    <a class="list-icons-item" data-action="collapse"></a>
+                    <a class="list-icons-item" data-action="reload"></a>
+                    <a class="list-icons-item" data-action="remove"></a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <fieldset>
+                @Html.ValidationSummary(true)
+                @Html.HiddenFor(model => model.Id)
+
+                <div class="form-group">
+                    @Html.LabelFor(model => model.Title, Localization.Get("Title"), new { @class = "form-label font-weight-semibold" })
+                    @Html.EditorFor(model => model.Title, new { htmlAttributes = new { @class = "form-control" } })
+                    @Html.ValidationMessageFor(model => model.Title, "", new { @class = "text-danger" })
+                </div>
+
+                <div class="form-group">
+                    @Html.LabelFor(model => model.Description, Localization.Get("Description"), new { @class = "form-label font-weight-semibold" })
+                    @Html.EditorFor(model => model.Description, new { htmlAttributes = new { @class = "form-control" } })
+                    @Html.ValidationMessageFor(model => model.Description, "", new { @class = "text-danger" })
+                </div>
+
+                <div class="form-group">
+                    @Html.LabelFor(model => model.AcademicYearId, Localization.Get("AcademicYear"), new { @class = "form-label font-weight-semibold" })
+                    <select name="AcademicYearId" class="select-search form-control">
+                        <option></option>
+                        @foreach (var item in (IEnumerable<SelectListItem>)ViewBag.AcademicYearId)
+                        {
+                            <option value="@item.Value" selected="@item.Selected">@item.Text</option>
+                        }
+                    </select>
+                    @Html.ValidationMessageFor(model => model.AcademicYearId, "", new { @class = "text-danger" })
+                </div>
+
+                <div class="form-group">
+                    @Html.LabelFor(model => model.AppliedDate, Localization.Get("AppliedDate"), new { @class = "form-label font-weight-semibold" })
+                    @Html.EditorFor(model => model.AppliedDate, new { htmlAttributes = new { @class = "form-control", type = "date" } })
+                    @Html.ValidationMessageFor(model => model.AppliedDate, "", new { @class = "text-danger" })
+                </div>
+
+                @Html.Hidden("ActionBy", ViewContext.HttpContext.Session.GetString("ActionBy"))
+
+                <div class="form-group">
+                    @Html.LabelFor(model => model.IsActive, Localization.Get("IsActive"), new { @class = "form-label font-weight-semibold" })
+                    @Html.EditorFor(model => model.IsActive)
+                    @Html.ValidationMessageFor(model => model.IsActive, "", new { @class = "text-danger" })
+                </div>
+
+            </fieldset>
+        </div>
+
+       
+        <div class="card-footer text-right">
+            <button type="submit" class="btn btn-success">
+                <i class="icon-checkmark4"></i> @Localization.Get("Save")
+            </button>
+            <a href="@Url.Action("Index", "OrganizationStructures")" class="btn btn-secondary">
+                <i class="icon-arrow-left16"></i> @Localization.Get("Back")
+            </a>
+        </div>
+    </div>
+}

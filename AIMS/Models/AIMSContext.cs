@@ -129,6 +129,8 @@ public partial class AIMSContext : DbContext
 
     public virtual DbSet<InstructorAllocation> InstructorAllocations { get; set; }
 
+    public virtual DbSet<JobDescription> JobDescriptions { get; set; }
+
     public virtual DbSet<JobPosition> JobPositions { get; set; }
 
     public virtual DbSet<JobPositionSalary> JobPositionSalaries { get; set; }
@@ -158,6 +160,8 @@ public partial class AIMSContext : DbContext
     public virtual DbSet<NotificationReceiver> NotificationReceivers { get; set; }
 
     public virtual DbSet<Organization> Organizations { get; set; }
+
+    public virtual DbSet<OrganizationStructure> OrganizationStructures { get; set; }
 
     public virtual DbSet<PaymentMode> PaymentModes { get; set; }
 
@@ -444,6 +448,12 @@ public partial class AIMSContext : DbContext
             entity.HasOne(d => d.Department).WithMany(p => p.BranchDepartments)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_BranchDepartments_Departments");
+
+            entity.HasOne(d => d.OrganizationStructure).WithMany(p => p.BranchDepartments)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_BranchDepartments_OrganizationStructures");
+
+            entity.HasOne(d => d.Parent).WithMany(p => p.InverseParent).HasConstraintName("FK_BranchDepartments_BranchDepartments1");
         });
 
         modelBuilder.Entity<Chat>(entity =>
@@ -872,6 +882,15 @@ public partial class AIMSContext : DbContext
                 .HasConstraintName("FK_InstructorAllocations_Employees");
         });
 
+        modelBuilder.Entity<JobDescription>(entity =>
+        {
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.JobPosition).WithMany(p => p.JobDescriptions)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_JobDescriptions_JobPositions");
+        });
+
         modelBuilder.Entity<JobPosition>(entity =>
         {
             entity.Property(e => e.IsActive).HasDefaultValue(true);
@@ -999,6 +1018,17 @@ public partial class AIMSContext : DbContext
         modelBuilder.Entity<Organization>(entity =>
         {
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
+        modelBuilder.Entity<OrganizationStructure>(entity =>
+        {
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.AcademicYear).WithMany(p => p.OrganizationStructures).HasConstraintName("FK_OrganizationStructures_AcademicYears");
+
+            entity.HasOne(d => d.ActionByNavigation).WithMany(p => p.OrganizationStructures)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_OrganizationStructures_Employees");
         });
 
         modelBuilder.Entity<PaymentMode>(entity =>

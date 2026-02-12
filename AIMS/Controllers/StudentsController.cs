@@ -306,7 +306,7 @@ namespace AIMS.Controllers
             ViewBag.ActiveImages = student.StudentImages
                 .Where(img => img.IsActive && !img.IsDeleted)
                 .ToList();
-            //Registration Summary
+          
 
             int batchId = HttpContext.Session.GetInt32("BatchId") ?? 0;
 

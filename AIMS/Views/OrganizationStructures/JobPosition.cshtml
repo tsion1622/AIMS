@@ -1,0 +1,960 @@
+﻿@using Insya.Localization
+@model AIMS.Models.JobPosition
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels;
+@inject IOptions<AppConfig> AppConfig
+@{
+    ViewBag.Title = "Job Position";
+    ViewBag.PageDescription = "Details";
+    var salaries = Model?.JobPositionSalaries ?? new List<JobPositionSalary>();
+    var activeSalaries = salaries.Where(x =>!x.IsDeleted).OrderByDescending(x => x.Salary);
+    int totalEmployees = activeSalaries.Sum(x => x.EmployeeJobPositionSalaries?.Count(e => e.IsActive && !e.IsDeleted) ?? 0);
+    var defaultSalary = activeSalaries.FirstOrDefault()?.Salary ?? 0;
+    int salaryCount = 1;
+    int employeeCount = 1;
+
+}
+
+<div class="sidebar-sticky">
+    <div class="card bg-light fixedcontrolbar">
+        <div class="card-header header-elements-inline p-1">
+            <div class="btn-group btn-group-sm">
+                <a href="@Url.Action("Details", new { id = Model.BranchDepartment.OrganizationStructureId, branchId = Model.BranchDepartment.BranchId, branchDepartmentId = Model.BranchDepartmentId })" class="btn btn-info">
+                    <span class="icon-arrow-left16"></span> @Localization.Get("backtolist")
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+
+    <div class="card-header bg-light header-elements-inline py-2">
+        <h5 class="card-title">@Localization.Get("Job Position Details")</h5>
+    </div>
+
+    <div class="card-body p-0">
+        <ul class="nav nav-tabs" id="jobPositionTabs" role="tablist">
+            <li class="nav-item">
+                <a class="nav-link active text-success-800 font-weight-bold" data-toggle="tab" href="#generalInfo">
+                    @Localization.Get("General Information")
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-purple-800 font-weight-bold" data-toggle="tab" href="#jobDescription">
+                    @Localization.Get("Job Descriptions")
+                </a>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+
+            <div class="tab-pane fade show active p-3" id="generalInfo">
+
+                <div class="row">
+
+                    <div class="col-md-4">
+                        <table class="table table-bordered table-xs table-border-dashed">
+                            <tr>
+                                <th>@Localization.Get("Structure Title")</th>
+                                <td>@(Model?.BranchDepartment?.OrganizationStructure?.Title ?? "-")</td>
+                            </tr>
+                            <tr>
+                                <th>@Localization.Get("Department")</th>
+                                <td>
+                                    @(Model?.BranchDepartment?.Department?.Name ?? "-")
+                                    <span class="badge bg-purple-400">
+                                        @(Model?.BranchDepartment?.Branch?.Name ?? "-")
+                                    </span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+
+                   
+                    <div class="col-md-4">
+                        <table class="table table-bordered table-xs table-border-dashed">
+                            <tr>
+                                <th>@Localization.Get("JobTitle")</th>
+                                <td>@(Model?.JobTitle?.Name ?? "-")</td>
+                            </tr>
+                            <tr>
+                                <th>@Localization.Get("Salary")</th>
+                                <td>@defaultSalary</td>
+                            </tr>
+                        </table>
+                    </div>
+
+                   
+                    <div class="col-md-4">
+                        <table class="table table-bordered table-xs table-border-dashed">
+                            <tr>
+                                <th>
+                                    @Localization.Get("Required")
+                                    <span class="badge bg-info-400 float-right">
+                                        @(Model?.RequiredNumber ?? 0)
+                                    </span>
+                                </th>
+                                <th>
+                                    @Localization.Get("Employeed")
+                                    <span class="badge bg-success-400 float-right">
+                                        @totalEmployees
+                                    </span>
+                                </th>
+                            </tr>
+                            <tr>
+                                <th>@Localization.Get("IsActive")</th>
+                                <td>@(Model?.IsActive == true ? "Yes" : "No")</td>
+                            </tr>
+                        </table>
+                    </div>
+
+                </div>
+
+                <h4 class="border-bottom border-info pb-2 mt-3">
+                    @Localization.Get("Job Position Salaries and Employees")
+                    <a class="btn btn-outline-success btn-sm float-right" data-toggle="modal" data-target="#modal_addsalary">
+                        <i class="icon-plus2"></i> @Localization.Get("Add New Salary")
+                    </a>
+                </h4>
+
+               
+                <table class="table table-hover table-xs">
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Salary</th>
+                            <th>Scale</th>
+                            <th>Start Date</th>
+                            <th>Status</th>
+                            <th class="text-right">@Localization.Get("Actions")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+
+                        @if (activeSalaries != null)
+                        {
+                            foreach (var salary in activeSalaries)
+                            {
+                                <tr class="font-weight-bold bg-light">
+                                    <td>@salaryCount</td>
+                                    <td>@salary.Salary</td>
+                                    <td>@(salary.SalaryScale?.Name ?? "-")</td>
+                                    <td>@salary.FromDate</td>
+                                    <td>
+                                        @if (salary.IsActive)
+                                        {
+                                            <span class="text-success-800">@Localization.Get("Active")</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-warning-300">@Localization.Get("Inactive")</span>
+                                        }
+                                    </td>
+                                    <td class="text-right">
+                                        <div class="list-icons">
+                                            <div class="list-icons-item dropdown">
+                                                <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-more2"></i></a>
+                                                <div class="dropdown-menu dropdown-menu-right">
+                                                    <a class="dropdown-item" href="#" data-toggle="modal" data-target="#mdl_addEmployeeJobPostionSalary" onclick="SetJobPositionSalarId('@salary.Id')">
+                                                        <i class="icon-link2"></i>@Localization.Get("Link Employee")
+                                                    </a>
+                                                    @if (salary.IsActive == false)
+                                                    {
+                                                        <a href="#" class="dropdown-item" onclick="MakeActive('@salary.Id')"><i class="icon-check"></i>@Localization.Get("Make Active")</a>
+                                                    }
+                                                    else
+                                                    {
+                                                        <a href="#" class="dropdown-item" onclick="MakeInactive('@salary.Id')"><i class="icon-check"></i>@Localization.Get("Make Inactive")</a>
+                                                    }
+                                                    <div class="dropdown-divider"></div>
+                                                    <a href="#"
+                                                       class="dropdown-item"
+                                                       onclick="ShowSelectedSalary(
+               '@salary.Id',
+               '@salary.SalaryScaleId',
+               '@salary.Salary',
+               '@salary.FromDate',
+               '@salary.ToDate'
+           )"
+                                                       data-toggle="modal"
+                                                       data-target="#modal_editsalary">
+                                                        <i class="icon-pencil7"></i> @Localization.Get("edit")
+                                                    </a>
+
+
+                                                    <a href="#" class="dropdown-item" onclick="DeleteSalary('@salary.Id')"><i class="icon-cross2"></i> @Localization.Get("Delete")</a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                @if (salary.EmployeeJobPositionSalaries != null &&
+                                                        salary.EmployeeJobPositionSalaries.Any(e => !e.IsDeleted))
+                                {
+                                    <tr>
+                                        <td colspan="6" class="p-0">
+                                            <table class="table table-bordered table-xs mb-0">
+                                                <tbody>
+                                                    @foreach (var emp in salary.EmployeeJobPositionSalaries.Where(e => !e.IsDeleted))
+                                                    {
+                                                        var increment = emp.EmployeeSalaryIncrements?
+                                                        .Where(x => x.IsActive && !x.IsDeleted)
+                                                        .Sum(x => x.Amount) ?? 0;
+
+                                                        var grossSalary = salary.Salary + increment;
+
+                                                        <tr>
+                                                            <td>@employeeCount</td>
+                                                            <td>@(emp.Employee?.FullName ?? "-")</td>
+                                                            <td>@(emp.Position?.Name ?? "-")</td>
+                                                            <td>@salary.Salary</td>
+                                                            <td>@increment</td>
+                                                            <td>@grossSalary</td>
+                                                            <td>@(salary.SalaryScale?.Name ?? "-")</td>
+                                                            <td>@salary.FromDate</td>
+                                                            <td>@emp.PositionNumber</td>
+                                                            <td class="text-right">
+                                                                <div class="list-icons">
+                                                                    <div class="list-icons-item dropdown">
+                                                                        <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
+                                                                        <div class="dropdown-menu dropdown-menu-right">
+                                                                            <div class="dropdown-divider"></div>
+                                                                            @if (emp.IsActive)
+                                                                            {
+                                                                               
+                                                                                <a href="#" class="dropdown-item" onclick="MakeEmployeeJobPostionInactive('@emp.Id')"><i class="icon-check"></i>@Localization.Get("Make Inactive")</a>
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                <a href="#" class="dropdown-item" onclick="MakeEmployeeJobPostionActive('@emp.Id')"><i class="icon-check"></i>@Localization.Get("Make Active")</a>
+                                                                            }
+                                                                            <a href="#" class="dropdown-item" onclick="ShowEmployeeJobPostionSalary('@emp.Id', '@emp.EmployedDate', '@emp.PositionId', '@emp.EmployementTypeId', '@emp.PositionNumber')" data-toggle="modal" data-target="#mdl_editEmployeeJobPostionSalary"><i class="icon-pencil7"></i> @Localization.Get("edit")</a>
+                                                                            <a href="#" class="dropdown-item" onclick="DeleteEmployeeJobPostionSalary('@emp.Id')"><i class="icon-cross2"></i> @Localization.Get("Delete")</a>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+
+                                                        employeeCount++;
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                }
+
+                                salaryCount++;
+                            }
+                        }
+
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="tab-pane fade p-3" id="jobDescription">
+                <table class="table table-bordered table-xs">
+                    <tbody>
+                        @if (Model?.JobDescriptions != null)
+                        {
+                            foreach (var desc in Model.JobDescriptions.Where(d => d.IsActive && !d.IsDeleted))
+                            {
+                                <tr>
+                                    <td>@desc.Description</td>
+                                    <td>@desc.Criteria</td>
+                                    <td>@desc.IsActive</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+@functions {
+    string BrandColor => Localization.Get("brand_color");
+}
+
+<div id="modal_addsalary" class="modal fade" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+
+            <div class="modal-header @AppConfig.Value.BrandColor py-2">
+                <h5 class="modal-title text-white">
+                    @Localization.Get("Add new salary for job position")
+                </h5>
+               
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span>&times;</span>
+                </button>
+            </div>
+   
+            @using (Html.BeginForm("AddSalary", "JobPositions", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                @Html.Hidden("JobPositionId", Model.Id)
+
+                <div class="modal-body">
+
+                    <div class="form-group">
+                        <label class="font-weight-semibold">
+                            @Localization.Get("Scale")
+                        </label>
+
+                        @Html.DropDownList(
+                        "SalaryScaleId",
+                                        ViewBag.SalaryScaleId as IEnumerable<SelectListItem>,
+                                        "-- Select Scale --",
+                                        new { @class = "form-control select-search", required = "required" }
+                                        )
+
+                    @Html.ValidationMessage("SalaryScaleId", "", new { @class = "text-danger" })
+                </div>
+
+                <div class="form-group">
+                    <label class="font-weight-semibold">
+                        @Localization.Get("Salary")
+                    </label>
+
+                    @Html.TextBox(
+                                        "Salary",
+                                        "",
+                                        new
+                                        {
+                                            @class = "form-control",
+                                            type = "number",
+                                            step = "0.01",
+                                            min = "0",
+                                            required = "required"
+                                        })
+
+                    @Html.ValidationMessage("Salary", "", new { @class = "text-danger" })
+                </div>
+
+                <div class="form-group">
+                    <label class="font-weight-semibold">
+                        @Localization.Get("FromDate")
+                    </label>
+
+                    @Html.TextBox(
+                                        "FromDate",
+                                        "",
+                                        new
+                                        {
+                                            @class = "form-control date-picker",
+                                            type = "date",
+                                            required = "required"
+                                        })
+
+                    @Html.ValidationMessage("FromDate", "", new { @class = "text-danger" })
+                </div>
+
+                <div class="form-group">
+                    <label class="font-weight-semibold">
+                        @Localization.Get("ToDate")
+                    </label>
+
+                    @Html.TextBox(
+                                        "ToDate",
+                                        "",
+                                        new
+                                        {
+                                            @class = "form-control date-picker",
+                                            type = "date"
+                                        })
+
+                    @Html.ValidationMessage("ToDate", "", new { @class = "text-danger" })
+                </div>
+
+            </div>
+
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-light btn-sm" data-dismiss="modal">
+                    Close
+                </button>
+
+                <button type="submit" class="btn btn-success btn-sm">
+                    <i class="icon-floppy-disk"></i> Save
+                </button>
+            </div>
+                        }
+
+        </div>
+    </div>
+</div>
+<div id="modal_editsalary" class="modal fade" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+
+            <div class="modal-header @AppConfig.Value.BrandColor py-2">
+                <h6 class="modal-title text-white">
+                    @Localization.Get("Edit Salary Scale")
+                </h6>
+                <button type="button" class="close text-white" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            @using (Html.BeginForm("EditSalary", "JobPositions", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+
+                @Html.Hidden("EditJobPositionSalaryId", "", new { id = "EditJobPositionSalaryId" })
+                @Html.Hidden("EditJobPositionId", Model.Id)
+
+                <div class="modal-body">
+
+                    <div class="form-group">
+                        <label class="font-weight-semibold">
+                            @Localization.Get("Scale")
+                        </label>
+
+                        @Html.DropDownList(
+                        "EditSalaryScaleId",
+                                        ViewBag.SalaryScaleId as IEnumerable<SelectListItem>,
+                                        "-- Select Scale --",
+                                        new { @class = "form-control select-search", id = "EditSalaryScaleId", required = "required" }
+                                        )
+                </div>
+
+                <div class="form-group">
+                    <label class="font-weight-semibold">
+                        @Localization.Get("Salary")
+                    </label>
+
+                    @Html.TextBox(
+                                        "EditSalary",
+                                        "",
+                                        new
+                                        {
+                                            @class = "form-control",
+                                            type = "number",
+                                            step = "0.01",
+                                            min = "0",
+                                            id = "EditSalary",
+                                            required = "required"
+                                        })
+                </div>
+
+                <div class="form-group">
+                    <label class="font-weight-semibold">
+                        @Localization.Get("FromDate")
+                    </label>
+
+                    @Html.TextBox(
+                                        "EditFromDate",
+                                        "",
+                                        new
+                                        {
+                                            @class = "form-control",
+                                            type = "date",
+                                            id = "EditFromDate",
+                                            required = "required"
+                                        })
+                </div>
+
+                <div class="form-group">
+                    <label class="font-weight-semibold">
+                        @Localization.Get("ToDate")
+                    </label>
+
+                    @Html.TextBox(
+                                        "EditToDate",
+                                        "",
+                                        new
+                                        {
+                                            @class = "form-control",
+                                            type = "date",
+                                            id = "EditToDate"
+                                        })
+                </div>
+
+            </div>
+
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-light btn-sm" data-dismiss="modal">
+                    Close
+                </button>
+
+                <button type="submit" class="btn btn-success btn-sm">
+                    <i class="icon-floppy-disk"></i> Save
+                </button>
+            </div>
+                        }
+
+        </div>
+    </div>
+</div>
+
+<div id="mdl_addEmployeeJobPostionSalary" class="modal fade" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header mt-0 bg-@ViewBag.BrandColor">
+                <h4 class="modal-title">
+                    <i class="icon-link2 mr-2"></i>
+                    @Localization.Get("Link employee to job position")
+                </h4>
+                <a href="#" class="pt-2" data-dismiss="modal">
+                    <i class="icon-cross text-white"></i>
+                </a>
+            </div>
+
+            @using (Html.BeginForm("AddEmployeeJobPositionSalary", "JobPositions", FormMethod.Post))
+            {
+                <div class="modal-body">
+                    @Html.Hidden("JobPositionSalaryId")
+
+                    <div class="form-group">
+                        @Html.Label("EmployeeId", Localization.Get("Employee"))
+                        @Html.DropDownList(
+                        "EmployeeId",
+                                        (SelectList)(ViewBag.EmployeeId ?? new SelectList(Enumerable.Empty<object>(), "Id", "FullName")),
+                                        "-- Select Employee --",
+                                        new { @class = "form-control" }
+                                        )
+                </div>
+
+                <div class="form-group">
+                    @Html.Label("PositionId", Localization.Get("Position"))
+                    @Html.DropDownList(
+                                        "PositionId",
+                                        (SelectList)(ViewBag.PositionId ?? new SelectList(Enumerable.Empty<object>(), "Id", "Name")),
+                                        "-- Select Position --",
+                                        new { @class = "form-control" }
+                                        )
+                </div>
+
+                <div class="form-group">
+                    @Html.Label("EmployementTypeId", Localization.Get("Employement Type"))
+                    @Html.DropDownList(
+                                        "EmployementTypeId",
+                                        (SelectList)(ViewBag.EmployementTypeId ?? new SelectList(Enumerable.Empty<object>(), "Id", "Name")),
+                                        "-- Select Type --",
+                                        new { @class = "form-control" }
+                                        )
+                </div>
+
+                <div class="form-group">
+                    @Html.Label(Localization.Get("PositionNumber"))
+                    @Html.TextBox("PositionNumber", null, new { @class = "form-control" })
+                </div>
+
+                <div class="form-group">
+                    @Html.Label(Localization.Get("StartDate"))
+                    @Html.TextBox(
+                                        "StartDate",
+                                        DateTime.Today.ToString("dd/MM/yyyy"),
+                                        new { @class = "form-control", placeholder = "dd/MM/yyyy" }
+                                        )
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-success btn-sm">
+                    <i class="icon-floppy-disk"></i> @Localization.Get("Save")
+                </button>
+            </div>
+                        }
+        </div>
+    </div>
+</div>
+<div id="mdl_editEmployeeJobPostionSalary" class="modal fade" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header mt-0 bg-@ViewBag.BrandColor">
+                <h4 class="modal-title">
+                    <i class="icon-pencil7 mr-2"></i>
+                    @Localization.Get("Edit employee job position")
+                </h4>
+                <a href="#" class="pt-2" data-dismiss="modal">
+                    <i class="icon-cross text-white"></i>
+                </a>
+            </div>
+
+            @using (Html.BeginForm("EditEmployeeJobPositionSalary", "JobPositions", FormMethod.Post))
+            {
+                <div class="modal-body">
+
+                    @Html.Hidden("EditEmployeeJobPositionSalaryId")
+
+                    <div class="form-group">
+                        @Html.Label("EditEmployeeId", Localization.Get("Employee"))
+                        @Html.DropDownList(
+                        "EditEmployeeId",
+                                        (SelectList)(ViewBag.EmployeeId ?? new SelectList(Enumerable.Empty<object>(), "Id", "FullName")),
+                                        "-- Select Employee --",
+                                        new { @class = "form-control" }
+                                        )
+                </div>
+
+                <div class="form-group">
+                    @Html.Label("EditPositionId", Localization.Get("Position"))
+                    @Html.DropDownList(
+                                        "EditPositionId",
+                                        (SelectList)(ViewBag.PositionId ?? new SelectList(Enumerable.Empty<object>(), "Id", "Name")),
+                                        "-- Select Position --",
+                                        new { @class = "form-control" }
+                                        )
+                </div>
+
+                <div class="form-group">
+                    @Html.Label("EditEmployementTypeId", Localization.Get("Employement Type"))
+                    @Html.DropDownList(
+                                        "EditEmployementTypeId",
+                                        (SelectList)(ViewBag.EmployementTypeId ?? new SelectList(Enumerable.Empty<object>(), "Id", "Name")),
+                                        "-- Select Type --",
+                                        new { @class = "form-control" }
+                                        )
+                </div>
+
+                <div class="form-group">
+                    @Html.Label(Localization.Get("PositionNumber"))
+                    @Html.TextBox("EditPositionNumber", null, new { @class = "form-control" })
+                </div>
+
+                <div class="form-group">
+                    @Html.Label(Localization.Get("StartDate"))
+                    @Html.TextBox(
+                                        "EditStartDate",
+                                        null,
+                                        new { @class = "form-control", placeholder = "dd/MM/yyyy" }
+                                        )
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-success btn-sm">
+                    <i class="icon-floppy-disk"></i> @Localization.Get("Update")
+                </button>
+            </div>
+                        }
+
+        </div>
+    </div>
+</div>
+
+<div id="mdl_addJobDescription" class="modal fade" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header mt-0 bg-@BrandColor">
+                <h4 class="modal-title">@Localization.Get("Add job description")</h4>
+                <a href="#" class="pt-2" data-dismiss="modal"><i class="icon-cross text-white"></i></a>
+            </div>
+            @using (Html.BeginForm("AddJobDescription", "OrganizationStructures", FormMethod.Post))
+            {
+                <div class="modal-body">
+                    @Html.Hidden("JobPositionId", Model.Id)
+                    <div class="form-group">
+                        @Html.Label(Localization.Get("Description"))
+                        @Html.TextArea("Description", "", new { @class = "form-control" })
+                    </div>
+                    <div class="form-group">
+                        @Html.Label(Localization.Get("Criteria"))
+                        @Html.TextArea("Criteria", "", new { @class = "form-control" })
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-success btn-sm legitRipple">
+                        <i class="icon-floppy-disk"></i> <span class="hidden-xs">@Localization.Get("Save")</span>
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div id="mdl_editJobDescription" class="modal fade" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header mt-0 bg-@BrandColor">
+                <h4 class="modal-title">@Localization.Get("Edit job description")</h4>
+                <a href="#" class="pt-2" data-dismiss="modal"><i class="icon-cross text-white"></i></a>
+            </div>
+            @using (Html.BeginForm("EditJobDescription", "OrganizationStructures", FormMethod.Post))
+            {
+                <div class="modal-body">
+                    @Html.Hidden("JobDescriptionId")
+                    <div class="form-group">
+                        @Html.Label(Localization.Get("Description"))
+                        @Html.TextArea("NewDescription", "", new { @class = "form-control" })
+                    </div>
+                    <div class="form-group">
+                        @Html.Label(Localization.Get("Criteria"))
+                        @Html.TextArea("NewCriteria", "", new { @class = "form-control" })
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-success btn-sm legitRipple">
+                        <i class="icon-floppy-disk"></i> <span class="hidden-xs">@Localization.Get("Save")</span>
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+        await Html.RenderPartialAsync("js/_alertify");
+        <partial name="js/_et_calendar" />
+    }
+
+  
+
+    <script type="text/javascript">
+
+        // const calendar = $.calendars.instance('ethiopian', 'am');
+
+        const salaryScaleData = {
+            I: "4760", II: "4929", III: "5104", IV: "5283", V: "5659", VI: "6058",
+            VII: "6485", VIII: "6940", IX: "7424", X: "7934", XI: "8474", XII: "9047",
+            XIII: "9645", XIV: "10600", XV: "11634", XVI: "12765", XVII: "13998",
+            XVIII: "15340", XIX: "67738", XX: "18226", XXI: "19820", XXII: "21491"
+        };
+
+        // const dateFields = ['#FromDate', '#EditFromDate', '#EditToDate', '#EndDate', '#StartDate', '#EditStartDate'];
+        // dateFields.forEach(id => $(id).calendarsPicker({ calendar }));
+
+        function GetSalaryByScale(scale) { return salaryScaleData[scale]; }
+
+        $('#Salary').change(function(){ if(isNaN(this.value)) this.value=''; });
+        $('#SalaryScaleId').change(function(){
+            const scale = $(this).find('option:selected').text();
+            $("#Salary").val(GetSalaryByScale(scale));
+        });
+
+        function showSalary(id, scaleId, salary, from, to){
+            $('#EditJobPositionSalaryId').val(id);
+            $('#EditSalaryScaleId').val(scaleId).trigger('change');
+            $('#EditSalary').val(salary);
+            $('#EditFromDate').val(from);
+            $('#EditToDate').val(to);
+        }
+
+        function confirmAction(message, url, data){
+            alertify.set({ labels: { ok: "Yes Continue", cancel: "No Cancel" } });
+            alertify.confirm(message, function(e){
+                if(e){
+                    $.ajax({ type: 'POST', url, data, cache:false, async:false, success:()=>location.reload(true) });
+                }
+            });
+        }
+
+        function deleteSalary(id){ confirmAction("Are you sure you want to delete salary details?", '@Url.Action("DeleteSalary", "JobPositions")', {Id:id}); }
+        function makeSalaryActive(id){ confirmAction("Are you sure you want to make selected salary scale active?", '@Url.Action("MakeSalaryScaleActive", "JobPositions")', {Id:id}); }
+        function makeSalaryInactive(id){ confirmAction("Are you sure you want to make selected salary scale inactive?", '@Url.Action("MakeSalaryScaleInactive", "JobPositions")', {Id:id}); }
+
+               function initSelect2(selector, url) {
+            $(selector).select2({
+                dropdownParent: $("#mdl_addEmployeeJobPostionSalary"),
+                ajax: {
+                    url: url,
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) {
+                        return { q: params.term };
+                    },
+                    processResults: function (data) {
+                        return {
+                            results: $.map(data, function (item) {
+                                return {
+                                    id: item.id || item.Id,
+                                    text: item.fullName || item.Name
+                                };
+                            })
+                        };
+                    },
+                    cache: true
+                },
+                minimumInputLength: 1
+            });
+        }
+
+        initSelect2("#EmployeeId", '@Url.Action("searchemployee", "Employees")');
+
+        function showEmployeeJobPositionSalary(id, employedDate, positionId, typeId, positionNumber){
+            $("#JobPositionSalaryId").val(id);
+            $("#EditStartDate").val(employedDate);
+            $("#EditPositionNumber").val(positionNumber);
+            $("#EditPositionId").val(positionId).trigger('change');
+            $("#EditEmployementTypeId").val(typeId).trigger('change');
+        }
+
+        function deleteEmployeeJobPositionSalary(id){
+            alertify.set({ labels:{ ok:"Yes Continue", cancel:"No Cancel"} });
+            alertify.confirm("Are you sure you want to delete employee job position?", function(e){
+                if(e){
+                    $.ajax({
+                        type:'GET', url:'@Url.Action("DeleteEmployeeJobPostionSalary", "JobPositions")', data:{Id:id}, async:false,
+                        success:()=>{ alertify.success("Deleted successfully!"); location.reload(); },
+                        error:()=>{ alertify.error("Delete failed!"); location.reload(); }
+                    });
+                }
+            });
+        }
+
+        function setJobDescription(id, description, criteria){
+            $("#JobDescriptionId").val(id);
+            $("#NewDescription").val(description);
+            $("#NewCriteria").val(criteria);
+        }
+
+        function deleteJobDescription(id){
+            alertify.set({ labels:{ ok:"Yes Continue", cancel:"No Cancel"} });
+            alertify.confirm("Are you sure you want to delete job description?", function(e){
+                if(e){
+                    $.ajax({
+                        type:'GET', url:'@Url.Action("DeleteJobDescription", "OrganizationStructures")', data:{Id:id}, async:false,
+                        success:()=>{ alertify.success("Deleted successfully!"); location.reload(); },
+                        error:()=>{ alertify.error("Delete failed!"); location.reload(); }
+                    });
+                }
+            });
+        }
+
+        function toggleEmployeeJobPositionStatus(id, action){
+            confirmAction("Are you sure you want to change employee job position status?", `@Url.Action("${action}", "JobPositions")`, {Id:id});
+        }
+
+        function SetJobPositionSalarId(id)
+        {
+            $("#JobPositionSalaryId").val(id);
+        }
+                function ShowSelectedSalary(id, scaleId, salary, fromDate, toDate) {
+
+            $('#EditJobPositionSalaryId').val(id);
+            $('#EditSalaryScaleId').val(scaleId).trigger('change');
+            $('#EditSalary').val(salary);
+            $('#EditFromDate').val(fromDate);
+            $('#EditToDate').val(toDate);
+        }
+
+        
+        $(document).ready(function () {
+
+            $('.select-search').select2({
+                width: '100%'
+            });
+
+            $('#modal_editsalary').on('shown.bs.modal', function () {
+                $(this).find('.select-search').select2({
+                    dropdownParent: $(this),
+                    width: '100%'
+                });
+            });
+
+        });
+         function MakeInactive(Id) {
+            alertify.set({ labels: { ok: "Yes Continue", cancel: "No Cancel" } });
+            alertify.confirm("Are you sure you want to make selected salary scale active?", function (e) {
+                if (e) {
+                    $.ajax({
+                        cache: false,
+                        type: 'POST',
+                        url: '@Url.Action("MakeSalaryScaleInactive", "JobPositions")',
+                        data: { 'Id': Id },
+                        async: false,
+                        success: function (data) {
+                            location.reload(true);
+                        }
+                    });
+                }
+            });
+        }
+         function MakeActive(Id) {
+            alertify.set({ labels: { ok: "Yes Continue", cancel: "No Cancel" } });
+            alertify.confirm("Are you sure you want to make selected salary scale active?", function (e) {
+                if (e) {
+                    $.ajax({
+                        cache: false,
+                        type: 'POST',
+                        url: '@Url.Action("MakeSalaryScaleActive", "JobPositions")',
+                        data: { 'Id': Id },
+                        async: false,
+                        success: function (data) {
+                            location.reload(true);
+                        }
+                    });
+                }
+            });
+        }
+         function MakeEmployeeJobPostionActive(Id) {
+            alertify.set({ labels: { ok: "Yes Continue", cancel: "No Cancel" } });
+            alertify.confirm("Are you sure you want to make employee job postion active?", function (e) {
+                if (e) {
+                    $.ajax({
+                        cache: false,
+                        type: 'POST',
+                        url: '@Url.Action("MakeEmployeeJobPostionActive", "JobPositions")',
+                        data: { 'Id': Id },
+                        async: false,
+                        success: function (data) {
+                            location.reload(true);
+                        }
+                    });
+                }
+            });
+        }
+
+        function MakeEmployeeJobPostionInactive(Id) {
+            alertify.set({ labels: { ok: "Yes Continue", cancel: "No Cancel" } });
+            alertify.confirm("Are you sure you want to make employee job postion inactive?", function (e) {
+                if (e) {
+                    $.ajax({
+                        cache: false,
+                        type: 'POST',
+                        url: '@Url.Action("MakeEmployeeJobPostionInactive", "JobPositions")',
+                        data: { 'Id': Id },
+                        async: false,
+                        success: function (data) {
+                            location.reload(true);
+                        }
+                    });
+                }
+            });
+        }
+
+          function ShowEmployeeJobPostionSalary(Id, EmployedDate, PositionId, EmployementTypeId, PositionNumber) {
+
+            $("#EmployeeJobPositionSalarId").val(Id);
+            $("#EditStartDate").val(EmployedDate);
+            $("#EditPositionNumber").val(PositionNumber);
+            $("#EditPositionId").val(PositionId).trigger('change');;
+            $("#EditEmployementTypeId").val(EmployementTypeId).trigger('change');;
+        }
+
+        function DeleteEmployeeJobPostionSalary(Id) {
+            alertify.set({ labels: { ok: "Yes Continue", cancel: "No Cancel" } });
+            alertify.confirm("Are you sure you want to delete employee job postion?", function (e) {
+                if (e) {
+                    $.ajax({
+                        cache: false,
+                        type: 'GET',
+                        url: '@Url.Action("DeleteEmployeeJobPostionSalary", "JobPositions")',
+                        data: { 'Id': Id },
+                        async: false,
+                        success: function (data) {
+                            alertify.success("Employee job postion deleted successfully!");
+                            location.reload();
+                        },
+                        error: function (xhr, ajaxOptions, thrownError) {
+                            alertify.error("Employee job postion not successfully deleted!");
+                            location.reload();
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

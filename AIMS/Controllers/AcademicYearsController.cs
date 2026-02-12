@@ -27,7 +27,7 @@ namespace AIMS.Controllers
                 int pageSize = length != null ? Convert.ToInt32(length) : 0;
                 int skip = start != null ? Convert.ToInt32(start) : 0;
                 int recordsTotal = 0;
-                var returnData = (from manudata in _context.AcademicYears.Where(x=>x.IsDeleted==false) select manudata);
+                var returnData = (from manudata in _context.AcademicYears.Where(x => x.IsDeleted == false) select manudata);
                 if (!(string.IsNullOrEmpty(sortColumn) && string.IsNullOrEmpty(sortColumnDirection)))
                 {
                     returnData = returnData.OrderBy(sortColumn + " " + sortColumnDirection);
@@ -49,14 +49,14 @@ namespace AIMS.Controllers
 
         // GET: AcademicYears
 
-       
+
         public IActionResult Index()
         {
             return View();
         }
         //public async Task<IActionResult> Index()
         //{
-              //return View(await _context.AcademicYears.Where(x=>!x.IsDeleted).ToListAsync());
+        //return View(await _context.AcademicYears.Where(x=>!x.IsDeleted).ToListAsync());
         //}
 
 
@@ -73,7 +73,7 @@ namespace AIMS.Controllers
                 .FirstOrDefaultAsync(m => m.Id == id);
             if (academicYear == null)
             {
-                TempData["Error"] = "The information you're looking for was not found!";return RedirectToAction("Index");
+                TempData["Error"] = "The information you're looking for was not found!"; return RedirectToAction("Index");
             }
 
             return View(academicYear);
@@ -186,17 +186,17 @@ namespace AIMS.Controllers
             var academicYear = await _context.AcademicYears.FindAsync(id);
             if (academicYear != null)
             {
-                 academicYear.IsDeleted = true;
+                academicYear.IsDeleted = true;
                 _context.Update(academicYear);
             }
-            
+
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
         private bool AcademicYearExists(int id)
         {
-          return _context.AcademicYears.Any(e => e.Id == id);
+            return _context.AcademicYears.Any(e => e.Id == id);
         }
     }
 }
