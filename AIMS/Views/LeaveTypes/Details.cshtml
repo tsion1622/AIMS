@@ -1,0 +1,36 @@
+﻿@model AIMS.Models.LeaveType
+@{
+    ViewData["Title"] = "LeaveType - Details";
+}
+<div class="card">
+    <div class="card-header bg-light header-elements-inline py-2">
+        <h5 class="card-title">@ViewData["Title"]</h5>
+        <div class="header-elements">
+            <partial name="Controls/_Common" />
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="row">
+            <div class="col-md-6">
+                <table class="table table-xs">
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.Name)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.Name)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.IsActive)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.IsActive)
+                        </th>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

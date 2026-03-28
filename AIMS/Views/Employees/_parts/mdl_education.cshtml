@@ -1,0 +1,77 @@
+﻿@model AIMS.Models.Employee
+@using Insya.Localization;
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels;
+@inject IOptions<AppConfig> AppConfig
+
+
+<div id="educationModal" class="modal fade" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header @AppConfig.Value.BrandColor py-2">
+                <h6 class="modal-title text-white" id="eduModalTitle">Add Education</h6>
+                <button type="button" class="close text-white font-size-lg" data-dismiss="modal">&times;</button>
+            </div>
+            <form asp-action="SaveEducation" asp-controller="Employees" method="post">
+                <div class="modal-body">
+                    <input type="hidden" name="Id" id="eduId" value="0" />
+                    <input type="hidden" name="EmployeeId" value="@Model.Id" />
+
+                    <div class="row">
+                        <div class="col-md-6 form-group">
+                            <label class="font-weight-semibold">Level</label>
+                            <select name="EducationalLevelId" id="eduLevel" class="form-control form-control-sm" required>
+                                <option value="">-- Select --</option>
+                                @foreach (var item in ViewBag.EducationalLevels)
+                                {
+                                    <option value="@item.Id">@item.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label class="font-weight-semibold">Field of Study</label>
+                            <select name="FiledOfStudyId" id="eduField" class="form-control form-control-sm" required>
+                                <option value="">-- Select --</option>
+                                @foreach (var item in ViewBag.FieldsOfStudy)
+                                {
+                                    <option value="@item.Id">@item.Name</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="font-weight-semibold">Academic Institution</label>
+                        <select name="AcademicInstitutionId" id="eduInst" class="form-control form-control-sm" required>
+                            <option value="">-- Select --</option>
+                            @foreach (var item in ViewBag.Institutions)
+                            {
+                                <option value="@item.Id">@item.Name</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group">
+                            <label class="font-weight-semibold">Graduation Year</label>
+                            <input type="text" name="GraduationYear" id="eduYear" class="form-control form-control-sm" required placeholder="YYYY" />
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label class="font-weight-semibold">Mark/GPA</label>
+                            <input type="number" step="0.01" name="MarkScored" id="eduMark" class="form-control form-control-sm" />
+                        </div>
+                    </div>
+
+                    <div class="custom-control custom-checkbox mt-2">
+                        <input type="checkbox" class="custom-control-input" id="eduActive" name="IsActive" value="true" checked>
+                        <label class="custom-control-label" for="eduActive">Is Active</label>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-link btn-sm" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success btn-sm">Save Education</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

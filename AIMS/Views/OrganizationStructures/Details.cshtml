@@ -1,0 +1,569 @@
+﻿@model AIMS.Models.OrganizationStructure
+@using Insya.Localization;
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels;
+@inject IOptions<AppConfig> AppConfig
+@{
+    ViewBag.Title = Localization.Get("OrganizationStructure");
+    ViewBag.PageDescription = Localization.Get("Details");
+
+    int selectedBranchId = ViewBag.SelectedBranchId ?? 0;
+    int branchDepartmentId = ViewBag.BranchDepartmentId ?? 0;
+
+    var branchDepartments = Model.BranchDepartments
+        .Where(x => x.BranchId == selectedBranchId && x.IsActive)
+        .ToList();
+
+    var branchDepartment = branchDepartments
+        .FirstOrDefault(x => x.Id == branchDepartmentId);
+
+    int count = 1;
+    int totalEmployeedCount = 0;
+}
+
+
+<div class="sidebar-sticky mb-1">
+    <div class="card bg-light fixedcontrolbar">
+        <div class="card-header header-elements-inline p-1">
+            <a href="@Url.Action("Index", "OrganizationStructures")" class="btn btn-info btn-sm">
+                <span class="icon-arrow-left16"></span> @Localization.Get("backtolist")
+            </a>
+        </div>
+    </div>
+</div>
+<div class="row mb-3">
+
+    <!-- LEFT: DEPARTMENT TREE -->
+    <div class="col-md-4 border-right-1">
+        <div class="card h-100">
+            <div class="card-header bg-light py-2 d-flex justify-content-between">
+                <h6 class="card-title">@ViewBag.BranchName</h6>
+                <div>
+                    <button class="btn btn-sm btn-outline-info" data-toggle="modal" data-target="#mdl_filterRequest">
+                        <i class="icon-filter3"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-success"
+                            data-toggle="modal"
+                            data-target="#modal_addBranchDepartment"
+                            onclick="SetParentBranchDepartment(0)">
+                        <i class="icon-plus3"></i>
+                    </button>
+                </div>
+            </div>
+
+            <ul id="tree1" class="mainnode" style="overflow:auto;min-height:200px">
+                @foreach (var item in branchDepartments.Where(x => x.ParentId == null))
+                {
+                    @Html.Raw(DrawChildTree(item.Id))
+                }
+            </ul>
+        </div>
+    </div>
+
+    <!-- RIGHT: JOB POSITIONS -->
+    <div class="col-md-8 pt-1">
+        <div class="card">
+            <div class="card-header bg-light py-2 d-flex justify-content-between">
+                <h6 class="card-title">@Localization.Get("Job positions of selected department")</h6>
+
+                @if (branchDepartment != null)
+                {
+                    <button class="btn btn-sm btn-success"
+                            data-toggle="modal"
+                            data-target="#modal_addJobPosition">
+                        <i class="icon-plus3"></i> @Localization.Get("Add New")
+                    </button>
+                }
+            </div>
+
+            <div class="card-body p-0">
+                <table class="table table-hover table-xs">
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>@Localization.Get("Job Title")</th>
+                            <th>@Localization.Get("Salary")</th>
+                            <th>@Localization.Get("Scale")</th>
+                            <th>@Localization.Get("Required")</th>
+                            <th>@Localization.Get("Employed")</th>
+                            <th>@Localization.Get("Status")</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (branchDepartment?.JobPositions != null)
+                        {
+                            foreach (var item in branchDepartment.JobPositions.Where(x => !x.IsDeleted))
+                            {
+                                int employed = 0;
+                                var salary = item.JobPositionSalaries.FirstOrDefault(x => x.IsActive);
+                                if (salary != null)
+                                {
+                                    employed = salary.EmployeeJobPositionSalaries.Count(x => x.IsActive);
+                                }
+
+                                totalEmployeedCount += employed;
+
+                                <tr>
+                                    <td>@count</td>
+                                    <td>
+                                        <a href="@Url.Action("JobPosition", new { id = item.Id })" class="text-info-800">
+                                            @item.JobTitle.Name
+                                        </a>
+                                    </td>
+                                    <td>@salary?.Salary</td>
+                                    <td>@salary?.SalaryScale?.Name</td>
+                                    <td>@item.RequiredNumber</td>
+                                    <td>@employed</td>
+                                    <td>@item.IsActive</td>
+                                    <td class="text-center">
+                                        <div class="dropdown">
+                                            <a href="#" data-toggle="dropdown"><i class="icon-menu9"></i></a>
+                                            <div class="dropdown-menu dropdown-menu-right">
+                                                <a class="dropdown-item"
+                                                   href="@Url.Action("JobPosition", new { id = item.Id })">
+                                                    <i class="icon-list3"></i> @Localization.Get("viewdetails")
+                                                </a>
+                                                <a class="dropdown-item"
+                                                   href="#"
+                                                   data-toggle="modal"
+                                                   data-target="#modal_editJobPosition"
+                                                   onclick="SetJobPosition('@item.Id','@item.JobTitleId','@item.RequiredNumber')">
+                                                    <i class="icon-pencil7"></i> @Localization.Get("Edit")
+                                                </a>
+                                                <a class="dropdown-item"
+                                                   href="#"
+                                                   onclick="DeleteJobPosition('@item.Id')">
+                                                    <i class="icon-cross2"></i> @Localization.Get("remove")
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                count++;
+                            }
+
+                            <tr>
+                                <td colspan="8" class="text-right font-weight-bold">
+                                    Total Employed = @totalEmployeedCount
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<div class="modal fade" id="modal_addBranchDepartment" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+
+            <div class="modal-header @AppConfig.Value.BrandColor py-2">
+                <h6 class="modal-title text-white">
+                    Add New Branch Department
+                </h6>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            @using (Html.BeginForm("AddBranchDepartment", "OrganizationStructures", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+
+                @Html.Hidden("OrganizationStructureId", Model.Id)
+                @Html.Hidden("ParentId", 0)
+                @Html.Hidden("BranchId", selectedBranchId)
+
+                <div class="modal-body">
+
+                    <div class="form-group">
+                        <label class="font-weight-semibold">
+                            @Localization.Get("Department")
+                        </label>
+
+                        @Html.DropDownList(
+                        "DepartmentId",
+                                        ViewBag.Departments as IEnumerable<SelectListItem>,
+                                        "-- Select Department --",
+                                        new { @class = "form-control select-search", required = "required" }
+                                        )
+
+                    @Html.ValidationMessage("DepartmentId", "", new { @class = "text-danger" })
+                </div>
+
+            </div>
+
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-light btn-sm" data-dismiss="modal">
+                    Close
+                </button>
+                <button type="submit" class="btn btn-success btn-sm">
+                    Save
+                </button>
+            </div>
+                        }
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modal_editBranchDepartment" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+
+            <div class="modal-header @AppConfig.Value.BrandColor py-2">
+                <h6 class="modal-title text-white">
+                    Edit Branch Department
+                </h6>
+                <button type="button" class="close text-white" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            @using (Html.BeginForm("EditBranchDepartment", "OrganizationStructures", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                @Html.Hidden("BranchDepartmentId")
+
+                <div class="modal-body">
+
+                    <div class="form-group">
+                        <label class="font-weight-semibold">
+                            @Localization.Get("Parent Department")
+                        </label>
+
+                        @Html.DropDownList(
+                        "ParentBranchDepartmentId",
+                                        ViewBag.ParentBranchDepartments as IEnumerable<SelectListItem>,
+                                        "--- Top Level ---",
+                                        new { @class = "form-control select-search" }
+                                        )
+                </div>
+
+            </div>
+
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-light btn-sm" data-dismiss="modal">
+                    Close
+                </button>
+                <button type="submit" class="btn btn-success btn-sm">
+                    Save
+                </button>
+            </div>
+                        }
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="mdl_filterRequest" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+
+            <div class="modal-header @AppConfig.Value.BrandColor py-2">
+                <h6 class="modal-title text-white">
+                    Filter Organization Structure
+                </h6>
+                <button type="button" class="close text-white" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            @using (Html.BeginForm("Index", "OrganizationStructures", FormMethod.Get))
+            {
+                <div class="modal-body">
+
+                    <div class="form-group">
+                        <label class="font-weight-semibold">
+                            @Localization.Get("Select Branch")
+                        </label>
+
+                        @Html.DropDownList(
+                        "branchId",
+                                        ViewBag.Branchs as IEnumerable<SelectListItem>,
+                                        "-- Select Branch --",
+                                        new { @class = "form-control select-search" }
+                                        )
+                </div>
+
+            </div>
+
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-light btn-sm" data-dismiss="modal">
+                    Close
+                </button>
+                <button type="submit" class="btn btn-success btn-sm">
+                    Filter
+                </button>
+            </div>
+                        }
+
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="modal_addJobPosition" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+
+            <div class="modal-header @AppConfig.Value.BrandColor py-2">
+                <h6 class="modal-title text-white">
+                    Add Job Position
+                </h6>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            @using (Html.BeginForm("CreateJobPosition", "OrganizationStructures", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                @Html.Hidden("BranchDepartmentId", branchDepartment?.Id ?? 0)
+
+                <div class="modal-body">
+
+                    <div class="form-group">
+                        <label class="font-weight-semibold">
+                            @Localization.Get("JobTitle")
+                        </label>
+
+                        @Html.DropDownList(
+                        "JobTitleId",
+                                        ViewBag.JobTitleId as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>(),
+                                        "-- Select Job Title --",
+                                        new { @class = "form-control select-search", required = "required" }
+                                        )
+
+                    @Html.ValidationMessage("JobTitleId", "", new { @class = "text-danger" })
+                </div>
+
+                <div class="form-group">
+                    <label class="font-weight-semibold">
+                        Rank
+                    </label>
+
+                    @Html.DropDownList(
+                                        "RankId",
+                                        new SelectList(ViewBag.Ranks ?? new List<Rank>(), "Id", "Name"),
+                                        "-- Select Rank --",
+                                        new { @class = "form-control", required = "required" }
+                                        )
+
+                    @Html.ValidationMessage("RankId", "", new { @class = "text-danger" })
+                </div>
+
+                <!-- Required Number -->
+                <div class="form-group">
+                    <label class="font-weight-semibold">
+                        @Localization.Get("RequiredNumber")
+                    </label>
+
+                    @Html.TextBox(
+                                        "RequiredNumber",
+                                        "",
+                                        new
+                                        {
+                                            @class = "form-control",
+                                            type = "number",
+                                            min = "1",
+                                            required = "required"
+                                        })
+
+                    @Html.ValidationMessage("RequiredNumber", "", new { @class = "text-danger" })
+                </div>
+
+            </div>
+
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-light btn-sm" data-dismiss="modal">
+                    Close
+                </button>
+                <button type="submit" class="btn btn-success btn-sm">
+                    Save
+                </button>
+            </div>
+                        }
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modal_editJobPosition" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+
+            <div class="modal-header @AppConfig.Value.BrandColor py-2">
+                <h6 class="modal-title text-white">
+                    Edit Job Position
+                </h6>
+                <button type="button" class="close text-white" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            @using (Html.BeginForm("EditJobPosition", "OrganizationStructures", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                @Html.Hidden("JobPositionId")
+
+                <div class="modal-body">
+
+                   
+                    <div class="form-group">
+                        <label class="font-weight-semibold">
+                            @Localization.Get("JobTitle")
+                        </label>
+
+                        @Html.DropDownList(
+                        "NewJobTitleId",
+                                        ViewBag.JobTitleId as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>(),
+                                        "-- Select Job Title --",
+                                        new { @class = "form-control select-search", required = "required" }
+                                        )
+
+                    @Html.ValidationMessage("NewJobTitleId", "", new { @class = "text-danger" })
+                </div>
+
+                <div class="form-group">
+                    <label class="font-weight-semibold">
+                        @Localization.Get("RequiredNumber")
+                    </label>
+
+                    @Html.TextBox(
+                                        "NewRequiredNumber",
+                                        "",
+                                        new
+                                        {
+                                            @class = "form-control",
+                                            type = "number",
+                                            min = "1",
+                                            required = "required"
+                                        })
+
+                    @Html.ValidationMessage("NewRequiredNumber", "", new { @class = "text-danger" })
+                </div>
+
+            </div>
+
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-light btn-sm" data-dismiss="modal">
+                    Close
+                </button>
+                <button type="submit" class="btn btn-success btn-sm">
+                    Save
+                </button>
+            </div>
+                        }
+
+        </div>
+    </div>
+</div>
+
+
+@functions {
+ 
+
+    private string DrawChildTree(int id)
+    {
+        int branchId = ViewBag.SelectedBranchId ?? 0;
+        int selectedId = ViewBag.BranchDepartmentId ?? 0;
+
+        var dept = Model.BranchDepartments.First(x => x.Id == id);
+        var children = Model.BranchDepartments
+            .Where(x => x.ParentId == id && x.IsActive)
+            .ToList();
+
+        string cls = id == selectedId ? "selected" : "text-dark";
+        string url = $"/OrganizationStructures/Details/{Model.Id}?branchId={branchId}&branchDepartmentId={id}";
+
+        string html = "<li>";
+        html += $"<a href='{url}' class='{cls}'>{dept.Department.Name}</a>";
+
+        html += $@"
+            <span class='ml-2'>
+                <a href='{url}' class='text-info'><i class='icon-eye'></i></a>
+                <a href='#' onclick=""SetParentBranchDepartment('{id}')""
+                   data-toggle='modal' data-target='#modal_addBranchDepartment'>
+                   <i class='icon-plus3'></i>
+                </a>
+                <a href='#' onclick=""SetBranchDepartmentId('{id}')""
+                   data-toggle='modal' data-target='#modal_editBranchDepartment'>
+                   <i class='icon-pencil'></i>
+                </a>
+                <a href='#' onclick=""DeleteBranchDepartment('{id}')"">
+                   <i class='icon-cross'></i>
+                </a>
+            </span>";
+
+        if (children.Any())
+        {
+            html += "<ul>";
+            foreach (var child in children)
+                html += DrawChildTree(child.Id);
+            html += "</ul>";
+        }
+
+        html += "</li>";
+        return html;
+    }
+
+
+}
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+        await Html.RenderPartialAsync("js/_alertify");
+    }
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+
+    <link href="~/Content/css/tree.css" rel="stylesheet" />
+    <script src="~/Content/js/tree.js"></script>
+
+    // <link href="~/Content/alertify/alertify.min.css" rel="stylesheet" />
+    // <script src="~/Content/alertify/alertify.min.js"></script>
+
+    // <script src="~/Content/js/alertify.min.js"></script>
+
+    <script>
+        function SetParentBranchDepartment(id) {
+            $("#ParentId").val(id);
+        }
+
+        function SetBranchDepartmentId(id) {
+            $("#BranchDepartmentId").val(id);
+        }
+
+        function SetJobPosition(id, titleId, required) {
+            $("#JobPositionId").val(id);
+            $("#NewJobTitleId").val(titleId).trigger('change');
+            $("#NewRequiredNumber").val(required);
+        }
+
+        function DeleteJobPosition(id) {
+            alertify.confirm("Are you sure?", function (e) {
+                if (e) {
+                    $.post('@Url.Action("DeleteJobPosition", "OrganizationStructures")', { Id: id }, function () {
+                        location.reload();
+                    });
+                }
+            });
+        }
+
+        function DeleteBranchDepartment(id) {
+            alertify.confirm("Are you sure?", function (e) {
+                if (e) {
+                    $.post('@Url.Action("DeleteBranchDepartment", "OrganizationStructures")', { Id: id }, function () {
+                        location.reload();
+                    });
+                }
+            });
+        }
+    </script>
+}

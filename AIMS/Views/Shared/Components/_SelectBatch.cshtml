@@ -3,43 +3,118 @@
 @using AIMS.ViewModels;
 @using AIMS.Utilities;
 @inject IOptions<AppConfig> AppConfig
-@{
-    var batchName = ViewContext.HttpContext.Session.GetString("Batch")??"Batch Not Selected";
-}
-<div class="float-right">
-    <div class="form-inline">
-        <div class="input-group-sm">
-        <a href="#" class="text-info-800 mr-1" data-toggle="modal" data-target="#modal_batch">
-            @batchName
-        </a>
-       
-        <select id="BatchSectionId" name="SectionId" >
 
+@{
+    var batchName = ViewContext.HttpContext.Session.GetString("Batch") ?? "Batch Not Selected";
+}
+
+<!-- Batch Selector -->
+<div class="float-right" id="dv_batch" style="visibility:hidden;">
+
+    <div class="d-flex align-items-center bg-white border rounded shadow-sm px-3 py-2">
+
+        <!-- Batch Name -->
+        <a href="#"
+           class="badge badge-info px-3 py-2 mr-3"
+           style="font-size:13px; cursor:pointer;"
+           data-toggle="modal"
+           data-target="#modal_batch">
+
+            <i class="icon-stack mr-1"></i>
+            @batchName
+
+        </a>
+
+        <!-- Section Selector -->
+        <select id="BatchSectionId"
+                name="SectionId"
+                class="form-control form-control-sm"
+                style="min-width:150px;">
         </select>
 
-        </div>
     </div>
+
 </div>
 
 
-<div class="modal fade" id="modal_batch">
-    <div class="modal-dialog">
+
+<!-- Batch Modal -->
+<div class="modal fade" id="modal_batch" tabindex="-1">
+
+    <div class="modal-dialog modal-lg">
+
         <div class="modal-content">
-            <div class="modal-header mt-0 @AppConfig.Value.BrandColor py-2">
-                <h5 class="modal-title" id="addMenuLabel">@Localization.Get("Select Batch")</h5>
-                <a href="#" class="pt-2" data-dismiss="modal">
-                    <i class="icon-cross text-white"></i>
-                </a>
+
+            <!-- Modal Header -->
+            <div class="modal-header @AppConfig.Value.BrandColor py-2">
+
+                <h5 class="modal-title text-white">
+                    <i class="icon-stack mr-2"></i>
+                    @Localization.Get("Select Batch")
+                </h5>
+
+                <button type="button" class="close text-white" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+
             </div>
-            <div class="modal-body pt-0">
-                <ul class="nav nav-tabs" id="Tab_Batch" role="tablist">
+
+
+
+            <!-- Modal Body -->
+            <div class="modal-body pt-3">
+
+
+
+                <ul class="nav nav-tabs mb-3"
+                    id="Tab_Batch"
+                    role="tablist">
                 </ul>
-                <div class="tab-content" id="Tab_Content_Batch">
+
+
+                <div class="tab-content"
+                     id="Tab_Content_Batch">
                 </div>
+
             </div>
+
+
+
+            <!-- Modal Footer -->
             <div class="modal-footer justify-content-between">
             </div>
+
         </div>
+
     </div>
+
 </div>
 
+ <style>
+    #dv_batch .badge {
+        font-weight: 500;
+        letter-spacing: .2px;
+    }
+
+    #dv_batch select {
+        border-radius: 6px;
+    }
+
+    #modal_batch .nav-tabs .nav-link {
+        font-weight: 500;
+    }
+
+        #modal_batch .nav-tabs .nav-link.active {
+            background: #f8f9fa;
+        }
+
+    #modal_batch .list-group-item {
+        border: 0;
+        border-bottom: 1px solid #f1f1f1;
+    }
+
+        #modal_batch .list-group-item:hover {
+            background: #fafafa;
+        }
+
+  </style>

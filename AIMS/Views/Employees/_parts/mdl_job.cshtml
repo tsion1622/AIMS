@@ -1,0 +1,98 @@
+﻿@model AIMS.Models.Employee
+@using Insya.Localization;
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels;
+@inject IOptions<AppConfig> AppConfig
+
+<div id="positionModal" class="modal fade" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header @AppConfig.Value.BrandColor py-2">
+                <h6 class="modal-title text-white" id="posModalTitle">Add Position</h6>
+                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            </div>
+
+            <form id="posForm" asp-action="SaveJobPosition" method="post">
+                <div class="modal-body">
+                    <input type="hidden" id="jobId" name="Id" value="0" />
+                    <input type="hidden" name="EmployeeId" value="@Model.Id" />
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Position Type</label>
+                                <select id="jobPos" name="PositionId" class="form-control" required>
+                                    <option value="">-- Select --</option>
+                                    @foreach (var p in ViewBag.Positions)
+                                    {
+                                        <option value="@p.Value">@p.Text</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Job & Salary Scale</label>
+                                <select id="jobSal" name="JobPositionSalarId" class="form-control" required>
+                                    <option value="">-- Select --</option>
+                                    @foreach (var s in ViewBag.JobPositionSalaries)
+                                    {
+                                        <option value="@s.Value">@s.Text</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Employment Type</label>
+                                <select id="jobType" name="EmployementTypeId" class="form-control" required>
+                                    <option value="">-- Select --</option>
+                                    @foreach (var t in ViewBag.EmploymentTypes)
+                                    {
+                                        <option value="@t.Value">@t.Text</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Position Number</label>
+                                <input type="text" id="jobNo" name="PositionNumber" class="form-control" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Employed Date</label>
+                                <input type="text" id="jobStart" name="EmployedDate" class="form-control daterange-single" required />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>End Date (Optional)</label>
+                                <input type="text" id="jobEnd" name="EndDate" class="form-control daterange-single" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-check">
+                        <label class="form-check-label">
+                            <input type="checkbox" id="jobActive" name="IsActive" value="true" class="form-check-input-styled" checked data-fouc>
+                            Is Active Position
+                        </label>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-link" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success">Save changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

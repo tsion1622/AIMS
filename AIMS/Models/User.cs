@@ -44,6 +44,10 @@ public partial class User
     [DisplayName("Last Logon")]
     public DateTime? LastLogon { get; set; }
 
+    [StringLength(350)]
+    [DisplayName("Photo")]
+    public string Photo { get; set; }
+
     [DisplayName("Failure Count")]
     public int? FailureCount { get; set; }
 
@@ -58,16 +62,12 @@ public partial class User
     [DisplayName("Created Date")]
     public DateTime CreatedDate { get; set; }
 
-    [StringLength(350)]
-    [DisplayName("Photo")]
-    public string Photo { get; set; }
+    [DisplayName("Is Active")]
+    public bool IsActive { get; set; }
 
     [Column("Use2FA")]
     [DisplayName("Use2 Fa")]
     public bool Use2Fa { get; set; }
-
-    [DisplayName("Is Active")]
-    public bool IsActive { get; set; }
 
     [ScaffoldColumn(false)]
     [DisplayName("Is Deleted")]

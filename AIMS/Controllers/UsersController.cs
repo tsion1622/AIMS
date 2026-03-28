@@ -122,28 +122,51 @@ namespace AIMS.Controllers
 
         public ActionResult Create()
         {
+            ViewBag.EmployeeId = new SelectList(
+      _context.Employees.Where(x => !x.IsDeleted),
+      "Id",
+      "FullName"
+  );
+
+            ViewBag.DefaultLanguageId = new SelectList(
+                _context.Languages.Where(x => !x.IsDeleted),
+                "Id",
+                "Name"
+            );
             ViewData["TitleId"] = new SelectList(_context.Titles.Where(x => x.IsDeleted == false), "Id", "Name");
             ViewData["SexId"] = new SelectList(_context.Sexes.Where(x => x.IsDeleted == false), "Id", "Name");
             return View();
         }
-
         [HttpPost]
-        public ActionResult Create([Bind("Id,TitleId,FirstName,MiddleName,LastName,FullName,SexId,MobileNumber,Email,UserName,Password,CreatedDate,LastLogon,FailureCount,BlockEndDate,DefaultLanguageId,IsActive,IsDeleted")] User user)
+        public ActionResult Create(User user)
         {
             if (ModelState.IsValid)
             {
+                user.CreatedDate = DateTime.Now;
+                user.IsActive = true;
+                user.IsDeleted = false;
+                user.FailureCount = 0;
+                user.Use2Fa = false;
+                user.LastLogon = null;
+                user.BlockEndDate = null;
+                user.DefaultLanguageId = null;
+
+               
                 _context.Users.Add(user);
                 _context.SaveChanges();
-                encryptPassword(user.Id, user.Password);
+
+                
+                user.Password = hu_utils.Password._one_way_encrypt(user.Password, user.Id);
+                _context.Update(user);
+                _context.SaveChanges();
+
                 TempData["Success"] = "OSC";
                 return RedirectToAction("Index");
             }
 
-            TempData["Error"] = "erroroccured";
-            ViewData["TitleId"] = new SelectList(_context.Titles.Where(x => x.IsDeleted == false), "Id", "Name");
-            ViewData["SexId"] = new SelectList(_context.Sexes.Where(x => x.IsDeleted == false), "Id", "Name");
             return View(user);
         }
+
 
         public ActionResult Edit(int? id)
         {

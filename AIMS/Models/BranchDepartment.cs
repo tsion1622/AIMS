@@ -14,6 +14,12 @@ public partial class BranchDepartment
     [DisplayName("Id")]
     public int Id { get; set; }
 
+    [DisplayName("Organization Structure")]
+    public int OrganizationStructureId { get; set; }
+
+    [DisplayName("Parent")]
+    public int? ParentId { get; set; }
+
     [DisplayName("Branch")]
     public int BranchId { get; set; }
 
@@ -35,6 +41,17 @@ public partial class BranchDepartment
     [InverseProperty("BranchDepartments")]
     public virtual Department Department { get; set; }
 
+    [InverseProperty("Parent")]
+    public virtual ICollection<BranchDepartment> InverseParent { get; set; } = new List<BranchDepartment>();
+
     [InverseProperty("BranchDepartment")]
     public virtual ICollection<JobPosition> JobPositions { get; set; } = new List<JobPosition>();
+
+    [ForeignKey("OrganizationStructureId")]
+    [InverseProperty("BranchDepartments")]
+    public virtual OrganizationStructure OrganizationStructure { get; set; }
+
+    [ForeignKey("ParentId")]
+    [InverseProperty("InverseParent")]
+    public virtual BranchDepartment Parent { get; set; }
 }

@@ -32,8 +32,6 @@ public partial class AcademicYear
     [InverseProperty("AcademicYear")]
     public virtual ICollection<Batch> Batches { get; set; } = new List<Batch>();
 
-    public static implicit operator AcademicYear(Student v)
-    {
-        throw new NotImplementedException();
-    }
+    [InverseProperty("AcademicYear")]
+    public virtual ICollection<OrganizationStructure> OrganizationStructures { get; set; } = new List<OrganizationStructure>();
 }

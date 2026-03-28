@@ -1,0 +1,66 @@
+﻿@model AIMS.Models.Employee
+@using Insya.Localization;
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels;
+@inject IOptions<AppConfig> AppConfig
+
+
+<div id="trainingModal" class="modal fade" tabindex="-1">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header @AppConfig.Value.BrandColor py-2">
+                <h6 class="modal-title text-white" id="modalTitle">Add Address</h6>
+                <button type="button" class="close text-white font-size-lg" data-dismiss="modal">&times;</button>
+            </div>
+            <form asp-action="SaveTraining" method="post">
+                <div class="modal-body">
+                    <input type="hidden" name="Id" id="trId" value="0" />
+                    <input type="hidden" name="EmployeeId" value="@Model.Id" />
+
+                    <div class="form-group mb-2">
+                        <label class="font-weight-semibold">Training Course</label>
+                        <select name="TrainingId" id="trName" class="form-control form-control-sm" required>
+                            <option value="">-- Select Training --</option>
+                            @foreach (var t in ViewBag.Trainings)
+                            {
+                                <option value="@t.Id">@t.Name</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group mb-2">
+                            <label class="font-weight-semibold">From Date</label>
+                            <input type="date" name="FromDate" id="trFrom" class="form-control form-control-sm" required onchange="calculateDays()" />
+                        </div>
+                        <div class="col-md-6 form-group mb-2">
+                            <label class="font-weight-semibold">To Date</label>
+                            <input type="date" name="ToDate" id="trTo" class="form-control form-control-sm" required onchange="calculateDays()" />
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group mb-2">
+                            <label class="font-weight-semibold">Number of Days</label>
+                            <input type="number" name="NumberOfDays" id="trDays" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-md-6 d-flex align-items-center mt-3">
+                            <div class="custom-control custom-checkbox mr-3">
+                                <input type="checkbox" class="custom-control-input" id="trCert" name="IsCertified" value="true">
+                                <label class="custom-control-label" for="trCert">Certified</label>
+                            </div>
+                            <div class="custom-control custom-checkbox">
+                                <input type="checkbox" class="custom-control-input" id="trActive" name="IsActive" value="true" checked>
+                                <label class="custom-control-label" for="trActive">Active</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-link btn-sm" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success btn-sm">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

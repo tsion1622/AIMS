@@ -16,6 +16,10 @@ public class CurrentUser
     {
         return _httpContext.HttpContext.Session.GetInt32("ActionBy") != null ? (int)_httpContext.HttpContext.Session.GetInt32("ActionBy") : 0;
     }
+    public   int GetUserId()
+    {
+        return _httpContext.HttpContext.Session.GetInt32("UserId") != null ? (int)_httpContext.HttpContext.Session.GetInt32("UserId") : 0;
+    }
 
     public  int BatchId()
     {

@@ -1,0 +1,32 @@
+﻿@model AIMS.Models.Semester
+@{
+    ViewData["Title"] = "Create - Semester";
+}
+<form asp-action="Create">
+    <div class="card">
+    <div class="card-header bg-light header-elements-inline py-2">
+        <h5 class="card-title">@ViewData["Title"]</h5>
+        <div class="header-elements">
+            <partial name="Controls/_Common" />
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-12">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+                </div>
+            </div>
+        <input type="hidden" asp-for="IsActive" value="True" />
+        </div>
+        <div class="card-footer pt-2 pb-2"></div>
+    </div>
+</form>
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    @{await Html.RenderPartialAsync("js/_select2");}
+}

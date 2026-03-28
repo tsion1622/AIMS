@@ -101,7 +101,7 @@ namespace AIMS.Controllers
         public IActionResult Create()
         {
             ViewData["ApprovalStatusId"] = new SelectList(_context.ApprovalStatuses  .Where(x=>x.IsDeleted==false), "Id", "Name");
-            ViewData["ApprovedBy"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName");
+           // ViewData["ApprovedBy"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName");
             ViewData["InstructionAllocationId"] = new SelectList(_context.InstructorAllocations  .Where(x=>x.IsDeleted==false), "Id", "Id");
             ViewData["SubmittedBy"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName");
             return View();
@@ -109,20 +109,41 @@ namespace AIMS.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,InstructionAllocationId,SubmittedBy,SubmissionDate,ApprovalStatusId,ApprovedBy,ApprovedDate,ApproverMemo,IsActive")] GradeSubmission gradeSubmission)
+        public async Task<IActionResult> Create(
+      [Bind("Id,InstructionAllocationId,SubmissionDate,ApprovalStatusId,ApprovedBy,ApprovedDate,ApproverMemo,IsActive")]
+    GradeSubmission gradeSubmission)
         {
             if (ModelState.IsValid)
             {
+                gradeSubmission.ApprovalStatusId = 1;
+
+                gradeSubmission.SubmittedBy = _currentUser.GetActionBy();
+
                 _context.Add(gradeSubmission);
                 await _context.SaveChangesAsync();
-                TempData["Success"] = "gradeSubmission saved successfully.";
+
+                TempData["Success"] = "Grade submission saved successfully.";
                 return RedirectToAction(nameof(Index));
             }
+
             TempData["Error"] = "An error occured while saving gradeSubmission. Please review your input.";
-            ViewData["ApprovalStatusId"] = new SelectList(_context.ApprovalStatuses .Where(x=>x.IsDeleted==false), "Id", "Name", gradeSubmission.ApprovalStatusId);
-            ViewData["ApprovedBy"] = new SelectList(_context.Employees .Where(x=>x.IsDeleted==false), "Id", "FirstName", gradeSubmission.ApprovedBy);
-            ViewData["InstructionAllocationId"] = new SelectList(_context.InstructorAllocations .Where(x=>x.IsDeleted==false), "Id", "Id", gradeSubmission.InstructionAllocationId);
-            ViewData["SubmittedBy"] = new SelectList(_context.Employees .Where(x=>x.IsDeleted==false), "Id", "FirstName", gradeSubmission.SubmittedBy);
+
+            ViewData["ApprovalStatusId"] = new SelectList(
+                _context.ApprovalStatuses.Where(x => x.IsDeleted == false),
+                "Id", "Name", gradeSubmission.ApprovalStatusId);
+
+            ViewData["ApprovedBy"] = new SelectList(
+                _context.Employees.Where(x => x.IsDeleted == false),
+                "Id", "FirstName", gradeSubmission.ApprovedBy);
+
+            ViewData["InstructionAllocationId"] = new SelectList(
+                _context.InstructorAllocations.Where(x => x.IsDeleted == false),
+                "Id", "Id", gradeSubmission.InstructionAllocationId);
+
+            ViewData["SubmittedBy"] = new SelectList(
+                _context.Employees.Where(x => x.IsDeleted == false),
+                "Id", "FirstName", gradeSubmission.SubmittedBy);
+
             return View(gradeSubmission);
         }
 
@@ -149,9 +170,17 @@ namespace AIMS.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,InstructionAllocationId,SubmittedBy,SubmissionDate,ApprovalStatusId,ApprovedBy,ApprovedDate,ApproverMemo,IsActive")] GradeSubmission gradeSubmission)
+        public async Task<IActionResult> Edit(int id, GradeSubmission model)
         {
-            if (id != gradeSubmission.Id)
+            if (id != model.Id)
+            {
+                TempData["Error"] = "The information you're looking for was not found!";
+                return RedirectToAction("Index");
+            }
+
+            var gradeSubmission = await _context.GradeSubmissions.FindAsync(id);
+
+            if (gradeSubmission == null)
             {
                 TempData["Error"] = "The information you're looking for was not found!";
                 return RedirectToAction("Index");
@@ -161,30 +190,36 @@ namespace AIMS.Controllers
             {
                 try
                 {
-                    _context.Update(gradeSubmission);
+                    gradeSubmission.InstructionAllocationId = model.InstructionAllocationId;
+                    gradeSubmission.SubmissionDate = model.SubmissionDate;
+                    gradeSubmission.ApproverMemo = model.ApproverMemo;
+                    gradeSubmission.IsActive = model.IsActive;
+
+                    if (model.ApprovalStatusId != 1) 
+                    {
+                        gradeSubmission.ApprovalStatusId = model.ApprovalStatusId;
+                        gradeSubmission.ApprovedBy = _currentUser.GetActionBy();
+                        gradeSubmission.ApprovedDate = DateTime.Now;
+                    }
+
                     await _context.SaveChangesAsync();
+
+                    TempData["Success"] = "Grade submission updated successfully.";
+                    return RedirectToAction(nameof(Index));
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!GradeSubmissionExists(gradeSubmission.Id))
-                    {
-                        TempData["Error"] = "The information you're looking for was not found!";
-                        return RedirectToAction("Index");
-                    }
-                    else
-                    {
-                        throw;
-                    }
+                    throw;
                 }
-                TempData["Success"] = "gradeSubmission saved successfully.";
-                return RedirectToAction(nameof(Index));
             }
+
             TempData["Error"] = "An error occured while saving gradeSubmission. Please review your input.";
-            ViewData["ApprovalStatusId"] = new SelectList(_context.ApprovalStatuses  .Where(x=>x.IsDeleted==false), "Id", "Name", gradeSubmission.ApprovalStatusId);
-            ViewData["ApprovedBy"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName", gradeSubmission.ApprovedBy);
-            ViewData["InstructionAllocationId"] = new SelectList(_context.InstructorAllocations  .Where(x=>x.IsDeleted==false), "Id", "Id", gradeSubmission.InstructionAllocationId);
-            ViewData["SubmittedBy"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName", gradeSubmission.SubmittedBy);
-            return View(gradeSubmission);
+
+            ViewData["ApprovalStatusId"] = new SelectList(
+                _context.ApprovalStatuses.Where(x => x.IsDeleted == false),
+                "Id", "Name", model.ApprovalStatusId);
+
+            return View(model);
         }
 
         public async Task<IActionResult> Delete(int? id)

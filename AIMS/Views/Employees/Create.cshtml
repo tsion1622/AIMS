@@ -1,0 +1,76 @@
+﻿@model AIMS.Models.Employee
+@{
+    ViewData["Title"] = "Create - Employee";
+}
+<form asp-action="Create">
+    <div class="card">
+    <div class="card-header bg-light header-elements-inline py-2">
+        <h5 class="card-title">@ViewData["Title"]</h5>
+        <div class="header-elements">
+            <partial name="Controls/_Common" />
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-12">
+                    <input type="hidden" name="ActionBy" id="ActionBy" />
+                    <input type="hidden" asp-for="StatusId" />
+
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <div class="mb-3">
+                    <label asp-for="RecordNumber" class="form-label"></label>
+                    <input asp-for="RecordNumber" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="RecordNumber" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="TitleId" class="form-label"></label>
+                    <select asp-for="TitleId" class="form-control select" asp-items="ViewBag.TitleId"><option value="">---Select---</option></select>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="FirstName" class="form-label"></label>
+                    <input asp-for="FirstName" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="FirstName" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="MiddleName" class="form-label"></label>
+                    <input asp-for="MiddleName" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="MiddleName" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="LastName" class="form-label"></label>
+                    <input asp-for="LastName" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="LastName" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="SexId" class="form-label"></label>
+                    <select asp-for="SexId" class="form-control select" asp-items="ViewBag.SexId"><option value="">---Select---</option></select>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="DateOfBirth" class="form-label"></label>
+                    <input asp-for="DateOfBirth" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="DateOfBirth" class="text-danger"></span>
+                </div>
+               @*  <div class="mb-3">
+                    <label asp-for="StatusId" class="form-label"></label>
+                    <select asp-for="StatusId" class="form-control select" asp-items="ViewBag.StatusId"><option value="">---Select---</option></select>
+                </div> *@
+               @*  <div class="mb-3">
+                    <label asp-for="CreatedDate" class="form-label"></label>
+                    <input asp-for="CreatedDate" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="CreatedDate" class="text-danger"></span>
+                </div> *@
+               @*  <div class="mb-3">
+                    <label asp-for="ActionBy" class="form-label"></label>
+                    <select asp-for="ActionBy" class="form-control select" asp-items="ViewBag.ActionBy"><option value="">---Select---</option></select>
+                </div> *@
+                </div>
+            </div>
+        <input type="hidden" asp-for="IsActive" value="True" />
+        </div>
+        <div class="card-footer pt-2 pb-2"></div>
+    </div>
+</form>
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    @{await Html.RenderPartialAsync("js/_select2");}
+}

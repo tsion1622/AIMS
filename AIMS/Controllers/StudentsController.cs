@@ -306,7 +306,7 @@ namespace AIMS.Controllers
             ViewBag.ActiveImages = student.StudentImages
                 .Where(img => img.IsActive && !img.IsDeleted)
                 .ToList();
-            //Registration Summary
+          
 
             int batchId = HttpContext.Session.GetInt32("BatchId") ?? 0;
 
@@ -426,6 +426,7 @@ namespace AIMS.Controllers
             GetSelectLists(student);
             return View(student);
         }
+       
         private void GetSelectLists(Student model)
         {
             ViewData["NationalityId"] = new SelectList(_context.Countries.Where(x => x.IsDeleted == false), "Id", "Name", model.NationalityId);

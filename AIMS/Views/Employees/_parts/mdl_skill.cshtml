@@ -1,0 +1,54 @@
+﻿@model AIMS.Models.Employee
+@using Insya.Localization;
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels;
+@inject IOptions<AppConfig> AppConfig
+
+
+
+<div id="skillModal" class="modal fade" tabindex="-1">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header @AppConfig.Value.BrandColor py-2">
+                <h6 class="modal-title text-white" id="modalTitle">Add Address</h6>
+                <button type="button" class="close text-white font-size-lg" data-dismiss="modal">&times;</button>
+            </div>
+            <form asp-action="SaveSkill" method="post">
+                <div class="modal-body">
+                    <input type="hidden" name="Id" id="skId" value="0" />
+                    <input type="hidden" name="EmployeeId" value="@Model.Id" />
+
+                    <div class="form-group mb-2">
+                        <label class="font-weight-semibold">Skill</label>
+                        <select name="SkillId" id="skName" class="form-control form-control-sm" required>
+                            <option value="">-- Select Skill --</option>
+                            @foreach (var s in ViewBag.Skills)
+                            {
+                                <option value="@s.Id">@s.Name</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="form-group mb-2">
+                        <label class="font-weight-semibold">Years of Experience</label>
+                        <input type="number" step="0.5" name="YearsOfExperiences" id="skExp" class="form-control form-control-sm" required />
+                    </div>
+
+                    <div class="form-group mb-2">
+                        <label class="font-weight-semibold">Memo / Note</label>
+                        <input type="text" name="Memo" id="skMemo" class="form-control form-control-sm" placeholder="e.g. Expert in C#" required />
+                    </div>
+
+                    <div class="custom-control custom-checkbox mt-2">
+                        <input type="checkbox" class="custom-control-input" id="skActive" name="IsActive" value="true" checked>
+                        <label class="custom-control-label" for="skActive">Is Active</label>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-link btn-sm" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success btn-sm">Save Skills</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

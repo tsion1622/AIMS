@@ -1,0 +1,309 @@
+﻿@using Insya.Localization
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels;
+@inject IOptions<AppConfig> AppConfig
+@inject IHtmlHelper Html
+
+<footer class="aims-main-footer">
+    <div class="footer-glow-line"></div>
+
+    <div class="container-fluid footer-content-wrapper">
+        <div class="row">
+
+            <div class="col-lg-4 col-md-12 mb-5 mb-lg-0">
+                <div class="footer-brand-area">
+                    <div class="footer-logo-main">
+                        <i class="fas fa-university"></i>
+                        <span>AIMS<span class="gold-accent">PRO</span></span>
+                    </div>
+                    <p class="brand-description">
+                        The ultimate high-fidelity digital infrastructure for elite academic institutions.
+                        Streamlining governance, finance, and registrar operations through unified intelligence.
+                    </p>
+                    <div class="social-connect">
+                        <a href="#" class="social-btn"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="#" class="social-btn"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="social-btn"><i class="fas fa-envelope"></i></a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-2 col-md-4 col-6 mb-4">
+                <h5 class="footer-heading">Access Portals</h5>
+                <ul class="footer-links-list">
+                    <li><a href="#"><i class="fas fa-chevron-right"></i> Staff Dashboard</a></li>
+                    <li><a href="#"><i class="fas fa-chevron-right"></i> Student Portal</a></li>
+                    <li><a href="#"><i class="fas fa-chevron-right"></i> Parent Gateway</a></li>
+                    <li><a href="#"><i class="fas fa-chevron-right"></i> Alumni Network</a></li>
+                </ul>
+            </div>
+
+            <div class="col-lg-2 col-md-4 col-6 mb-4">
+                <h5 class="footer-heading">Resources</h5>
+                <ul class="footer-links-list">
+                    <li><a href="#"><i class="fas fa-chevron-right"></i> Knowledge Base</a></li>
+                    <li><a href="#"><i class="fas fa-chevron-right"></i> System Status</a></li>
+                    <li><a href="#"><i class="fas fa-chevron-right"></i> Security Whitepaper</a></li>
+                    <li><a href="#"><i class="fas fa-chevron-right"></i> API Docs</a></li>
+                </ul>
+            </div>
+
+            <div class="col-lg-4 col-md-4 mb-4">
+                <div class="support-card-glass">
+                    <h5 class="footer-heading" style="color: white;">Need Assistance?</h5>
+                    <p>Our dedicated technical desk is available 24/7 for institutional support.</p>
+                    <div class="support-contact-item">
+                        <i class="fas fa-phone-alt gold-accent"></i>
+                        <span>+1 (800) AIMS-HELP</span>
+                    </div>
+                    <div class="system-badge">
+                        <span class="pulse-dot"></span>
+                        SYSTEMS OPERATIONAL: 99.9% UPTIME
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <hr class="footer-divider" />
+
+        <div class="footer-bottom-bar">
+            <div class="copyright-text">
+                &copy; @DateTime.Now.Year <strong>AIMS</strong> Institutional Governance.
+                <span class="d-none d-md-inline">|</span>
+                <span class="gold-accent">@Html.Raw(Localization.Get(AppConfig.Value.FooterNote))</span>
+            </div>
+            <div class="footer-legal-links">
+                <a href="#">Privacy Protocol</a>
+                <a href="#">Terms of Service</a>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<style>
+    /* variables matching your index page */
+    :root {
+        --footer-navy: #071726;
+        --footer-gold: #C5A059;
+        --footer-text: #94a3b8;
+    }
+
+    .aims-main-footer {
+        background-color: var(--footer-navy);
+        padding: 80px 0 30px 0;
+        color: var(--footer-text);
+        font-family: 'Inter', sans-serif;
+        position: relative;
+        border-top: 1px solid rgba(197, 160, 89, 0.1);
+    }
+
+    .footer-glow-line {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--footer-gold), transparent);
+    }
+
+    .footer-content-wrapper {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 5%;
+    }
+
+    /* Branding */
+    .footer-logo-main {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1.8rem;
+        font-weight: 800;
+        color: white;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+        .footer-logo-main i {
+            color: var(--footer-gold);
+        }
+
+    .gold-accent {
+        color: var(--footer-gold);
+    }
+
+    .brand-description {
+        line-height: 1.8;
+        font-size: 0.95rem;
+        margin-bottom: 25px;
+    }
+
+    /* Column Headings */
+    .footer-heading {
+        font-family: 'Space Grotesk', sans-serif;
+        color: white;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        font-size: 0.9rem;
+        font-weight: 700;
+        margin-bottom: 25px;
+    }
+
+    /* Links */
+    .footer-links-list {
+        list-style: none;
+        padding: 0;
+    }
+
+        .footer-links-list li {
+            margin-bottom: 12px;
+        }
+
+        .footer-links-list a {
+            color: var(--footer-text);
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .footer-links-list a i {
+                font-size: 0.6rem;
+                color: var(--footer-gold);
+                opacity: 0.5;
+            }
+
+            .footer-links-list a:hover {
+                color: white;
+                padding-left: 5px;
+            }
+
+    /* Support Card (Glassmorphism) */
+    .support-card-glass {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(197, 160, 89, 0.2);
+        padding: 30px;
+        border-radius: 15px;
+        backdrop-filter: blur(10px);
+    }
+
+    .support-contact-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: white;
+        font-weight: 700;
+        font-size: 1.1rem;
+        margin: 15px 0;
+    }
+
+    .system-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.7rem;
+        font-weight: 800;
+        background: rgba(34, 197, 94, 0.1);
+        color: #22c55e;
+        padding: 5px 12px;
+        border-radius: 4px;
+        letter-spacing: 1px;
+    }
+
+    .pulse-dot {
+        width: 6px;
+        height: 6px;
+        background: #22c55e;
+        border-radius: 50%;
+        animation: footer-pulse 1.5s infinite;
+    }
+
+    @@keyframes footer-pulse {
+        0% {
+            box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+        }
+
+        70% {
+            box-shadow: 0 0 0 8px rgba(34, 197, 94, 0);
+        }
+
+        100% {
+            box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+        }
+    }
+
+    /* Social Buttons */
+    .social-connect {
+        display: flex;
+        gap: 15px;
+    }
+
+    .social-btn {
+        width: 38px;
+        height: 38px;
+        background: rgba(255,255,255,0.05);
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        color: white;
+        transition: 0.3s;
+        border: 1px solid rgba(197,160,89,0.1);
+    }
+
+        .social-btn:hover {
+            background: var(--footer-gold);
+            color: var(--footer-navy);
+            transform: translateY(-3px);
+        }
+
+    /* Bottom Bar */
+    .footer-divider {
+        border-color: rgba(255,255,255,0.05);
+        margin: 40px 0 25px 0;
+    }
+
+    .footer-bottom-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.85rem;
+    }
+
+    .footer-legal-links {
+        display: flex;
+        gap: 20px;
+    }
+
+        .footer-legal-links a {
+            color: var(--footer-text);
+            text-decoration: none;
+        }
+
+            .footer-legal-links a:hover {
+                color: var(--footer-gold);
+            }
+
+    @@media (max-width: 768px) {
+        .footer-bottom-bar {
+            flex-direction: column;
+            gap: 15px;
+            text-align: center;
+        }
+    }
+</style>
+
+<script src="~/Content/global/js/main/jquery.min.js"></script>
+<script src="~/Content/global/js/main/bootstrap.bundle.min.js"></script>
+<script src="~/Content/global/js/plugins/loaders/blockui.min.js"></script>
+<script src="~/Content/global/js/plugins/ui/ripple.min.js"></script>
+<script src="~/Content/global/js/plugins/notifications/pnotify.min.js"></script>
+<script src="~/Content/global/js/plugins/forms/styling/uniform.min.js"></script>
+<script src="~/Content/global/js/plugins/ui/moment/moment.min.js"></script>
+<script src="~/Content/global/js/plugins/media/fancybox.min.js"></script>
+<script src="~/Content/js/app.js"></script>
+<script src="~/Content/global/js/demo_pages/layout_fixed_sidebar_custom.js"></script>
+<script src="~/Content/global/js/plugins/ui/sticky.min.js"></script>
+<script src="~/Content/global/js/demo_pages/components_scrollspy.js"></script>
+<script src="~/Content/js/layoutCodes.js"></script>

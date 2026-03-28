@@ -50,4 +50,9 @@ public partial class JobPositionSalary
     [ForeignKey("SalaryScaleId")]
     [InverseProperty("JobPositionSalaries")]
     public virtual SalaryScale SalaryScale { get; set; }
+
+    //public static implicit operator JobPositionSalary(JobPositionSalary v)
+    //{
+    //    throw new NotImplementedException();
+    //}
 }

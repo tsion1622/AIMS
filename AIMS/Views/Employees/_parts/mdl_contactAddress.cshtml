@@ -1,0 +1,39 @@
+﻿@model AIMS.Models.Employee
+@using Insya.Localization;
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels;
+@inject IOptions<AppConfig> AppConfig
+
+
+<div id="contactAddressModal" class="modal fade" tabindex="-1">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content border-top-danger border-top-3">
+            <div class="modal-header py-2 bg-light">
+                <h6 class="modal-title">Add Contact Method</h6>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <form asp-action="SaveEmergencyAddress" method="post">
+                <div class="modal-body">
+                    <input type="hidden" name="EmergencyContactId" id="caContactId" />
+                    <div class="form-group mb-2">
+                        <label>Type</label>
+                        <select name="AddressTypeId" class="form-control form-control-sm" required>
+                            @foreach (var t in ViewBag.AddressTypes)
+                            {
+                                <option value="@t.Id">@t.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone / Email / Address</label>
+                        <input type="text" name="Value" class="form-control form-control-sm" required />
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-link btn-sm" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success btn-sm">Add Detail</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

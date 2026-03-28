@@ -141,6 +141,9 @@ public partial class Employee
     [InverseProperty("PostedByNavigation")]
     public virtual ICollection<Notification> Notifications { get; set; } = new List<Notification>();
 
+    [InverseProperty("ActionByNavigation")]
+    public virtual ICollection<OrganizationStructure> OrganizationStructures { get; set; } = new List<OrganizationStructure>();
+
     [ForeignKey("SexId")]
     [InverseProperty("Employees")]
     public virtual Sex Sex { get; set; }
