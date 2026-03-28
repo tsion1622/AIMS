@@ -73,7 +73,7 @@ namespace AIMS.Controllers
                 .Include(a => a.Subject)
                 .Include(a => a.Semester)
                 .Include(a => a.Assessments)
-                .Where(a => a.UserId == _currentUser.GetActionBy() && a.IsActive && !a.IsDeleted)
+                .Where(a => a.UserId == _currentUser.GetUserId() && a.IsActive && !a.IsDeleted)
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(search))

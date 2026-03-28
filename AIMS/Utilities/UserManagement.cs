@@ -31,7 +31,7 @@ public class UserManagement
     {
         var fullName =$"{user.Employee.FirstName} {user.Employee.FirstName}" ;
         SetSessionString("LastLogon", user.LastLogon.ToString());
-        SetSessionInt32("UserId", user.Id);
+        SetSessionInt32("UserId", user.EmployeeId);
         SetSessionString("FullName", fullName);
         SetSessionString("Employee", fullName);
         SetSessionString("AmharicFullName", fullName);

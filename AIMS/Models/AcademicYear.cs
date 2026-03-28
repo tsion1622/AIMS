@@ -19,7 +19,7 @@ public partial class AcademicYear
     [DisplayName("Name")]
     public string Name { get; set; }
 
-    [DisplayName("Is Current")]
+    [DisplayName("Is Current")]z
     public bool IsCurrent { get; set; }
 
     [DisplayName("Is Active")]

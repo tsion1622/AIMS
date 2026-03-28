@@ -1,12 +1,475 @@
 ﻿@using Insya.Localization;
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels
+@inject IOptions<AppConfig> AppConfig
+
 @{
-    ViewBag.Title = @Html.Raw(Localization.Get("dashboard"));
-    ViewBag.PageDescription = @Html.Raw(Localization.Get("general"));
+    ViewBag.Title = "AIMS | Home";
+    Layout = "_Front";
 }
 
-<div class="mb-3">
-    <h6 class="mb-0 font-weight-semibold">
-        @ViewBag.Title
-    </h6>
-    <span class="text-muted d-block">@Html.Raw(Localization.Get("general"))</span>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --gold: #C5A059;
+        --navy: #071726;
+        --navy-light: #0a1f33;
+        --glass: rgba(255, 255, 255, 0.03);
+        --text-gray: #9AA4B2;
+    }
+
+    /* 1. RESET & BREAKOUT */
+    .full-page-container {
+        width: 100vw;
+        position: relative;
+        left: 0%;
+        right: 0%;
+        margin-left: -50vw;
+        margin-right: -50vw;
+        background: var(--navy);
+        color: white;
+        font-family: 'Inter', sans-serif;
+        overflow-x: hidden;
+    }
+
+    /* 2. ENHANCED ACADEMIC HERO */
+    .hero-section {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 80px 10%;
+        /* Added a subtle grid pattern overlay for a "system/blueprint" look */
+        background: radial-gradient(circle at 80% 20%, rgba(197,160,89,0.12), transparent), linear-gradient(to right, rgba(7,23,38,1) 30%, rgba(7,23,38,0.7) 100%), url('https://www.transparenttextures.com/patterns/carbon-fibre.png'), url('/images/school-hero.jpg') center/cover;
+        border-bottom: 1px solid rgba(197,160,89,0.2);
+    }
+
+    .hero-content {
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 60px;
+        width: 100%;
+        max-width: 1400px;
+    }
+
+    .hero-text .badge {
+        background: rgba(197,160,89,0.1);
+        color: var(--gold);
+        padding: 8px 16px;
+        border-radius: 50px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        border: 1px solid var(--gold);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 20px;
+    }
+
+    .hero-text h1 {
+        font-family: 'Space Grotesk';
+        font-size: clamp(3.5rem, 6vw, 5.5rem);
+        line-height: 1.0;
+        margin: 0 0 25px 0;
+        font-weight: 700;
+        letter-spacing: -2px;
+    }
+
+    /* 3. PORTAL BOX WITH GLOW */
+    .login-box {
+        background: rgba(10, 31, 51, 0.7);
+        backdrop-filter: blur(30px);
+        padding: 45px;
+        border-radius: 30px;
+        border: 1px solid rgba(255,255,255,0.1);
+        box-shadow: 0 50px 100px rgba(0,0,0,0.5);
+        position: relative;
+        overflow: hidden;
+    }
+
+        .login-box::before {
+            content: '';
+            pointer-events: none;
+           /*  z-index; */
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(transparent, transparent, transparent, var(--gold));
+            animation: rotate 6s linear infinite;
+            opacity: 0.1;
+        }
+
+    @@keyframes rotate {
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
+    .btn-gold {
+        background: var(--gold);
+        color: var(--navy);
+        width: 100%;
+        padding: 18px;
+        border-radius: 15px;
+        text-decoration: none;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        font-size: 1.1rem;
+        transition: 0.3s;
+        border: none;
+    }
+
+        .btn-gold:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 30px rgba(197,160,89,0.4);
+            color: var(--navy);
+        }
+
+    /* 4. "BEAUTIFUL" WHITE SECTION WITH TEXTURE */
+    .campus-section {
+        padding: 140px 10%;
+        background-color: #f8fafc;
+        background-image: radial-gradient(#e2e8f0 1.5px, transparent 1.5px);
+        background-size: 30px 30px; /* Subtle dot pattern */
+        color: var(--navy);
+        position: relative;
+    }
+
+    .campus-card {
+        background: white;
+        border-radius: 40px;
+        padding: 60px;
+        box-shadow: 0 40px 80px rgba(0,0,0,0.05);
+        display: grid;
+        grid-template-columns: 1fr 1.2fr;
+        gap: 80px;
+        align-items: center;
+        max-width: 1400px;
+        margin: 0 auto;
+        border: 1px solid #fff;
+    }
+
+    .campus-stats-circle {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1/1;
+        background: var(--navy);
+        border-radius: 30px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        color: white;
+        overflow: hidden;
+    }
+
+    /* 5. CAPABILITIES (DARK SECTION) */
+    .features-section {
+        padding: 120px 10%;
+        background: linear-gradient(180deg, var(--navy) 0%, #050f1a 100%);
+    }
+
+    .feature-card {
+        background: rgba(255,255,255,0.02);
+        padding: 50px 40px;
+        border-radius: 24px;
+        border: 1px solid rgba(255,255,255,0.05);
+        transition: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        text-align: center;
+    }
+
+        .feature-card:hover {
+            background: rgba(197,160,89,0.05);
+            border-color: var(--gold);
+            transform: translateY(-15px);
+        }
+
+        .feature-card i {
+            font-size: 3rem;
+            color: var(--gold);
+            margin-bottom: 25px;
+        }
+
+    /* MOBILE FIX */
+    @@media (max-width: 1100px) {
+        .hero-content, .campus-card {
+            grid-template-columns: 1fr;
+        }
+
+        .campus-card {
+            padding: 30px;
+        }
+
+        .hero-text h1 {
+            font-size: 3rem;
+        }
+    }
+
+    @@keyframes pulse-green {
+        0%
+
+    {
+        transform: scale(1);
+        opacity: 1;
+    }
+
+    50% {
+        transform: scale(1.2);
+        opacity: 0.5;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+
+    }
+    @@keyframes spin {
+        from
+
+    {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+
+    }
+
+    @@keyframes spin {
+        from
+
+    {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+
+    }
+
+    @@keyframes rotate {
+        from
+
+    {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+
+    }
+
+    .aims-refined-section div[style*="background: #ffffff"]:hover {
+        transform: translateY(-15px);
+        box-shadow: 0 30px 60px rgba(0,0,0,0.4) !important;
+    }
+</style>
+
+<div class="full-page-container">
+
+    <section class="hero-section" style="width: 100%; padding: 60px 0; background: #071726;">
+        <div class="hero-content" style="display: flex; justify-content: space-between; align-items: stretch; width: 95%; max-width: 1800px; margin: 0 auto; gap: 40px;">
+           
+            <div class="hero-text" style="display: flex; gap: 40px; flex: 2;">
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 20px;">
+                    <div style="width: 2px; height: 100px; background: linear-gradient(to bottom, transparent, var(--gold)); opacity: 0.6;"></div>
+                    <div style="color: var(--gold); transform: rotate(-10deg);">
+                        <i class="fas fa-graduation-cap" style="font-size: 4.5rem; filter: drop-shadow(0 0 15px rgba(197,160,89,0.4));"></i>
+                    </div>
+                    <div style="width: 2px; flex-grow: 1; background: linear-gradient(to bottom, var(--gold), transparent); opacity: 0.6;"></div>
+                </div>
+
+                <div style="flex: 1; padding-top: 20px;">
+                    <div class="badge" style="background: rgba(197,160,89,0.1); border: 1px solid var(--gold); padding: 10px 25px; display: inline-flex; align-items: center; border-radius: 4px; margin-bottom: 30px;">
+                        <i class="fas fa-microchip" style="color: var(--gold); margin-right: 12px; font-size: 0.9rem;"></i>
+                        <span style="letter-spacing: 3px; font-weight: 700; font-size: 0.8rem; color: #fff;">ENTERPRISE ARCHITECTURE</span>
+                    </div>
+
+                    <h1 style="text-transform: uppercase; line-height: 1.0; margin: 0; font-family: 'Space Grotesk', sans-serif;">
+                        <span style="display: block; font-size: 1.1rem; font-weight: 400; letter-spacing: 10px; color: #94a3b8; margin-bottom: 15px;">INTELLIGENT</span>
+                        <span style="font-size: clamp(3.5rem, 6vw, 5.5rem); font-weight: 800; color: white; display: block; letter-spacing: -1px;">Institutional</span>
+                        <span style="font-size: clamp(3.5rem, 6vw, 5.5rem); font-weight: 800; background: linear-gradient(to right, var(--gold), #fff); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                            Governance
+                        </span>
+                    </h1>
+
+                    <p style="margin-top: 40px; font-size: 1.4rem; line-height: 1.8; color: #cbd5e1; max-width: 800px; font-weight: 300;">
+                        <strong style="color: white; font-weight: 600;">AIMS</strong> provides high-fidelity digital infrastructure designed for elite campuses.
+                        Centralize your <span style="color: var(--gold);">Registrar, Finance, and Faculty</span> under one secure, auditable command center.
+                    </p>
+
+                    <div style="display: flex; gap: 25px; margin-top: 50px; width: 100%; max-width: 800px;">
+                        <div style="background: rgba(255,255,255,0.02); padding: 30px; border-radius: 4px; border-left: 4px solid var(--gold); flex: 1;">
+                            <div style="color: var(--gold); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 2px;">Live Enrollment</div>
+                            <div style="font-size: 2.5rem; font-weight: 800; color: #fff;">12.4k<span style="color:var(--gold);">+</span></div>
+                        </div>
+                        <div style="background: rgba(255,255,255,0.02); padding: 30px; border-radius: 4px; border-left: 4px solid #22c55e; flex: 1;">
+                            <div style="color: #22c55e; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 2px;">Compliance</div>
+                            <div style="font-size: 2.5rem; font-weight: 800; color: #fff;">98<span style="color:#22c55e;">%</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+           
+
+            <div class="hero-right" style="flex: 1; display: flex; justify-content: flex-end; align-items: flex-start; padding-top: 20px;">
+               
+                <div class="login-box" style="width: 100%; max-width: 380px; padding: 35px; box-shadow: 0 40px 100px rgba(0,0,0,0.7); background: #0a1f33; border: 1px solid rgba(197,160,89,0.2);">
+                    
+                    <div style="text-align: center; margin-bottom: 25px;">
+                        <div style="width: 65px; height: 65px; background: rgba(197,160,89,0.05); border-radius: 50%; display: grid; place-items: center; margin: 0 auto 15px; border: 2px solid var(--gold);">
+                            <i class="fas fa-university" style="font-size: 1.8rem; color: var(--gold);"></i>
+                        </div>
+                        <h2 style="margin:0; font-family: 'Space Grotesk'; font-size: 1.7rem; color: white;">AIMS Portal</h2>
+                        
+                        <p style="color: #94a3b8; font-size: 0.8rem; letter-spacing: 2px;">SECURE ACCESS GATEWAY</p>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 30px;">
+                        <div style="text-align: center; font-size: 0.7rem; color: #94a3b8;">
+                            <i class="fas fa-user-tie" style="display:block; font-size: 1.2rem; margin-bottom: 8px;"></i> STAFF
+                        </div>
+                        <div style="text-align: center; font-size: 0.7rem; color: var(--gold);">
+                            <i class="fas fa-user-graduate" style="display:block; font-size: 1.2rem; margin-bottom: 8px;"></i> STUDENT
+                        </div>
+                        <div style="text-align: center; font-size: 0.7rem; color: #94a3b8;">
+                            <i class="fas fa-users-rectangle" style="display:block; font-size: 1.2rem; margin-bottom: 8px;"></i> PARENT
+                        </div>
+                    </div>
+                   
+                    <a href="@Url.Action("LogIn", "Home")" class="btn-gold" style="padding: 16px; font-weight: 800; font-size: 0.9rem;">
+                        ACCESS DASHBOARD
+                    </a>
+
+                    <div style="margin-top: 25px; text-align: center;">
+                        <a href="@Url.Action("Create", "Users")" style="color: var(--gold); text-decoration: none; font-weight: 700; font-size: 0.9rem;">
+                            New Enrollment: Apply Now &rarr;
+                        </a>
+                    </div>
+                </div>
+            </div>
+        
+        
+        
+        </div>
+    </section>
+
+    <section class="aims-refined-section" style="width: 100%; padding: 140px 0; background: #1e293b; font-family: 'Space Grotesk', sans-serif; position: relative; overflow: hidden;">
+
+        <div style="position: absolute; top: 0; right: 0; width: 600px; height: 100%; background: linear-gradient(135deg, rgba(197, 160, 89, 0.1) 0%, transparent 100%);"></div>
+
+        <div style="width: 90%; max-width: 1400px; margin: 0 auto; position: relative; z-index: 10;">
+
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 90px; gap: 40px;">
+                <div style="flex: 1;">
+                    <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px;">
+                        <span style="height: 3px; width: 50px; background: #c5a059; border-radius: 2px;"></span>
+                        <span style="color: #c5a059; font-weight: 800; letter-spacing: 4px; font-size: 0.8rem; text-transform: uppercase;">Infrastructure Core</span>
+                    </div>
+                    <h2 style="font-size: clamp(2.5rem, 5vw, 4.2rem); color: #ffffff; font-weight: 800; line-height: 1.1; letter-spacing: -2px; margin: 0;">
+                        Unified Intelligence. <br />
+                        <span style="color: #c5a059; font-family: serif; font-style: italic; font-weight: 400;">Seamless Flow.</span>
+                    </h2>
+                </div>
+
+                <div style="width: 180px; height: 180px; background: #ffffff; border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; border: 6px solid #c5a059; box-shadow: 0 20px 50px rgba(0,0,0,0.3); flex-shrink: 0;">
+                    <i class="fas fa-microchip" style="color: #1e293b; font-size: 2.2rem; margin-bottom: 8px;"></i>
+                    <span style="color: #1e293b; font-weight: 900; font-size: 1.1rem; letter-spacing: -0.5px;">AIMS AI</span>
+                    <span style="color: #c5a059; font-size: 0.6rem; font-weight: 800; letter-spacing: 2px;">CORE</span>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px;">
+
+                <div style="background: #ffffff; padding: 50px 40px; border-radius: 4px; box-shadow: 0 15px 40px rgba(0,0,0,0.2); transition: 0.3s ease; border-top: 5px solid #c5a059;">
+                    <div style="font-size: 0.8rem; font-weight: 900; color: #c5a059; margin-bottom: 25px; text-transform: uppercase; letter-spacing: 2px;">Feature 01</div>
+                    <h4 style="color: #1e293b; font-size: 1.6rem; font-weight: 800; margin-bottom: 20px; line-height: 1.2;">Instant Synchronization</h4>
+                    <p style="color: #475569; font-size: 1.05rem; line-height: 1.8; margin: 0;">
+                        Data moves at the speed of light. When a student pays a fee, the registrar and finance office update in the same millisecond. <strong style="color: #1e293b;">No delays. No manual entry.</strong>
+                    </p>
+                </div>
+
+                <div style="background: #ffffff; padding: 50px 40px; border-radius: 4px; box-shadow: 0 15px 40px rgba(0,0,0,0.2); transition: 0.3s ease; border-top: 5px solid #1e293b;">
+                    <div style="font-size: 0.8rem; font-weight: 900; color: #1e293b; margin-bottom: 25px; text-transform: uppercase; letter-spacing: 2px;">Feature 02</div>
+                    <h4 style="color: #1e293b; font-size: 1.6rem; font-weight: 800; margin-bottom: 20px; line-height: 1.2;">Ironclad Security</h4>
+                    <p style="color: #475569; font-size: 1.05rem; line-height: 1.8; margin: 0;">
+                        Institutional data is protected by military-grade encryption. Total privacy for student files and absolute safety for every academic record.
+                    </p>
+                </div>
+
+                <div style="background: #ffffff; padding: 50px 40px; border-radius: 4px; box-shadow: 0 15px 40px rgba(0,0,0,0.2); transition: 0.3s ease; border-top: 5px solid #c5a059;">
+                    <div style="font-size: 0.8rem; font-weight: 900; color: #c5a059; margin-bottom: 25px; text-transform: uppercase; letter-spacing: 2px;">Feature 03</div>
+                    <h4 style="color: #1e293b; font-size: 1.6rem; font-weight: 800; margin-bottom: 20px; line-height: 1.2;">Intelligent Reporting</h4>
+                    <p style="color: #475569; font-size: 1.05rem; line-height: 1.8; margin: 0;">
+                        Transform raw administrative noise into beautiful, actionable insights. View your campus health at a glance with real-time AI-generated reports.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+   
+   
+   
+    <section class="features-section">
+        <div style="text-align: center; max-width: 800px; margin: 0 auto 80px;">
+            <h2 style="font-family: 'Space Grotesk'; font-size: 3.5rem; margin-bottom: 20px;">Platform Modules</h2>
+            <p style="color: var(--text-gray); font-size: 1.2rem;">Complete institutional control from a single pane of glass.</p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; max-width: 1400px; margin: 0 auto;">
+            <div class="feature-card">
+                <i class="fas fa-address-book"></i>
+                <h3>Admissions</h3>
+                <p>Digital application pipelines with automated screening and document verification.</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-chalkboard-user"></i>
+                <h3>Academic Progress</h3>
+                <p>Live gradebooks, lesson plans, and performance heatmaps for every student.</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-wallet"></i>
+                <h3>Revenue Tracking</h3>
+                <p>Online payments, automated debt reminders, and full ledger integration.</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-shield-cat"></i>
+                <h3>Guardianship</h3>
+                <p>The AIMS Parent Mobile App keeps families connected to the classroom in real-time.</p>
+            </div>
+        </div>
+    </section>
 </div>
+
+@section Scripts {
+    <script>
+        // Simple Intersection Observer for fading in cards
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = "1";
+                    entry.target.style.transform = "translateY(0)";
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.feature-card').forEach(card => {
+            card.style.opacity = "0";
+            card.style.transform = "translateY(40px)";
+            observer.observe(card);
+        });
+    </script>
+}

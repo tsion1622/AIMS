@@ -1,4 +1,5 @@
 ﻿@model AIMS.Models.Employee
+@using AIMS.Utilities;
 @using Insya.Localization;
 @using Microsoft.Extensions.Options
 @using AIMS.ViewModels;
@@ -7,7 +8,7 @@
     ViewData["Title"] = "Employee - Details";
 
     var profileImage = Model.EmployeeImages?.FirstOrDefault(x => x.IsProfileImage && !x.IsDeleted);
-    var defaultAvatar = Model.Sex?.Name == "Female"
+    var defaultAvatar = Model.SexId == (int)Gander.Female
                         ? Url.Content("~/content/img/female.png")
                         : Url.Content("~/content/img/male.jpg");
 }
@@ -128,10 +129,11 @@
     </div>
 
     <div class="card-body tab-content">
+        
         <div class="tab-pane fade show active" id="tab-addresses">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h6 class="font-weight-semibold mb-0"><i class="icon-phone mr-2 text-info"></i>Contact Details</h6>
-                <button type="button" class="btn btn-primary btn-sm" onclick="openAddressModal(0)">
+                <button type="button" class="btn btn-outline-primary btn-sm" onclick="openAddressModal(0)">
                     <i class="icon-plus3 mr-2"></i> Add New Address
                 </button>
             </div>
@@ -457,10 +459,11 @@
     </div>
 
     <div class="card-body tab-content">
+
         <div class="tab-pane fade show active" id="tab-job-history">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h6 class="mb-0 font-weight-semibold text-info">Position Assignments</h6>
-                <button type="button" class="btn btn-info btn-sm" onclick="openJobModal(0)">
+                <button type="button" class="btn btn-outline-info btn-sm" onclick="openJobModal(0)">
                     <i class="icon-plus3 mr-2"></i> Assign New Position
                 </button>
             </div>
@@ -471,6 +474,8 @@
                         <tr>
                             <th>Position</th>
                             <th>Type</th>
+                            <th>Salary Info</th>
+                            <th>Scale</th>
                             <th>Start Date</th>
                             <th>Status</th>
                             <th class="text-center">Actions</th>
@@ -484,10 +489,26 @@
                                 <tr>
                                     <td class="font-weight-semibold">@job.Position?.Name <br /><small class="text-muted">@job.PositionNumber</small></td>
                                     <td>@job.EmployementType?.Name</td>
+                                    <td>
+                                      
+                                        @if (job.JobPositionSalar != null)
+                                        {
+                                            <span>@job.JobPositionSalar.Salary.ToString("N2")</span>
+                                        }
+                                        else
+                                        {
+
+                                            <span>-</span>
+                                        }
+                                    </td>
+                                    <td>@(job.JobPositionSalar.SalaryScale?.Name ?? "-")</td>
                                     <td>@job.EmployedDate</td>
                                     <td>@(job.IsActive? Html.Raw("<span class='badge badge-success'>Active</span>") : Html.Raw("<span class='badge badge-secondary'>Past</span>"))</td>
                                     <td class="text-center">
                                         <button class="btn btn-link p-0 text-primary" onclick="editJob(@job.Id, @job.JobPositionSalarId, @job.PositionId, @job.EmployementTypeId, '@job.EmployedDate', '@job.EndDate', '@job.PositionNumber', @job.IsActive.ToString().ToLower())"><i class="icon-pencil7"></i></button>
+                                       @*  <button class="list-icons-item text-danger btn-link btn p-0 ml-2" onclick="deleteJob(@job.Id)">
+                                            <i class="icon-trash"></i>
+                                        </button>  *@
                                     </td>
                                 </tr>
                             }
@@ -660,6 +681,7 @@
                 </table>
             </div>
         </div>
+        
         <div class="tab-pane fade" id="tab-marital">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h6 class="mb-0 font-weight-semibold text-danger"><i class="icon-users mr-2"></i> Marital Information</h6>
@@ -739,52 +761,53 @@
 <partial name="_parts/mdl_job" model="Model" />
 
 
-<style>
-    .icon-btn {
-        position: absolute;
-        width: 36px;
-        height: 36px;
-        border-radius: 50%;
-        border: 2px solid #fff;
-        background: #f8f9fa;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: all 0.2s;
-    }
-
-       /*  .icon-btn:hover {
-            background: #fff;
-            transform: scale(1.1);
-        } */
-
-    .camera-btn {
-        left: 50%;
-        bottom: 10px;
-        transform: translateX(-40px);
-        color: #2196F3;
-    }
-
-    .remove-btn {
-        left: 50%;
-        bottom: 10px;
-        transform: translateX(5px);
-        color: #F44336;
-    }
-
-        .remove-btn:disabled {
-            color: #ccc;
-            cursor: not-allowed;
-        }
-
-    /* .nav-tabs-bottom .nav-link.active {
-        border-bottom: 2px solid #2196F3;
-        color: #2196F3;
-    } */
-</style>
 
 @section Scripts {
+    <style>
+        .icon-btn {
+            position: absolute;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        /*  .icon-btn:hover {
+                    background: #fff;
+                    transform: scale(1.1);
+                } */
+
+        .camera-btn {
+            left: 50%;
+            bottom: 10px;
+            transform: translateX(-40px);
+            color: #2196F3;
+        }
+
+        .remove-btn {
+            left: 50%;
+            bottom: 10px;
+            transform: translateX(5px);
+            color: #F44336;
+        }
+
+            .remove-btn:disabled {
+                color: #ccc;
+                cursor: not-allowed;
+            }
+
+        /* .nav-tabs-bottom .nav-link.active {
+                border-bottom: 2px solid #2196F3;
+                color: #2196F3;
+            } */
+    </style>
+
     <script>
        
         function openAddressModal(id) {
@@ -934,28 +957,35 @@
                 });
             }
         }
+        function openJobModal() {
+    $('#jobId').val(0);
+    $('#jobPos').val('');
+    $('#jobSal').val('').prop('disabled', false); // Enable for new
+    $('#jobType').val('');
+    $('#jobStart').val('');
+    $('#jobEnd').val('');
+    $('#jobNo').val('');
+    $('#jobActive').prop('checked', true);
 
-                function openJobModal() {
-            $('#jobId').val(0);
-            $('#jobPos, #jobSal, #jobType, #jobStart, #jobEnd, #jobNo').val('');
-            $('#jobActive').prop('checked', true);
-            $('#jobModalTitle').text('Assign New Position');
-            $('#jobModal').modal('show');
-        }
+    $('#posModalTitle').text('Assign New Position');
+    $('#positionModal').modal('show');
+}
 
-        function editJob(id, salId, posId, typeId, start, end, no, active) {
-            $('#jobId').val(id);
-            $('#jobPos').val(posId);
-            $('#jobSal').val(salId);
-            $('#jobType').val(typeId);
-            $('#jobStart').val(start);
-            $('#jobEnd').val(end);
-            $('#jobNo').val(no);
-            $('#jobActive').prop('checked', active);
-            $('#jobModalTitle').text('Edit Position Assignment');
-            $('#jobModal').modal('show');
-        }
+function editJob(id, salId, posId, typeId, start, end, no, active) {
+    $('#jobId').val(id);
+    $('#jobPos').val(posId);
+    
+    $('#jobSal').val(salId).prop('disabled', true); 
+    
+    $('#jobType').val(typeId);
+    $('#jobStart').val(start);
+    $('#jobEnd').val(end);
+    $('#jobNo').val(no);
+    $('#jobActive').prop('checked', active);
 
+    $('#posModalTitle').text('Edit Position Assignment');
+    $('#positionModal').modal('show');
+}
         function deleteJob(id) {
             if (confirm("Delete this employment record?")) {
                 $.post('/Employees/DeleteJob', { id: id }, function (res) {
@@ -988,7 +1018,8 @@
                 });
             }
         }
-                function calculateDays() {
+           
+        function calculateDays() {
             const start = new Date($('#trFrom').val());
             const end = new Date($('#trTo').val());
             if (start && end && end >= start) {

@@ -192,60 +192,60 @@
 @section Scripts {
 
     <script type="text/javascript">
-        $(this).submit(function (e) {
-            e.preventDefault();
-            var selected = [];
-            $('input:checked').each(function () {
-                if (!isNaN($(this).val())) {
-                    selected.push($(this).val());
-                }
-            });
-            var fd = new FormData();
-            fd.append('name', $("#Name").val());
-            fd.append('Id', $("#Id").val());
-            fd.append('IsActive', $("#IsActive").val());
-            fd.append('selectedMenus', selected);
+        // $(this).submit(function (e) {
+        //     e.preventDefault();
+        //     var selected = [];
+        //     $('input:checked').each(function () {
+        //         if (!isNaN($(this).val())) {
+        //             selected.push($(this).val());
+        //         }
+        //     });
+        //     var fd = new FormData();
+        //     fd.append('name', $("#Name").val());
+        //     fd.append('Id', $("#Id").val());
+        //     fd.append('IsActive', $("#IsActive").val());
+        //     fd.append('selectedMenus', selected);
 
-            $.ajax({
-                cache: false,
-                url: '@Url.Action("Edit", "Roles")',
-                type: 'POST',
-                data: fd,
-                cache: false,
-                async: false,
-                dataType: 'json',
-                processData: false,
-                contentType: false,
-                complete: function (data, textStatus, jqXHR) {
-                    window.location = '/Roles/';
-                }
+        //     $.ajax({
+        //         cache: false,
+        //         url: '@Url.Action("Edit", "Roles")',
+        //         type: 'POST',
+        //         data: fd,
+        //         cache: false,
+        //         async: false,
+        //         dataType: 'json',
+        //         processData: false,
+        //         contentType: false,
+        //         complete: function (data, textStatus, jqXHR) {
+        //             window.location = '/Roles/';
+        //         }
 
-            });
-        });
+        //     });
+        // });
 
-        $(document).ready(function () {
+        // $(document).ready(function () {
 
-            $(".selectAll").change(function () {
-                $("input[name='M_" + $(this).attr('name') + "']").not(this).prop('checked', this.checked);
-            });
+        //     $(".selectAll").change(function () {
+        //         $("input[name='M_" + $(this).attr('name') + "']").not(this).prop('checked', this.checked);
+        //     });
 
-            $(".checkSingle").click(function () {
-                if ($(this).is(":checked")) {
-                    var isAllChecked = 0;
-                    $("input[name='M_" + $(this).attr('name') + "']").each(function () {
-                        if (!this.checked)
-                            isAllChecked = 1;
-                    });
+        //     $(".checkSingle").click(function () {
+        //         if ($(this).is(":checked")) {
+        //             var isAllChecked = 0;
+        //             $("input[name='M_" + $(this).attr('name') + "']").each(function () {
+        //                 if (!this.checked)
+        //                     isAllChecked = 1;
+        //             });
 
-                    if (isAllChecked == 0) {
-                        $("#selecctall_" + $(this).attr('name')).prop("checked", true);
-                    }
-                }
-                else {
-                    $("#selecctall_" + $(this).attr('name')).prop("checked", false);
-                }
-            });
-        });
+        //             if (isAllChecked == 0) {
+        //                 $("#selecctall_" + $(this).attr('name')).prop("checked", true);
+        //             }
+        //         }
+        //         else {
+        //             $("#selecctall_" + $(this).attr('name')).prop("checked", false);
+        //         }
+        //     });
+        // });
 
     </script>
 }

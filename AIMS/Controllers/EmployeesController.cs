@@ -1,4 +1,5 @@
 ﻿using AIMS.Models;
+using AIMS.Utilities;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -18,9 +19,15 @@ namespace AIMS.Controllers
     public class EmployeesController : Controller
     {
         private readonly AIMSContext _context;
-        public EmployeesController(AIMSContext context)
+        private readonly CurrentUser _currentUser;
+        private readonly IHttpContextAccessor _httpContext;
+        private readonly Configurations _config;
+        public EmployeesController(AIMSContext context, CurrentUser currentUser, IHttpContextAccessor httpContext, Configurations config)
         {
             _context = context;
+            _currentUser = currentUser;
+            _httpContext = httpContext;
+            _config = config;
         }
         [HttpPost]
         public IActionResult GetEmployees()
@@ -157,9 +164,9 @@ namespace AIMS.Controllers
        
         public IActionResult Create()
         {
-            ViewData["ActionBy"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName");
+           // ViewData["ActionBy"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName");
             ViewData["SexId"] = new SelectList(_context.Sexes  .Where(x=>x.IsDeleted==false), "Id", "Name");
-            ViewData["StatusId"] = new SelectList(_context.EmployeeStatuses  .Where(x=>x.IsDeleted==false), "Id", "Name");
+            //ViewData["StatusId"] = new SelectList(_context.EmployeeStatuses  .Where(x=>x.IsDeleted==false), "Id", "Name");
             ViewData["TitleId"] = new SelectList(_context.Titles  .Where(x=>x.IsDeleted==false), "Id", "Name");
             return View();
         }
@@ -167,7 +174,7 @@ namespace AIMS.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
-          [Bind("Id,RecordNumber,TitleId,FirstName,MiddleName,LastName,SexId,DateOfBirth,StatusId,CreatedDate,ActionBy,IsActive")]
+          [Bind("Id,RecordNumber,TitleId,FirstName,MiddleName,LastName,SexId,DateOfBirth,CreatedDate,IsActive")]
         Employee employee)
         {
            
@@ -196,15 +203,18 @@ namespace AIMS.Controllers
             {
                 TempData["Error"] = "Duplicate employee detected.";
 
-                ViewData["ActionBy"] = new SelectList(_context.Employees.Where(x => !x.IsDeleted), "Id", "FirstName", employee.ActionBy);
+                //ViewData["ActionBy"] = new SelectList(_context.Employees.Where(x => !x.IsDeleted), "Id", "FirstName", employee.ActionBy);
                 ViewData["SexId"] = new SelectList(_context.Sexes.Where(x => !x.IsDeleted), "Id", "Name", employee.SexId);
-                ViewData["StatusId"] = new SelectList(_context.EmployeeStatuses.Where(x => !x.IsDeleted), "Id", "Name", employee.StatusId);
+               // ViewData["StatusId"] = new SelectList(_context.EmployeeStatuses.Where(x => !x.IsDeleted), "Id", "Name", employee.StatusId);
                 ViewData["TitleId"] = new SelectList(_context.Titles.Where(x => !x.IsDeleted), "Id", "Name", employee.TitleId);
 
                 return View(employee);
             }
             employee.IsActive = true;
-            employee.CreatedDate = DateTime.Now;    
+            employee.CreatedDate = DateTime.Now;
+            employee.ActionBy = _currentUser.GetActionBy();
+            employee.StatusId = 1;
+
             _context.Add(employee);
             await _context.SaveChangesAsync();
 
@@ -227,9 +237,12 @@ namespace AIMS.Controllers
                 TempData["Error"] = "The information you're looking for was not found!";
                 return RedirectToAction("Index");
             }
-            ViewData["ActionBy"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName", employee.ActionBy);
+
+            employee.ActionBy = _currentUser.GetActionBy();
+            employee.StatusId = 1;
+            //ViewData["ActionBy"] = new SelectList(_context.Employees  .Where(x=>x.IsDeleted==false), "Id", "FirstName", employee.ActionBy);
             ViewData["SexId"] = new SelectList(_context.Sexes  .Where(x=>x.IsDeleted==false), "Id", "Name", employee.SexId);
-            ViewData["StatusId"] = new SelectList(_context.EmployeeStatuses  .Where(x=>x.IsDeleted==false), "Id", "Name", employee.StatusId);
+            //ViewData["StatusId"] = new SelectList(_context.EmployeeStatuses  .Where(x=>x.IsDeleted==false), "Id", "Name", employee.StatusId);
             ViewData["TitleId"] = new SelectList(_context.Titles  .Where(x=>x.IsDeleted==false), "Id", "Name", employee.TitleId);
             return View(employee);
         }
@@ -238,7 +251,7 @@ namespace AIMS.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
      int id,
-     [Bind("Id,RecordNumber,TitleId,FirstName,MiddleName,LastName,SexId,DateOfBirth,StatusId,CreatedDate,ActionBy,IsActive")]
+     [Bind("Id,RecordNumber,TitleId,FirstName,MiddleName,LastName,SexId,DateOfBirth,CreatedDate,IsActive")]
     Employee employee)
         {
             if (id != employee.Id)
@@ -274,9 +287,9 @@ namespace AIMS.Controllers
 
             if (!ModelState.IsValid)
             {
-                ViewData["ActionBy"] = new SelectList(_context.Employees.Where(x => !x.IsDeleted), "Id", "FirstName", employee.ActionBy);
+                //ViewData["ActionBy"] = new SelectList(_context.Employees.Where(x => !x.IsDeleted), "Id", "FirstName", employee.ActionBy);
                 ViewData["SexId"] = new SelectList(_context.Sexes.Where(x => !x.IsDeleted), "Id", "Name", employee.SexId);
-                ViewData["StatusId"] = new SelectList(_context.EmployeeStatuses.Where(x => !x.IsDeleted), "Id", "Name", employee.StatusId);
+               // ViewData["StatusId"] = new SelectList(_context.EmployeeStatuses.Where(x => !x.IsDeleted), "Id", "Name", employee.StatusId);
                 ViewData["TitleId"] = new SelectList(_context.Titles.Where(x => !x.IsDeleted), "Id", "Name", employee.TitleId);
                 return View(employee);
             }
@@ -285,6 +298,8 @@ namespace AIMS.Controllers
             {
                 employee.IsActive = true;
                 employee.CreatedDate = DateTime.Now;
+                employee.ActionBy = _currentUser.GetActionBy();
+                employee.StatusId = 1;
                 _context.Update(employee);
                 await _context.SaveChangesAsync();
             }
@@ -646,6 +661,7 @@ namespace AIMS.Controllers
         {
             var item = await _context.EmployeeJobPositionSalaries.FindAsync(id);
             if (item == null) return Json(new { success = false });
+            item.IsActive = false;
             item.IsDeleted = true;
             await _context.SaveChangesAsync();
             return Json(new { success = true });

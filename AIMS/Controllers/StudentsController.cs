@@ -426,6 +426,7 @@ namespace AIMS.Controllers
             GetSelectLists(student);
             return View(student);
         }
+       
         private void GetSelectLists(Student model)
         {
             ViewData["NationalityId"] = new SelectList(_context.Countries.Where(x => x.IsDeleted == false), "Id", "Name", model.NationalityId);

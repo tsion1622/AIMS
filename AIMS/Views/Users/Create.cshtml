@@ -6,103 +6,111 @@
     <div class="card">
         <div class="card-header bg-light header-elements-inline py-2">
             <h5 class="card-title">
-                @Html.Raw(Localization.Get(ViewData["action"].ToString())) | @Html.Raw(Localization.Get(ViewData["pageName"].ToString()))
+                @Html.Raw(Localization.Get(ViewData["action"]?.ToString())) |
+                @Html.Raw(Localization.Get(ViewData["pageName"]?.ToString()))
             </h5>
             <div class="header-elements">
                 @await Html.PartialAsync("Controls/_Common")
             </div>
         </div>
+
         <div class="card-body">
-            <fieldset>
-               @*  <input type="hidden" name="FullName" value="userFullName"/>
-                <div class="form-group">
-                    <label class="form-label font-weight-semibold">
-                        @Html.Raw(Localization.Get("Title"))
-                    </label>
-                    <select name="TitleId" class="select-search">
-                        <option>--Select--</option>
-                        @foreach (var item in (IEnumerable<SelectListItem>)ViewBag.TitleId)
-                        {
-                            <option selected="@item.Selected" value="@item.Value">@item.Text</option>
-                        }
-                    </select>
-                    @Html.ValidationMessageFor(model => model.TitleId)
+            <div class="row">
+                <div class="col-md-6">
+                    <fieldset>
+                        <input type="hidden" name="DefaultLanguageId" id="DefaultLanguageId" />
+
+                        <div class="form-group">
+                            <label class="form-label font-weight-semibold">
+                                @Html.Raw(Localization.Get("Employee"))
+                            </label>
+                            @Html.DropDownListFor(model => model.EmployeeId,
+                            (SelectList)ViewBag.EmployeeId,
+                                                "-- Select Employee --",
+                                                new { @class = "form-control select-search" })
+                        @Html.ValidationMessageFor(model => model.EmployeeId)
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label font-weight-semibold">
+                            @Html.Raw(Localization.Get("MobileNumber"))
+                        </label>
+                        @Html.TextBoxFor(model => model.MobileNumber,
+                                                new { @class = "form-control" })
+                        @Html.ValidationMessageFor(model => model.MobileNumber)
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label font-weight-semibold">
+                            @Html.Raw(Localization.Get("Email"))
+                        </label>
+                        @Html.TextBoxFor(model => model.Email,
+                                                new { @class = "form-control", type = "email" })
+                        @Html.ValidationMessageFor(model => model.Email)
+                    </div>
+                </fieldset>
                 </div>
 
-                <div class="form-group">
-                    <label class="form-label font-weight-semibold">@Html.Raw(Localization.Get("First Name"))</label>
-                    @Html.EditorFor(model => model.FirstName)
-                    @Html.ValidationMessageFor(model => model.FirstName)
-                </div>
-                <div class="form-group">
-                    <label class="form-label font-weight-semibold">@Html.Raw(Localization.Get("Middle Name"))</label>
-                    @Html.EditorFor(model => model.MiddleName)
-                    @Html.ValidationMessageFor(model => model.MiddleName)
-                </div>
-                <div class="form-group">
-                    <label class="form-label font-weight-semibold">@Html.Raw(Localization.Get("Last Name"))</label>
-                    @Html.EditorFor(model => model.LastName)
-                    @Html.ValidationMessageFor(model => model.LastName)
-                </div>
-                <div class="form-group">
-                    <label class="form-label font-weight-semibold">
-                        @Html.Raw(Localization.Get("Sex"))
-                    </label>
-                    <select name="SexId" class="select-search">
-                        <option>--Select--</option>
-                        @foreach (var item in (IEnumerable<SelectListItem>)ViewBag.SexId)
-                        {
-                            <option selected="@item.Selected" value="@item.Value">@item.Text</option>
-                        }
-                    </select>
-                    @Html.ValidationMessageFor(model => model.SexId)
-                </div> *@
-                <div class="form-group">
-                    <label class="form-label font-weight-semibold">@Html.Raw(Localization.Get("MobileNumber"))</label>
-                    @Html.EditorFor(model => model.MobileNumber)
-                    @Html.ValidationMessageFor(model => model.MobileNumber)
-                </div>
+                <div class="col-md-6">
 
-                <div class="form-group">
-                    <label class="form-label font-weight-semibold">@Html.Raw(Localization.Get("Email"))</label>
-                    @Html.EditorFor(model => model.Email)
-                    @Html.ValidationMessageFor(model => model.Email)
+                <fieldset>
+                    <div class="form-group">
+                        <label class="form-label font-weight-semibold">
+                            @Html.Raw(Localization.Get("UserName"))
+                        </label>
+                        @Html.TextBoxFor(model => model.UserName,
+                                                new { @class = "form-control" })
+                        @Html.ValidationMessageFor(model => model.UserName)
+                    </div>
 
-                </div>
+                    <div class="form-group">
+                        <label class="form-label font-weight-semibold">
+                            @Html.Raw(Localization.Get("Password"))
+                        </label>
+                        @Html.PasswordFor(model => model.Password,
+                                                new { @class = "form-control border-dark" })
+                        @Html.ValidationMessageFor(model => model.Password)
+                    </div>
 
-                <div class="form-group">
-                    <label class="form-label font-weight-semibold">@Html.Raw(Localization.Get("UserName"))</label>
-                    @Html.EditorFor(model => model.UserName)
-                    @Html.ValidationMessageFor(model => model.UserName)
+                    <!-- Default Language -->
+                    @*   <div class="form-group">
+                <label class="form-label font-weight-semibold">
+                    @Html.Raw(Localization.Get("Default Language"))
+                </label>
+                @Html.DropDownListFor(model => model.DefaultLanguageId,
+                                (SelectList)ViewBag.DefaultLanguageId,
+                                "-- Select Language --",
+                                new { @class = "form-control select-search" })
+                @Html.ValidationMessageFor(model => model.DefaultLanguageId)
+            </div> *@
+
+                    <div class="form-group">
+                        <div id="strengthMessage"></div>
+                    </div>
+
+                </fieldset>
                 </div>
 
-                <div class="form-group">
-                    <label class="form-label font-weight-semibold">@Html.Raw(Localization.Get("Password"))</label>
-                    @Html.PasswordFor(model => model.Password, new { @class = "form-control border-dark" })
-                    @Html.ValidationMessageFor(model => model.Password)
-
-                </div>
-
-                <div class="form-group">
-                    <div id="strengthMessage"></div>
-                </div>
-
-            </fieldset>
-            <input type="hidden" name="FailureCount" value="0" />
-            <input type="hidden" name="CreatedDate" value="@DateTime.Now" />
-        </div>
-
-        <div class="card-footer">
-
-        </div>
+            </div>
+           
+          
     </div>
+
+    <div class="card-footer text-right">
+      @*   <button type="submit" class="btn btn-primary">
+            @Html.Raw(Localization.Get("Save"))
+        </button> *@
+    </div>
+</div>
 }
 
 @section Scripts {
     <link href="~/Content/js/password_strength/password_strength.css" rel="stylesheet" />
     <script src="~/Content/js/password_strength/password_strength.js"></script>
-    @{await Html.RenderPartialAsync("js/_ValidationScriptsPartial");}
-    @{await Html.RenderPartialAsync("js/_select2");}
+    @{
+        await Html.RenderPartialAsync("js/_ValidationScriptsPartial");
+    }
+    @{
+        await Html.RenderPartialAsync("js/_select2");
+    }
 }
-
-

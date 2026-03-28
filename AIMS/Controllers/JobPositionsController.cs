@@ -448,7 +448,7 @@ namespace AIMS.Controllers
 
         [HttpPost]
         public async Task<IActionResult> AddEmployeeJobPositionSalary(int employeeId, int jobPositionSalaryId, int positionId, int EmployementTypeId
-, string startDate, string positionNumber)
+            , string startDate, string positionNumber)
         {
             await InactivateEmployeeJobPositionSalaries(employeeId);
 

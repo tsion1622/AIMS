@@ -41,7 +41,9 @@ public class AccessFilters : IActionFilter
             string[] exceptions = {
                 "home_login",
                 "home_forgotPassword",
-                "users_login"};
+                "users_login",
+                 "home_index",
+            };
             string actionControllerPer = controllerName.ToLower() + "_" + actionName.ToLower();
             if (exceptions.Any(s => s.ToLower() == actionControllerPer))
             {
@@ -49,7 +51,8 @@ public class AccessFilters : IActionFilter
             }
             else
             {
-                context.Result = new RedirectResult("~/Home/LogIn");
+                //context.Result = new RedirectResult("~/Home/LogIn");
+                context.Result = new RedirectResult("~/Home/Index");
                 return;
             }
         }

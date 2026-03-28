@@ -12,16 +12,16 @@
                 <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
             </div>
 
-            <form id="posForm">
+            <form id="posForm" asp-action="SaveJobPosition" method="post">
                 <div class="modal-body">
-                    <input type="hidden" id="posId" name="Id" value="0" />
+                    <input type="hidden" id="jobId" name="Id" value="0" />
                     <input type="hidden" name="EmployeeId" value="@Model.Id" />
 
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label>Position Type</label>
-                                <select id="posPositionId" name="PositionId" class="form-control" required>
+                                <select id="jobPos" name="PositionId" class="form-control" required>
                                     <option value="">-- Select --</option>
                                     @foreach (var p in ViewBag.Positions)
                                     {
@@ -33,7 +33,7 @@
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label>Job & Salary Scale</label>
-                                <select id="posSalaryId" name="JobPositionSalarId" class="form-control" required>
+                                <select id="jobSal" name="JobPositionSalarId" class="form-control" required>
                                     <option value="">-- Select --</option>
                                     @foreach (var s in ViewBag.JobPositionSalaries)
                                     {
@@ -48,7 +48,7 @@
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label>Employment Type</label>
-                                <select id="posEmpTypeId" name="EmployementTypeId" class="form-control" required>
+                                <select id="jobType" name="EmployementTypeId" class="form-control" required>
                                     <option value="">-- Select --</option>
                                     @foreach (var t in ViewBag.EmploymentTypes)
                                     {
@@ -60,7 +60,7 @@
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label>Position Number</label>
-                                <input type="text" id="posNumber" name="PositionNumber" class="form-control" />
+                                <input type="text" id="jobNo" name="PositionNumber" class="form-control" />
                             </div>
                         </div>
                     </div>
@@ -69,20 +69,20 @@
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label>Employed Date</label>
-                                <input type="text" id="posStartDate" name="EmployedDate" class="form-control daterange-single" required />
+                                <input type="text" id="jobStart" name="EmployedDate" class="form-control daterange-single" required />
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label>End Date (Optional)</label>
-                                <input type="text" id="posEndDate" name="EndDate" class="form-control daterange-single" />
+                                <input type="text" id="jobEnd" name="EndDate" class="form-control daterange-single" />
                             </div>
                         </div>
                     </div>
 
                     <div class="form-check">
                         <label class="form-check-label">
-                            <input type="checkbox" id="posIsActive" name="IsActive" class="form-check-input-styled" checked data-fouc>
+                            <input type="checkbox" id="jobActive" name="IsActive" value="true" class="form-check-input-styled" checked data-fouc>
                             Is Active Position
                         </label>
                     </div>

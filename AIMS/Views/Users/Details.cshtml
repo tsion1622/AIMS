@@ -11,15 +11,23 @@
 }
 
 <partial name="_General" />
+
 <div class="card">
     <div class="card-header bg-light header-elements-inline py-2">
         <h5 class="card-title">
             @Html.Raw(Localization.Get("User Roles"))
         </h5>
+
         <div class="header-elements">
-          
+            <button class="btn btn-outline-success"
+                    data-toggle="modal"
+                    data-target="#modal_addRole">
+                <i class="icon-plus22"></i>
+                @Html.Raw(Localization.Get("Add Role"))
+            </button>
         </div>
     </div>
+
     <div class="card-body p-0">
         <table class="table table-sm table-hover">
             <thead>
@@ -38,12 +46,105 @@
                     </th>
                 </tr>
             </thead>
+
             <tbody>
+
+                @{
+                    int count = 1;
+                }
+
+                @foreach (var role in Model.UserRoles.Where(r => !r.IsDeleted))
+                {
+                    <tr>
+                        <td>
+                            @count
+                        </td>
+
+                        <td>
+                            @role.Role?.Name
+                        </td>
+
+                        <td>
+                            <span class="badge @(role.IsDefault ? "bg-success" : "bg-secondary")">
+                                @(role.IsDefault ? "Yes" : "No")
+                            </span>
+                        </td>
+
+                        <td>
+                            @(role.IsActive ? "Active" : "Inactive")
+                        </td>
+                    </tr>
+
+                    count++;
+                }
+
             </tbody>
+
         </table>
     </div>
 </div>
 
+<div class="modal fade" id="modal_addRole" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <form asp-action="saveRoles" asp-controller="Users" method="post">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="userId" value="@Model.Id" />
+
+                <div class="modal-header mt-0 @AppConfig.Value.BrandColor py-2">
+                    <h4 class="modal-title">
+                        <i class="icon-plus22 mr-1"></i>
+                        @Localization.Get("Assign Role")
+                    </h4>
+                    <a href="#" class="pt-2" data-dismiss="modal">
+                        <i class="icon-cross text-white"></i>
+                    </a>
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            @Localization.Get("Select Role")
+                        </label>
+
+                        <select class="form-control"
+                                name="selectedRoles"
+                                multiple
+                                required>
+
+                            <option value="">---Select---</option>
+
+                            @foreach (var role in (IEnumerable<SelectListItem>)ViewBag.RoleId)
+                            {
+                                int roleId = int.Parse(role.Value);
+
+                                <option value="@role.Value"
+                                        selected="@(Model.UserRoles.Any(r => r.RoleId == roleId))">
+                                    @role.Text
+                                </option>
+                            }
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <input type="submit" class="btn btn-success" value="Save" />
+                    <button type="button" class="btn btn-default" data-dismiss="modal">
+                        Close
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
 @section Scripts {
     @{await Html.RenderPartialAsync("js/_select2");}
     @{await Html.RenderPartialAsync("js/_ValidationScriptsPartial");}

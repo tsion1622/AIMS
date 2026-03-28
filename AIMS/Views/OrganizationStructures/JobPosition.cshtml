@@ -205,7 +205,9 @@
 
                                                         var grossSalary = salary.Salary + increment;
 
-                                                        <tr>
+                                                        var rowClass = !emp.IsActive ? "text-danger" : "";
+
+                                                        <tr class="@rowClass">
                                                             <td>@employeeCount</td>
                                                             <td>@(emp.Employee?.FullName ?? "-")</td>
                                                             <td>@(emp.Position?.Name ?? "-")</td>
@@ -218,20 +220,29 @@
                                                             <td class="text-right">
                                                                 <div class="list-icons">
                                                                     <div class="list-icons-item dropdown">
-                                                                        <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
+                                                                        <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown">
+                                                                            <i class="icon-menu9"></i>
+                                                                        </a>
                                                                         <div class="dropdown-menu dropdown-menu-right">
                                                                             <div class="dropdown-divider"></div>
                                                                             @if (emp.IsActive)
                                                                             {
-                                                                               
-                                                                                <a href="#" class="dropdown-item" onclick="MakeEmployeeJobPostionInactive('@emp.Id')"><i class="icon-check"></i>@Localization.Get("Make Inactive")</a>
+                                                                                <a href="#" class="dropdown-item" onclick="MakeEmployeeJobPostionInactive('@emp.Id')">
+                                                                                    <i class="icon-check"></i>@Localization.Get("Make Inactive")
+                                                                                </a>
                                                                             }
                                                                             else
                                                                             {
-                                                                                <a href="#" class="dropdown-item" onclick="MakeEmployeeJobPostionActive('@emp.Id')"><i class="icon-check"></i>@Localization.Get("Make Active")</a>
+                                                                                <a href="#" class="dropdown-item" onclick="MakeEmployeeJobPostionActive('@emp.Id')">
+                                                                                    <i class="icon-check"></i>@Localization.Get("Make Active")
+                                                                                </a>
                                                                             }
-                                                                            <a href="#" class="dropdown-item" onclick="ShowEmployeeJobPostionSalary('@emp.Id', '@emp.EmployedDate', '@emp.PositionId', '@emp.EmployementTypeId', '@emp.PositionNumber')" data-toggle="modal" data-target="#mdl_editEmployeeJobPostionSalary"><i class="icon-pencil7"></i> @Localization.Get("edit")</a>
-                                                                            <a href="#" class="dropdown-item" onclick="DeleteEmployeeJobPostionSalary('@emp.Id')"><i class="icon-cross2"></i> @Localization.Get("Delete")</a>
+                                                                            <a href="#" class="dropdown-item" onclick="ShowEmployeeJobPostionSalary('@emp.Id', '@emp.EmployedDate', '@emp.PositionId', '@emp.EmployementTypeId', '@emp.PositionNumber')" data-toggle="modal" data-target="#mdl_editEmployeeJobPostionSalary">
+                                                                                <i class="icon-pencil7"></i> @Localization.Get("edit")
+                                                                            </a>
+                                                                            <a href="#" class="dropdown-item" onclick="DeleteEmployeeJobPostionSalary('@emp.Id')">
+                                                                                <i class="icon-cross2"></i> @Localization.Get("Delete")
+                                                                            </a>
                                                                         </div>
                                                                     </div>
                                                                 </div>
@@ -564,6 +575,7 @@
         </div>
     </div>
 </div>
+
 <div id="mdl_editEmployeeJobPostionSalary" class="modal fade" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">

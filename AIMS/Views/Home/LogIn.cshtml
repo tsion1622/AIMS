@@ -1,43 +1,589 @@
 ﻿@model AIMS.LoginViewModel
-
+@using AIMS.ViewModels
 @using Insya.Localization;
 @using Microsoft.Extensions.Options
 @using AIMS.Utilities
-@using AIMS.ViewModels;
 @inject IOptions<AppConfig> AppConfig
 
 
+
+@* 
+
+ <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --bg-navy: #072241; /* deep institutional navy */
+        --accent-gold: #D4AF37; /* warm gold accent */
+        --muted-gray: #9AA4B2;
+        --glass: rgba(255,255,255,0.06);
+        --glass-strong: rgba(255,255,255,0.12);
+        --input-radius: 12px;
+    }
+
+    /* Make this view appear full-bleed *inside* the content area while keeping top nav untouched.
+           The calc value assumes typical navbar height; adjust if your navbar is taller. */
+    .full-bleed-hero {
+        min-height: calc(100vh - 72px);
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 48px 24px;
+        box-sizing: border-box;
+       /*  background: linear-gradient(180deg, rgba(7,34,65,0.82) 0%, rgba(7,34,65,0.72) 60%), url('/images/school-hero.jpg') center/cover no-repeat; */
+        background: linear-gradient(180deg, rgba(10, 9, 50, 0.74) 0%, rgba(7,34,65,0.72) 60%), url('/images/school-hero.jpg') center/cover no-repeat;
+        
+     
+        color: #fff;
+    }
+
+    /* If you prefer plain gradient (no image), uncomment below and remove the url() above
+        .full-bleed-hero {
+            background: linear-gradient(180deg, var(--bg-navy) 0%, #0b2f4a 100%);
+        }
+        */
+
+    .layout-inner {
+        width: 100%;
+        max-width: 1200px;
+        display: grid;
+        grid-template-columns: 1fr 480px;
+        gap: 40px;
+        align-items: center;
+    }
+
+    /* Left: large visual text — keep airy and full-bleed feeling */
+    .hero-left {
+        padding: 8px 12px;
+    }
+
+    .brand-row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    .brand-badge {
+        width: 56px;
+        height: 56px;
+        border-radius: 10px;
+        background: #fff;
+        color: #000;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-family: 'Space Grotesk',sans-serif;
+    }
+
+    .hero-title {
+        font-family: 'Space Grotesk',sans-serif;
+        font-size: clamp(1.8rem, 3.6vw, 3.4rem);
+        line-height: 1.02;
+        margin: 8px 0 12px 0;
+        font-weight: 700;
+    }
+
+    .hero-sub {
+        color: rgba(255,255,255,0.92);
+        max-width: 54ch;
+        margin-bottom: 18px;
+    }
+
+    .features {
+        color: rgba(255,255,255,0.9);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        font-weight: 600;
+    }
+
+    /* Right: form sits directly on the hero — no rectangular card/border */
+    .login-column {
+        padding: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .form-rail {
+        width: 100%;
+        max-width: 420px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    h2.form-title {
+        margin: 0;
+        color: #fff;
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+
+    .subtitle {
+        color: var(--muted-gray);
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-top: 4px;
+    }
+
+    /* Floating glass inputs: subtle, modern, and *no overall card border* */
+    .glass-input {
+        background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+        border: 1px solid rgba(255,255,255,0.08);
+        padding: 12px 14px;
+        border-radius: var(--input-radius);
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.95rem;
+        outline: none;
+        box-shadow: 0 8px 26px rgba(2,6,23,0.12);
+    }
+
+        .glass-input::placeholder { *@
+   @*       /*    color: rgba(255,255,255,0.55);
+            font-weight: 600;
+        }
+
+        .glass-input:focus {
+            border-color: var(--accent-gold);
+            box-shadow: 0 18px 40px rgba(212,175,55,0.08);
+            background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+        }
+
+    .form-label {
+        font-size: 0.72rem;
+        color: rgba(255,255,255,0.9);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 6px;
+        font-weight: 700;
+    }
+
+    .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .remember {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        color: rgba(255,255,255,0.92);
+        font-weight: 700;
+    }
+
+    .link-white {
+        color: rgba(255,255,255,0.95);
+        text-decoration: underline;
+        font-weight: 700;
+        font-size: 0.92rem;
+    }
+
+    .cta {
+        width: 100%;
+        padding: 12px 14px;
+        background: linear-gradient(90deg, var(--accent-gold), #b78f2d);
+        color: #081014;
+        border-radius: 12px;
+        font-weight: 900;
+        text-transform: uppercase;
+        border: none;
+        cursor: pointer;
+        letter-spacing: 1px;
+        box-shadow: 0 18px 40px rgba(212,175,55,0.12);
+    }
+
+        .cta:hover {
+            transform: translateY(-1px);
+        }
+
+    .disclaimer {
+        color: rgba(255,255,255,0.85);
+        font-size: 0.78rem;
+        text-align: center;
+        margin-top: 8px;
+    }
+
+    .validation {
+        color: #ffb4b4;
+        font-size: 0.85rem;
+        margin-top: 4px;
+    }
+
+    @@media (max-width: 980px) { */
+     /*    .layout-inner
+
+    {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+
+    .full-bleed-hero {
+        padding: 28px 18px;
+        min-height: calc(100vh - 64px);
+    }
+
+    .hero-title {
+        font-size: 2rem;
+    }
+
+    }
+</style> *@
+
+@* <div class="full-bleed-hero" role="main" aria-labelledby="loginHeading">
+    <div class="layout-inner">
+        <div class="hero-left" aria-hidden="false">
+            <div class="brand-row">
+                <div class="brand-badge" aria-hidden="true">
+
+                    <i class="icon-graduation2 icon-3x">
+
+                    </i>
+                </div>
+                <div>
+                    <div style="font-weight:800">AIMS Academy</div>
+                    <div style="font-size:0.9rem;color:rgba(255,255,255,0.92)">Institutional Management System</div>
+                </div>
+            </div>
+
+            <h1 class="hero-title">A modern school platform — reliable, secure, and clear.</h1>
+
+            <p class="hero-sub">Bring attendance, grades, timetables and administration together. Fast onboarding for staff and students, secure access for administrators.</p>
+
+            <div class="features">
+                • Role-based access & audit trails<br />
+                • Clear reporting and analytics<br />
+                • Centralized student & staff lifecycle
+            </div>
+        </div>
+
+        <div class="login-column" aria-labelledby="loginHeading">
+            <form asp-action="LogIn" asp-controller="Users" method="post" class="form-rail" novalidate>
+                <div>
+                    <h2 id="loginHeading" class="form-title">Portal Access</h2>
+                    <div class="subtitle">Sign in to continue</div>
+                </div>
+
+                <input type="hidden" name="Headedto" value="@TempData["Headedto"]" />
+
+                <label class="form-label" for="UserName">User ID</label>
+                @Html.TextBoxFor(m => m.UserName, new { @class = "glass-input", @id = "UserName", @placeholder = "username or student/employee id", @autocomplete = "username", @aria_label = "User ID" })
+                <div class="validation">@Html.ValidationMessageFor(m => m.UserName)</div>
+
+                <label class="form-label" for="Password">Password</label>
+                @Html.PasswordFor(m => m.Password, new { @class = "glass-input", @id = "Password", @placeholder = "Password", @autocomplete = "current-password", @aria_label = "Password" })
+                <div class="validation">@Html.ValidationMessageFor(m => m.Password)</div>
+
+                <input type="hidden" name="FingerPrint" id="FingerPrint" />
+                <input type="hidden" name="UserAgent" id="UserAgent" />
+                <input type="hidden" name="Platform" id="Platform" />
+                <input type="hidden" name="Browser" id="Browser" />
+                <input type="hidden" name="TimeZone" id="TimeZone" />
+
+                <div class="row">
+                    <label class="remember"><input type="checkbox" name="Remember" style="width:16px;height:16px;border-radius:3px;"> Remember me</label>
+                    <a class="link-white" href="@Url.Action("ForgotPassword")">Forgot password?</a>
+                </div>
+
+                <button type="submit" class="cta" aria-label="Sign in to AIMS">Sign In</button>
+
+                <div class="disclaimer">Authorized users only. Activity is logged for compliance.</div>
+            </form>
+        </div>
+    </div>
+</div> */ *@
+
+
 @{
-    ViewBag.Title = "Login";
+    ViewBag.Title = "AIMS | Institutional Portal";
     Layout = "_Front";
 }
 
-<div class="login-form">
-    <div class="card mb-0">
-        <div class="card-body">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 
-            <form asp-action="LogIn" asp-controller="Users">
+<style>
+    :root {
+        --bg-navy: #072241;
+        --accent-gold: #D4AF37;
+        --muted-gray: #9AA4B2;
+        --glass: rgba(255, 255, 255, 0.05);
+        --glass-border: rgba(255, 255, 255, 0.1);
+        --input-radius: 12px;
+    }
+
+    body {
+        margin: 0;
+        background-color: var(--bg-navy);
+        overflow-x: hidden;
+    }
+
+    .full-bleed-hero {
+        min-height: calc(100vh - 72px);
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 60px 24px;
+        /* Advanced overlay for better text readability */
+        background: linear-gradient(135deg, rgba(7, 34, 65, 0.9) 0%, rgba(10, 9, 50, 0.8) 100%), 
+                    url('/images/school-hero.jpg') center/cover no-repeat;
+        color: #fff;
+    }
+
+    .layout-inner {
+        width: 100%;
+        max-width: 1240px;
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 80px;
+        align-items: center;
+    }
+
+    /* --- Left Side Content --- */
+    .hero-left {
+        animation: fadeInRight 0.8s ease-out;
+    }
+
+    .brand-row {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        margin-bottom: 24px;
+    }
+
+    .brand-badge {
+        width: 64px;
+        height: 64px;
+        border-radius: 14px;
+        background: #fff;
+        color: var(--bg-navy);
+        display: grid;
+        place-items: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    .brand-badge i { font-size: 2rem; }
+
+    .hero-title {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: clamp(2.2rem, 4vw, 3.8rem);
+        line-height: 1.1;
+        margin-bottom: 20px;
+        font-weight: 700;
+        background: linear-gradient(to right, #fff 60%, var(--accent-gold));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .hero-sub {
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 1.15rem;
+        line-height: 1.6;
+        max-width: 500px;
+        margin-bottom: 32px;
+    }
+
+    .features {
+        display: grid;
+        gap: 16px;
+    }
+
+    .feature-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 500;
+        color: rgba(255,255,255,0.9);
+    }
+
+    .feature-item i {
+        color: var(--accent-gold);
+        font-size: 0.9rem;
+    }
+
+    /* --- Right Side: The Form --- */
+    .login-column {
+        position: relative;
+    }
+
+    .form-rail {
+        background: rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(15px);
+        -webkit-backdrop-filter: blur(15px);
+        padding: 45px;
+        border-radius: 24px;
+        border: 1px solid var(--glass-border);
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        animation: fadeInUp 0.8s ease-out;
+    }
+
+    .form-header { margin-bottom: 32px; }
+
+    h2.form-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-bottom: 4px;
+        font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .subtitle {
+        color: var(--muted-gray);
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+    }
+
+    .input-group {
+        margin-bottom: 20px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .form-label {
+        font-size: 0.75rem;
+        color: var(--accent-gold);
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        margin-bottom: 8px;
+        font-weight: 700;
+    }
+
+    .glass-input {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--glass-border);
+        padding: 14px 18px;
+        border-radius: var(--input-radius);
+        color: #fff;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .glass-input:focus {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: var(--accent-gold);
+        outline: none;
+        box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.1);
+    }
+
+    .row-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 10px 0 25px 0;
+    }
+
+    .remember {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.9rem;
+        cursor: pointer;
+    }
+
+    .link-gold {
+        color: var(--accent-gold);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .link-gold:hover { text-decoration: underline; }
+
+    .cta {
+        width: 100%;
+        padding: 16px;
+        background: linear-gradient(90deg, #D4AF37, #B78F2D);
+        color: #072241;
+        border: none;
+        border-radius: var(--input-radius);
+        font-family: 'Space Grotesk', sans-serif;
+        font-weight: 700;
+        font-size: 1rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .cta:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(212, 175, 55, 0.3);
+    }
+
+    .disclaimer {
+        margin-top: 20px;
+        font-size: 0.75rem;
+        color: var(--muted-gray);
+        text-align: center;
+    }
+
+    /* Animations */
+    @@keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @@keyframes fadeInRight {
+        from { opacity: 0; transform: translateX(-20px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+
+    @@media (max-width: 980px) {
+        .layout-inner { grid-template-columns: 1fr; gap: 40px; text-align: center; }
+        .hero-left { display: flex; flex-direction: column; align-items: center; }
+        .brand-row { justify-content: center; }
+        .form-rail { padding: 30px; }
+    }
+</style>
+
+<div class="full-bleed-hero">
+    <div class="layout-inner">
+        <div class="hero-left">
+            <div class="brand-row">
+                <div class="brand-badge">
+                    <i class="icon-graduation2"></i>
+                </div>
+                <div class="brand-info">
+                    <div style="font-weight:800; font-size: 1.2rem; letter-spacing: 1px;">AIMS ACADEMY</div>
+                    <div style="font-size:0.8rem; color: var(--accent-gold); font-weight: 600; text-transform: uppercase;">Institutional Management System</div>
+                </div>
+            </div>
+
+            <h1 class="hero-title">Empowering the next generation of academic excellence.</h1>
+
+            <p class="hero-sub">Unified intelligence for staff, students, and administrators. Manage your entire institutional lifecycle with precision.</p>
+
+            <div class="features">
+                <div class="feature-item"><i class="fas fa-check-circle"></i> Role-based access & biometric audit trails</div>
+                <div class="feature-item"><i class="fas fa-check-circle"></i> Real-time institutional analytics</div>
+                <div class="feature-item"><i class="fas fa-check-circle"></i> Secure, encrypted data infrastructure</div>
+            </div>
+        </div>
+
+        <div class="login-column">
+            <form asp-action="LogIn" asp-controller="Users" method="post" class="form-rail" novalidate>
+                <div class="form-header">
+                    <h2 class="form-title">Portal Access</h2>
+                    <div class="subtitle">Secure Authentication Required</div>
+                </div>
+
                 <input type="hidden" name="Headedto" value="@TempData["Headedto"]" />
-                <div class="text-center mb-3">
-                    <i class="icon-key icon-2x text-slate-600 border-slate-600 border-3 rounded-round p-3 mb-3 mt-1"></i>
-                    <h5 class="mb-0">@Html.Raw(Localization.Get("logintoyouraccount"))</h5>
-                    <span class="d-block text-muted">@Html.Raw(Localization.Get("enteryourcredentialsbelow"))</span>
+
+                <div class="input-group">
+                    <label class="form-label" for="UserName">Institutional ID</label>
+                    @Html.TextBoxFor(m => m.UserName, new { @class = "glass-input", @placeholder = "Username or ID", @autocomplete = "username" })
+                    <div class="validation">@Html.ValidationMessageFor(m => m.UserName)</div>
                 </div>
 
-                <div class="form-group form-group-feedback form-group-feedback-left">
-                    @Html.TextBoxFor(model => model.UserName, new { @class = "form-control", @autocomplete = "off", @placeholder = "User Name" })
-                    <div class="form-control-feedback">
-                        <i class="icon-user text-muted"></i>
-                    </div>
-                    @Html.ValidationMessageFor(model => model.UserName)
-                </div>
-
-                <div class="form-group form-group-feedback form-group-feedback-left">
-                    @Html.PasswordFor(model => model.Password, new { @class = "form-control", @autocomplete = "off", @placeholder = "Password" })
-                    <div class="form-control-feedback">
-                        <i class="icon-lock2 text-muted"></i>
-                    </div>
-                    @Html.ValidationMessageFor(model => model.Password)
+                <div class="input-group">
+                    <label class="form-label" for="Password">Security Password</label>
+                    @Html.PasswordFor(m => m.Password, new { @class = "glass-input", @placeholder = "••••••••", @autocomplete = "current-password" })
+                    <div class="validation">@Html.ValidationMessageFor(m => m.Password)</div>
                 </div>
 
                 <input type="hidden" name="FingerPrint" id="FingerPrint" />
@@ -45,27 +591,47 @@
                 <input type="hidden" name="Platform" id="Platform" />
                 <input type="hidden" name="Browser" id="Browser" />
                 <input type="hidden" name="TimeZone" id="TimeZone" />
-                <div class="form-group">
-                    <button type="submit" class="btn @AppConfig.Value.BrandColor btn-block">@Html.Raw(Localization.Get("signin")) <i class="icon-circle-right2 ml-2"></i></button>
+
+                <div class="row-actions">
+                    <label class="remember">
+                        <input type="checkbox" name="Remember" style="accent-color: var(--accent-gold); width:18px; height:18px;"> 
+                        Remember me
+                    </label>
+                    <a class="link-gold" href="@Url.Action("ForgotPassword")">Reset Access?</a>
+                </div>
+
+                <button type="submit" class="cta">Authorize & Sign In</button>
+
+                <div class="disclaimer">
+                    <i class="fas fa-shield-alt" style="margin-right: 5px;"></i> 
+                    Protected by AIMS Security Infrastructure.
                 </div>
             </form>
-
-            <div class="text-center">
-                <a href="@Url.Action("ForgotPassword")">@Html.Raw(Localization.Get("forgotpassword"))</a>
-            </div>
         </div>
     </div>
 </div>
 
+
 @section Scripts {
+    <script>
+        (function () {
+            try {
+                var ua = navigator.userAgent || '';
+                var platform = navigator.platform || '';
+                var tz = Intl && Intl.DateTimeFormat ? Intl.DateTimeFormat().resolvedOptions().timeZone : (new Date()).getTimezoneOffset();
+                var m = ua.match(/(Edg|OPR|Chrome|CriOS|Firefox|Safari|MSIE|Trident)\/?\s*([\d.]+)/i) || [];
+                var browser = (m[1] ? (m[1] + (m[2] ? ' ' + m[2] : '')) : 'Unknown');
 
-    <script src="~/Content/js/fingerprint2.js"></script>
-    <script src="~/Content/js/ua-parser.min.js"></script>
-    <script type="text/javascript">
-        var lip;
-        try { getUserIP(function (ip) { lip = ip; }); } catch (e) { lip = "L-IP_DNYD"; }
-        function getUserIP(onNewIP) { var myPeerConnection = window.RTCPeerConnection || window.mozRTCPeerConnection || window.webkitRTCPeerConnection; var pc = new myPeerConnection({ iceServers: [] }), noop = function () { }, localIPs = {}, ipRegex = /([0-9]{1,3}(\.[0-9]{1,3}){3}|[a-f0-9]{1,4}(:[a-f0-9]{1,4}){7})/g, key; function iterateIP(ip) { if (!localIPs[ip]) onNewIP(ip); localIPs[ip] = true } pc.createDataChannel(""); pc.createOffer().then(function (sdp) { sdp.sdp.split("\n").forEach(function (line) { if (line.indexOf("candidate") < 0) return; line.match(ipRegex).forEach(iterateIP) }); pc.setLocalDescription(sdp, noop, noop) })["catch"](function (reason) { }); pc.onicecandidate = function (ice) { if (!ice || !ice.candidate || !ice.candidate.candidate || !ice.candidate.candidate.match(ipRegex)) return; ice.candidate.candidate.match(ipRegex).forEach(iterateIP) } }
-        var fingerprintReport = function () { Fingerprint2.get(function (components) { var fpn = Fingerprint2.x64hash128(components.map(function (pair) { return pair.value }).join(), 31); document.querySelector("#FingerPrint").value = fpn; document.querySelector("#UserAgent").value = components[0].value; var parser = new UAParser(components[0].value); var result = parser.getResult(); document.querySelector("#Platform").value = result.os.name + ' ' + result.os.version + '-' + lip + '/'; document.querySelector("#Browser").value = result.browser.name + ' ' + result.browser.version; document.querySelector("#TimeZone").value = components[8].value; }) }; var cancelId; var cancelFunction; if (window.requestIdleCallback) { cancelId = requestIdleCallback(fingerprintReport); cancelFunction = cancelIdleCallback } else { cancelId = setTimeout(fingerprintReport, 500); cancelFunction = clearTimeout; }
+                document.getElementById('UserAgent').value = ua;
+                document.getElementById('Platform').value = platform;
+                document.getElementById('Browser').value = browser;
+                document.getElementById('TimeZone').value = tz;
+
+                var seed = ua + '|' + platform + '|' + (screen.width || 0) + 'x' + (screen.height || 0) + '|' + tz;
+                var hash = 5381;
+                for (var i = 0; i < seed.length; i++) { hash = ((hash << 5) + hash) + seed.charCodeAt(i); }
+                document.getElementById('FingerPrint').value = 'fp_' + (hash >>> 0).toString(36);
+            } catch (e) { /* silent */ }
+        })();
     </script>
-
 }

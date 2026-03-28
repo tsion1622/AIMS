@@ -24,7 +24,7 @@ namespace AIMS.Controllers
         }
         public ActionResult Index(string Sorting_Order, string Search_Data, string Filter_Value, int? Page_No,string SizeOfPage)
         {
-            var roles = _context.Roles.Where(s => s.IsDeleted == false);
+            var roles = _context.Roles.Where(s => s.IsActive==true);
             
             if (Search_Data != null)
             {
@@ -73,7 +73,9 @@ namespace AIMS.Controllers
         {
             Role role = new Role
             {
-                Name = name
+                Name = name,
+                IsActive = true,
+                IsDeleted = false
             };
 
             _context.Roles.Add(role);
@@ -120,34 +122,51 @@ namespace AIMS.Controllers
         [HttpPost]
         public ActionResult Edit(int Id, string name, string selectedMenus, bool IsActive)
         {
+           
+            var role = _context.Roles.Find(Id);
+            if (role == null) return NotFound();
+
             if (ModelState.IsValid)
             {
-                var roleMenus = _context.RolesMenus.Where(rm => rm.RoleId == Id);
-                _context.RolesMenus.RemoveRange(roleMenus);
-                _context.SaveChanges();
-                var RoleMenu = _context.RolesMenus;
-                List<string> mns = new List<string>();
-                mns.AddRange(selectedMenus.Split(',').ToList<string>());
-                foreach (string rm in mns)
+                try
                 {
-                    RolesMenu newRoleMenu = new RolesMenu();
-                    newRoleMenu.RoleId = Id;
-                    newRoleMenu.MenuId = int.Parse(rm);
-                    newRoleMenu.IsActive = true;
-                    RoleMenu.Add(newRoleMenu);
+                    
+                    var oldMenus = _context.RolesMenus.Where(rm => rm.RoleId == Id);
+                    _context.RolesMenus.RemoveRange(oldMenus);
+
+                    if (!string.IsNullOrEmpty(selectedMenus))
+                    {
+                        var menuIds = selectedMenus.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                        foreach (var mId in menuIds)
+                        {
+                            _context.RolesMenus.Add(new RolesMenu
+                            {
+                                RoleId = Id,
+                                MenuId = int.Parse(mId),
+                                IsActive = true
+                            });
+                        }
+                    }
+
+                    role.Name = name;
+                    role.IsActive = IsActive;
+
+                    _context.SaveChanges();
+
+                    TempData["Success"] = "Updated Successfully";
+                    return RedirectToAction("Index");
                 }
-                Role role = _context.Roles.Find(Id);
-                role.Name = name;
-                role.IsActive = IsActive;
-                _context.Update(role);
-                _context.SaveChanges();
-                TempData["Success"] = "OSC";
-                return RedirectToAction("Index");
+                catch (Exception ex)
+                {
+                    ModelState.AddModelError("", "Error saving changes: " + ex.Message);
+                }
             }
+
             ViewBag.Applications = _context.Applications
-                 .Include(x => x.MenuCategories).ThenInclude(x => x.Menus)
-                .Where(x => x.IsDeleted == false);
-            return View();
+                .Include(x => x.MenuCategories).ThenInclude(x => x.Menus)
+                .Where(x => x.IsDeleted == false).ToList();
+
+            return View(role); 
         }
 
         public ActionResult Delete(int? id)

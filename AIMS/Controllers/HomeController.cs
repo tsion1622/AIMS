@@ -42,12 +42,12 @@ namespace AIMS.Controllers
         {
             var _session=_httpContext.HttpContext.Session;
             ViewBag.MenuTypeId = 1;
-            var userId = HttpContext.Session.GetInt32("UserId");
+            //var userId = HttpContext.Session.GetInt32("UserId");
 
-            if (userId==null)
-            {
-                return RedirectToAction("Login", "Home");
-            }
+            //if (userId==null)
+            //{
+            //    return RedirectToAction("Login", "Home");
+            //}
             var applicationCode= _session.GetString("ApplicationCode");
             if (applicationCode!=null)
             {
