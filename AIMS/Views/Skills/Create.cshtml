@@ -1,6 +1,6 @@
-﻿@model AIMS.Models.GradeLevel
+﻿@model AIMS.Models.Skill
 @{
-    ViewData["Title"] = "Create - GradeLevel";
+    ViewData["Title"] = "Create - Skill";
 }
 <form asp-action="Create">
     <div class="card">
@@ -18,10 +18,6 @@
                     <label asp-for="Name" class="form-label"></label>
                     <input asp-for="Name" class="form-control" autocomplete="off" />
                     <span asp-validation-for="Name" class="text-danger"></span>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="PreviousGradeLevelId" class="form-label"></label>
-                    <select asp-for="PreviousGradeLevelId" class="form-control select" asp-items="ViewBag.PreviousGradeLevelId"><option value="">---Select---</option></select>
                 </div>
                 </div>
             </div>

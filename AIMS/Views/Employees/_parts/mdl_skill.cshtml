@@ -4,6 +4,37 @@
 @using AIMS.ViewModels;
 @inject IOptions<AppConfig> AppConfig
 
+<div class="row">
+    @if (Model.EmployeeSkills != null && Model.EmployeeSkills.Any(s => !s.IsDeleted))
+    {
+        foreach (var skill in Model.EmployeeSkills.Where(s => !s.IsDeleted))
+        {
+            <div class="col-md-6 mb-3">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="font-weight-semibold">@skill.Skill?.Name</span>
+                    <div class="list-icons">
+                        <button class="list-icons-item text-primary btn-link btn p-0 font-size-xs" onclick="editSkill(@skill.Id, @skill.SkillId, @skill.YearsOfExperiences, '@skill.Memo', @skill.IsActive.ToString().ToLower())"><i class="icon-pencil7"></i></button>
+                        <button class="list-icons-item text-danger btn-link btn p-0 ml-1 font-size-xs" onclick="deleteSkill(@skill.Id)"><i class="icon-trash"></i></button>
+                    </div>
+                </div>
+                <div class="progress" style="height: 0.5rem;" title="@skill.YearsOfExperiences Years">
+                    @{
+                        var percentage = Math.Min((skill.YearsOfExperiences / 10.0) * 100, 100);
+                    }
+                    <div class="progress-bar bg-success" style="width: @percentage%"></div>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <small class="text-muted">@skill.YearsOfExperiences Years</small>
+                    <small class="text-muted italic text-truncate" style="max-width: 150px;">@skill.Memo</small>
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="col-12 text-center text-muted py-2">No skills listed.</div>
+    }
+</div>
 
 
 <div id="skillModal" class="modal fade" tabindex="-1">

@@ -1,6 +1,7 @@
-﻿@model IEnumerable<AIMS.Models.Subject>
+@model IEnumerable<AIMS.Models.Subject>
 @{
 	ViewData["Title"] = "List of Subject";
+    Context.Items["ShowBatchSelector"] = true;
 }
 <div class="card">
     <div class="card-header bg-light header-elements-inline py-2">

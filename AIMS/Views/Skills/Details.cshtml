@@ -1,6 +1,6 @@
-﻿@model AIMS.Models.GradeLevel
+﻿@model AIMS.Models.Skill
 @{
-    ViewData["Title"] = "GradeLevel - Details";
+    ViewData["Title"] = "Skill - Details";
 }
 <div class="card">
     <div class="card-header bg-light header-elements-inline py-2">
@@ -27,14 +27,6 @@
                         </td>
                         <th>
                             @Html.DisplayFor(model => model.IsActive)
-                        </th>
-                    </tr>
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.PreviousGradeLevel)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.PreviousGradeLevel.Name)
                         </th>
                     </tr>
                 </table>

@@ -1,4 +1,4 @@
-﻿using AIMS.Models;
+using AIMS.Models;
 using AIMS.Utilities;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Mvc;
@@ -431,12 +431,20 @@ namespace AIMS.Controllers
         public async Task<IActionResult> Approve(int id, string memo)
         {
             var submission = await _context.GradeSubmissions
+                .OrderByDescending(x => x.Id)
                 .FirstOrDefaultAsync(x => x.InstructionAllocationId == id && !x.IsDeleted);
 
             if (submission == null)
             {
-                TempData["Error"] = "Submission not found!";
-                return RedirectToAction("ApprovalList");
+                submission = new GradeSubmission
+                {
+                    InstructionAllocationId = id,
+                    SubmissionDate = DateTime.Now,
+                    SubmittedBy = _currentUser.GetActionBy(),
+                    IsActive = true,
+                    IsDeleted = false
+                };
+                _context.GradeSubmissions.Add(submission);
             }
 
             var allocation = await _context.InstructorAllocations
@@ -527,12 +535,20 @@ namespace AIMS.Controllers
             }
 
             var submission = await _context.GradeSubmissions
+                .OrderByDescending(x => x.Id)
                 .FirstOrDefaultAsync(x => x.InstructionAllocationId == id && !x.IsDeleted);
 
             if (submission == null)
             {
-                TempData["Error"] = "Submission not found!";
-                return RedirectToAction("ApprovalList");
+                submission = new GradeSubmission
+                {
+                    InstructionAllocationId = id,
+                    SubmissionDate = DateTime.Now,
+                    SubmittedBy = _currentUser.GetActionBy(),
+                    IsActive = true,
+                    IsDeleted = false
+                };
+                _context.GradeSubmissions.Add(submission);
             }
 
             var allocation = await _context.InstructorAllocations

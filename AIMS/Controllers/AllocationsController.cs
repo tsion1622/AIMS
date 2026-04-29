@@ -1,4 +1,4 @@
-﻿using AIMS.Models;
+using AIMS.Models;
 using AIMS.Utilities;
 using ClosedXML.Excel;
 using DocumentFormat.OpenXml.Drawing.Diagrams;
@@ -76,6 +76,12 @@ namespace AIMS.Controllers
                 .Where(a => a.UserId == _currentUser.GetUserId() && a.IsActive && !a.IsDeleted)
                 .AsQueryable();
 
+            int batchId = HttpContext.Session.GetInt32("BatchId") ?? 0;
+            int sectionId = HttpContext.Session.GetInt32("SectionId") ?? 0;
+
+            if (batchId > 0) query = query.Where(a => a.BatchId == batchId);
+            if (sectionId > 0) query = query.Where(a => a.SectionId == sectionId);
+
             if (!string.IsNullOrWhiteSpace(search))
             {
                 query = query.Where(a =>
@@ -131,6 +137,12 @@ namespace AIMS.Controllers
                 .Include(a => a.Subject)
                 .AsQueryable();
 
+            int batchId = HttpContext.Session.GetInt32("BatchId") ?? 0;
+            int sectionId = HttpContext.Session.GetInt32("SectionId") ?? 0;
+
+            if (batchId > 0) query = query.Where(a => a.BatchId == batchId);
+            if (sectionId > 0) query = query.Where(a => a.SectionId == sectionId);
+
             query = SearchAndSort(query, search, sortOrder);
 
             var (pagedQuery, totalCount) = await PaginateAsync(query, currentPage, limit);
@@ -171,6 +183,12 @@ namespace AIMS.Controllers
                 .Where(a => a.UserId == _currentUser.GetActionBy() && a.GradeSubmissions.Any(x => x.ApprovalStatusId == 2 && !x.IsDeleted) && !a.IsDeleted)
                 .AsQueryable();
 
+            int batchId = HttpContext.Session.GetInt32("BatchId") ?? 0;
+            int sectionId = HttpContext.Session.GetInt32("SectionId") ?? 0;
+
+            if (batchId > 0) query = query.Where(a => a.BatchId == batchId);
+            if (sectionId > 0) query = query.Where(a => a.SectionId == sectionId);
+
             query = SearchAndSort(query, search, sortOrder);
             var (pagedQuery, totalCount) = await PaginateAsync(query, currentPage, limit);
 
@@ -207,6 +225,12 @@ namespace AIMS.Controllers
                 .Include(a => a.Subject)
                 .Where(a => a.UserId == _currentUser.GetActionBy() && a.GradeSubmissions.Any(x => x.ApprovalStatusId == 3 && !x.IsDeleted) && !a.IsDeleted)
                 .AsQueryable();
+
+            int batchId = HttpContext.Session.GetInt32("BatchId") ?? 0;
+            int sectionId = HttpContext.Session.GetInt32("SectionId") ?? 0;
+
+            if (batchId > 0) query = query.Where(a => a.BatchId == batchId);
+            if (sectionId > 0) query = query.Where(a => a.SectionId == sectionId);
 
             query = SearchAndSort(query, search, sortOrder);
             var (pagedQuery, totalCount) = await PaginateAsync(query, currentPage, limit);

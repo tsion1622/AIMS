@@ -5,198 +5,116 @@
     GetAcademicYears();
     GetSections();
 
-
-    /* Academic Year Change */
-    $("#AcademicYearId").on("change", function () {
-        GetBatches($("#AcademicYearId").val());
+    /* Academic Year Change (Delegated event) */
+    $(document).on("change", "#AcademicYearId", function () {
+        GetBatches($(this).val());
     });
 
-
-    /* Section Change */
     $("#BatchSectionId").on("change", function () {
-
-        var sectionId = $("#BatchSectionId").val();
-
+        var sectionId = $(this).val();
         $.ajax({
             cache: false,
             type: "POST",
             url: "/Batches/SelectSections",
-            async: false,
             data: { id: sectionId },
-
-            success: function (data) {
-                $("#BatchSectionId").val(data);
+            success: function () {
+                GetSections();
             },
-
             error: function () {
-                alert("errr61hg");
+                alert("Error selecting section");
             }
         });
-
-        location.reload();
     });
 
-
-    /* Get Academic Years */
     function GetAcademicYears() {
-
         $.ajax({
-            cache: false,
             type: "POST",
             url: "/Batches/GetAcademicYears",
-            async: false,
-
             success: function (data) {
+                $("#AcademicYearId").empty();
+                var options = '<option value="">Select Academic Year</option>';
 
-                var options = "";
-
+                // Use 'id' and 'name' lowercase!
                 $.each(data.academicYears, function (index, item) {
-                    options += '<option value="' + item.Id + '">' + item.Name + "</option>";
+                    options += `<option value="${item.id}">${item.name}</option>`;
                 });
 
                 $("#AcademicYearId").append(options);
-                $("#AcademicYearId").val(data.SelectedAcademicYearId);
-
-                GetBatches(data.SelectedAcademicYearId);
-            },
-
-            error: function () {
-                alert("Academic year not found");
+                $("#AcademicYearId").val(data.selectedAcademicYearId);
+                GetBatches(data.selectedAcademicYearId);
             }
         });
     }
 
-
-
-    /* Get Batches */
-    function GetBatches(AcademicYearId) {
-
-        $("#Tab_Batch").empty();
-        $("#Tab_Content_Batch").empty();
-
+    function GetBatches(yearId) {
+        if (!yearId) return;
         $.ajax({
-            cache: false,
             type: "POST",
             url: "/Batches/GetBatches",
-            async: false,
-            data: { AcademicYearId: AcademicYearId },
-
+            data: { AcademicYearId: yearId },
             success: function (data) {
+                $("#Tab_Batch, #Tab_Content_Batch").empty();
 
-                /* Create Tabs */
-                var stream = "";
-
-                $.each(data, function (index, item) {
-
-                    stream +=
-                        '<li class="nav-item">' +
-                        '<a class="nav-link" id="' + item.id + '-tab" data-toggle="tab" href="#app_' + item.id + '" role="tab">' +
-                        item.name +
-                        "</a></li>";
-                });
-
-                $("#Tab_Batch").append(stream);
-
-
-                /* Create Tab Content */
                 $.each(data, function (index, stream) {
+                    // TABS
+                    $("#Tab_Batch").append(`
+                    <li class="nav-item">
+                        <a class="nav-link ${index === 0 ? 'active' : ''}" 
+                           data-toggle="tab" href="#pane_${stream.id}">${stream.name}</a>
+                    </li>`);
 
-                    var tabPane =
-                        '<div class="tab-pane" id="app_' + stream.id + '" role="tabpanel">' +
-                        '<ul class="list-group list-group-unbordered">';
+                    // CONTENT
+                    var listItems = "";
+                    if (stream.batches && stream.batches.length > 0) {
+                        $.each(stream.batches, function (i, b) {
+                            var sectionOpts = b.sections.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
 
-                    $.each(stream.batches, function (index, batch) {
-
-                        var sections = "";
-
-                        $.each(batch.sections, function (index, section) {
-                            sections += `<option value="${section.id}">${section.name}</option>`;
-                        });
-
-                        sections += `<option value="">None</option>`;
-
-                        tabPane +=
-                            `<li class="list-group-item">
+                            listItems += `
+                            <li class="list-group-item">
                                 <form action="/Batches/SelectBatch" method="post">
-
-                                    <div class="row">
-
-                                        <div class="col-md-7">
-                                            <input type="hidden" name="BatchId" value="${batch.id}" />
-                                            <strong>
-                                                ${batch.gradeLevel} | ${batch.academicYear} | ${stream.name}
-                                            </strong>
-                                        </div>
-
-                                        <div class="col-md-3">
-                                            <span class="float-right text-muted text-sm">
-
-                                                <select id="SectionId" name="SectionId">
-                                                    <option value="">All</option>
-                                                    ${sections}
-                                                </select>
-
-                                            </span>
-                                        </div>
-
-                                        <div class="col-md-2">
-
-                                            <button type="submit" class="btn btn-sm btn-outline-success">
-                                                <i class="icon-check"></i>
-                                            </button>
-
-                                        </div>
-
+                                    <input type="hidden" name="BatchId" value="${b.id}" />
+                                    <div class="row align-items-center">
+                                        <div class="col-7"><strong>${b.gradeLevel} | ${b.academicYear}</strong></div>
+                                        <div class="col-3"><select name="SectionId" class="form-control form-control-sm"><option value="0">All</option>${sectionOpts}</select></div>
+                                        <div class="col-2 text-right"><button type="submit" class="btn btn-sm btn-success"><i class="icon-check"></i></button></div>
                                     </div>
-
                                 </form>
                             </li>`;
-                    });
+                        });
+                    } else {
+                        listItems = '<li class="list-group-item text-muted">No batches found</li>';
+                    }
 
-                    tabPane += "</ul></div>";
-
-                    $("#Tab_Content_Batch").append(tabPane);
-
+                    $("#Tab_Content_Batch").append(`
+                    <div class="tab-pane fade ${index === 0 ? 'show active' : ''}" id="pane_${stream.id}">
+                        <ul class="list-group">${listItems}</ul>
+                    </div>`);
                 });
-
-            },
-
-            error: function () {
-                alert("error 2");
             }
-
         });
     }
-
-
-
-    /* Get Sections */
     function GetSections() {
-
         $.ajax({
             cache: false,
             type: "POST",
             url: "/Batches/GetSections",
-            async: false,
-
             success: function (data) {
-
                 var options = '<option value="0">All</option>';
+                var sections = data.sections || data.Sections || [];
 
-                $.each(data.sections, function (index, item) {
-                    options += '<option value="' + item.id + '">' + item.name + "</option>";
+                $.each(sections, function (index, item) {
+                    var id = item.id || item.Id;
+                    var name = item.name || item.Name;
+                    options += '<option value="' + id + '">' + name + "</option>";
                 });
 
                 options += '<option value="-1">None</option>';
-
                 $("#BatchSectionId").empty().append(options);
-                $("#BatchSectionId").val(data.sectionId);
+                $("#BatchSectionId").val(data.sectionId || data.SectionId);
             },
-
             error: function () {
                 alert("Can't get section.");
             }
         });
     }
-
 });

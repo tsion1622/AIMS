@@ -3,7 +3,54 @@
 @using Microsoft.Extensions.Options
 @using AIMS.ViewModels;
 @inject IOptions<AppConfig> AppConfig
+<div class="table-responsive">
+    <table class="table table-sm table-hover border">
+        <thead class="bg-light font-size-xs text-uppercase">
+            <tr>
+                <th>Position</th>
+                <th>Type</th>
+                <th>Salary Info</th>
+                <th>Scale</th>
+                <th>Start Date</th>
+                <th>Status</th>
+                <th class="text-center">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.EmployeeJobPositionSalaries != null && Model.EmployeeJobPositionSalaries.Any(j => !j.IsDeleted))
+            {
+                foreach (var job in Model.EmployeeJobPositionSalaries.Where(j => !j.IsDeleted))
+                {
+                    <tr>
+                        <td class="font-weight-semibold">@job.Position?.Name <br /><small class="text-muted">@job.PositionNumber</small></td>
+                        <td>@job.EmployementType?.Name</td>
+                        <td>
 
+                            @if (job.JobPositionSalar != null)
+                            {
+                                <span>@job.JobPositionSalar.Salary.ToString("N2")</span>
+                            }
+                            else
+                            {
+
+                                <span>-</span>
+                            }
+                        </td>
+                        <td>@(job.JobPositionSalar.SalaryScale?.Name ?? "-")</td>
+                        <td>@job.EmployedDate</td>
+                        <td>@(job.IsActive? Html.Raw("<span class='badge badge-success'>Active</span>") : Html.Raw("<span class='badge badge-secondary'>Past</span>"))</td>
+                        <td class="text-center">
+                            <button class="btn btn-link p-0 text-primary" onclick="editJob(@job.Id, @job.JobPositionSalarId, @job.PositionId, @job.EmployementTypeId, '@job.EmployedDate', '@job.EndDate', '@job.PositionNumber', @job.IsActive.ToString().ToLower())"><i class="icon-pencil7"></i></button>
+                            @*  <button class="list-icons-item text-danger btn-link btn p-0 ml-2" onclick="deleteJob(@job.Id)">
+                                            <i class="icon-trash"></i>
+                                        </button>  *@
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
 <div id="positionModal" class="modal fade" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">

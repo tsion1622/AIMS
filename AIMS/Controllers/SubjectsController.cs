@@ -1,4 +1,4 @@
-﻿using AIMS.Models;
+using AIMS.Models;
 using AIMS.Utilities;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Http;
@@ -26,11 +26,24 @@ namespace AIMS.Controllers
         [HttpPost]
         public IActionResult GetSubjects()
         {
-            var subjects = _context.Subjects
+            int batchId = _httpContext.HttpContext.Session.GetInt32("BatchId") ?? 0;
+
+            var query = _context.Subjects
                 .Include(s => s.Category)
                 .Include(s => s.GradeLevel)
                 .Include(s => s.Stream)
-                .Where(x => x.IsDeleted == false)
+                .Where(x => x.IsDeleted == false);
+
+            if (batchId > 0)
+            {
+                var batch = _context.Batches.FirstOrDefault(b => b.Id == batchId);
+                if (batch != null)
+                {
+                    query = query.Where(s => s.GradeLevelId == batch.GradeLevelId && s.StreamId == batch.SteamId);
+                }
+            }
+
+            var subjects = query
                 .Select(s => new
                 {
                     s.Id,
@@ -40,8 +53,7 @@ namespace AIMS.Controllers
                     GradeLevel = s.GradeLevel != null ? s.GradeLevel.Name : "",
                     Stream = s.Stream != null ? s.Stream.Name : "",
                     s.IsActive
-                })
-                ;
+                });
             try
             {
                 var draw = Request.Form["draw"].FirstOrDefault();

@@ -137,8 +137,8 @@
                     <i class="icon-plus3 mr-2"></i> Add New Address
                 </button>
             </div>
-
-            <div class="table-responsive">
+            <partial name="_parts/mdl_address" model="Model" />
+           @*  <div class="table-responsive">
                 <table class="table table-sm table-hover border">
                     <thead class="bg-light text-uppercase font-size-xs">
                         <tr>
@@ -188,7 +188,7 @@
                         }
                     </tbody>
                 </table>
-            </div>
+            </div> *@
         </div>
 
         <div class="tab-pane fade" id="tab-education">
@@ -199,51 +199,8 @@
                 </button>
             </div>
 
-            <div class="table-responsive">
-                <table class="table table-sm table-hover border">
-                    <thead class="bg-light text-uppercase font-size-xs">
-                        <tr>
-                            <th>Level</th>
-                            <th>Field of Study</th>
-                            <th>Institution</th>
-                            <th>Year</th>
-                            <th>Result</th>
-                            <th class="text-center">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.EmployeeEducationalBackgrounds != null && Model.EmployeeEducationalBackgrounds.Any(e => !e.IsDeleted))
-                        {
-                            foreach (var edu in Model.EmployeeEducationalBackgrounds.Where(e => !e.IsDeleted))
-                            {
-                                <tr>
-                                    <td><span class="badge badge-flat border-success text-success">@edu.EducationalLevel?.Name</span></td>
-                                    <td class="font-weight-semibold">@edu.FiledOfStudy?.Name</td>
-                                    <td>@edu.AcademicInstitution?.Name</td>
-                                    <td>@edu.GraduationYear</td>
-                                    <td>@(edu.MarkScored.HasValue? edu.MarkScored.Value.ToString() : "N/A")</td>
-                                    <td class="text-center">
-                                        <div class="list-icons">
-                                            <button type="button" class="list-icons-item text-primary btn btn-link p-0"
-                                                    onclick="editEducation(@edu.Id, @edu.EducationalLevelId, @edu.FiledOfStudyId, @edu.AcademicInstitutionId, '@edu.GraduationYear', '@edu.MarkScored', @edu.IsActive.ToString().ToLower())">
-                                                <i class="icon-pencil7"></i>
-                                            </button>
-                                            <button type="button" class="list-icons-item text-danger btn btn-link p-0 ml-2"
-                                                    onclick="deleteEducation(@edu.Id)">
-                                                <i class="icon-trash"></i>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="6" class="text-center text-muted py-3">No educational records found.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+         <partial name="_parts/mdl_education" model="Model" />
+
         </div>
 
         <div class="tab-pane fade" id="tab-emergency">
@@ -254,55 +211,9 @@
                 </button>
             </div>
 
-            <div class="row">
-                @if (Model.EmployeeEmergencyContacts != null && Model.EmployeeEmergencyContacts.Any(c => !c.IsDeleted))
-                {
-                    foreach (var contact in Model.EmployeeEmergencyContacts.Where(c => !c.IsDeleted))
-                    {
-                        <div class="col-md-6">
-                            <div class="card border-left-danger border-left-3 rounded-0 shadow-none border bg-light">
-                                <div class="card-body p-2">
-                                    <div class="d-flex align-items-start">
-                                        <div class="mr-3">
-                                            <div class="btn btn-outline-danger btn-icon btn-sm rounded-round"><i class="icon-user"></i></div>
-                                        </div>
-                                        <div class="flex-1">
-                                            <div class="d-flex justify-content-between">
-                                                <h6 class="mb-0 font-weight-bold">@contact.FirstName @contact.MiddleName @contact.LastName</h6>
-                                                <div class="list-icons">
-                                                    <button class="list-icons-item text-primary btn-link btn p-0" onclick="editEmergency(@contact.Id, '@contact.FirstName', '@contact.MiddleName', '@contact.LastName', @contact.SexId, @contact.RelationshipId, @contact.IsActive.ToString().ToLower())"><i class="icon-pencil7"></i></button>
-                                                    <button class="list-icons-item text-danger btn-link btn p-0 ml-1" onclick="deleteEmergency(@contact.Id)"><i class="icon-trash"></i></button>
-                                                </div>
-                                            </div>
-                                            <div class="text-muted font-size-sm mb-2">@contact.Relationship?.Name | @contact.Sex?.Name</div>
-
-                                            <div class="bg-white p-1 border rounded">
-                                                <div class="d-flex justify-content-between align-items-center px-1">
-                                                    <span class="font-size-xs font-weight-bold text-uppercase">Addresses</span>
-                                                    <button class="btn btn-link btn-xs p-0" onclick="openContactAddressModal(@contact.Id)"><i class="icon-plus22 font-size-xs"></i> Add</button>
-                                                </div>
-                                                <ul class="list-unstyled mb-0 px-1">
-                                                    @foreach (var addr in contact.EmergencyContactAddresses.Where(a => !a.IsDeleted))
-                                                    {
-                                                        <li class="font-size-sm d-flex justify-content-between border-top py-1">
-                                                            <span><b class="text-muted">@addr.AddressType?.Name:</b> @addr.Value</span>
-                                                            <a href="#" class="text-danger ml-2" onclick="deleteContactAddress(@addr.Id)"><i class="icon-cross2 font-size-xs"></i></a>
-                                                        </li>
-                                                    }
-                                                </ul>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    }
-                }
-                else
-                {
-                    <div class="col-12 text-center text-muted py-3 border rounded">No emergency contacts listed.</div>
-                }
-            </div>
+            <partial name="_parts/mdl_emergency" model="Model" />
+       
+        
         </div>
 
         <div class="tab-pane fade" id="tab-awards">
@@ -313,51 +224,8 @@
                 </button>
             </div>
 
-            <div class="table-responsive">
-                <table class="table table-sm table-hover border">
-                    <thead class="bg-light text-uppercase font-size-xs">
-                        <tr>
-                            <th>Award Title</th>
-                            <th>Issued By</th>
-                            <th>Level</th>
-                            <th>Date</th>
-                            <th>Memo</th>
-                            <th class="text-center">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.EmployeeAwards != null && Model.EmployeeAwards.Any(a => !a.IsDeleted))
-                        {
-                            foreach (var award in Model.EmployeeAwards.Where(a => !a.IsDeleted))
-                            {
-                                <tr>
-                                    <td class="font-weight-bold text-primary">@award.AwardTitle</td>
-                                    <td>@award.AwardFrom</td>
-                                    <td><span class="badge badge-warning">@award.AwardLevel?.Name</span></td>
-                                    <td>@award.AwardedDate.ToString("dd MMM yyyy")</td>
-                                    <td class="text-muted"><small>@(award.Memo?.Length > 30 ? award.Memo.Substring(0, 27) + "..." : award.Memo)</small></td>
-                                    <td class="text-center">
-                                        <div class="list-icons">
-                                            <button type="button" class="list-icons-item text-primary btn-link btn p-0"
-                                                    onclick="editAward(@award.Id, '@award.AwardTitle', '@award.AwardFrom', '@award.AwardedDate.ToString("yyyy-MM-dd")', @award.AwardLevelId, '@award.Memo', @award.IsActive.ToString().ToLower())">
-                                                <i class="icon-pencil7"></i>
-                                            </button>
-                                            <button type="button" class="list-icons-item text-danger btn-link btn p-0 ml-2"
-                                                    onclick="deleteAward(@award.Id)">
-                                                <i class="icon-trash"></i>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="6" class="text-center text-muted py-3">No awards or recognitions recorded.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+            <partial name="_parts/mdl_award" model="Model" />
+
         </div>
         
          <div class="tab-pane fade" id="tab-dependants">
@@ -371,49 +239,9 @@
                             </div>
                         </div>
 
-                        <div class="table-responsive">
-                            <table class="table table-sm table-hover">
-                                <thead class="bg-light font-size-xs text-uppercase">
-                                    <tr>
-                                        <th>Full Name</th>
-                                        <th>Relationship</th>
-                                        <th>Sex</th>
-                                        <th>Birth Date</th>
-                                        <th class="text-center">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @if (Model.EmployeeDependants != null && Model.EmployeeDependants.Any(d => !d.IsDeleted))
-                                    {
-                                        foreach (var dep in Model.EmployeeDependants.Where(d => !d.IsDeleted))
-                                        {
-                                            <tr>
-                                                <td class="font-weight-semibold">@dep.FirstName @dep.FatherName @dep.LastName</td>
-                                                <td><span class="badge badge-flat border-grey text-grey-800">@dep.Relationship?.Name</span></td>
-                                                <td>@dep.Sex?.Name</td>
-                                                <td>@dep.DateOfBirth.ToString("dd MMM yyyy")</td>
-                                                <td class="text-center">
-                                                    <div class="list-icons">
-                                                        <button type="button" class="list-icons-item text-primary btn-link btn p-0"
-                                                                onclick="editDependant(@dep.Id, '@dep.FirstName', '@dep.FatherName', '@dep.LastName', @dep.SexId, '@dep.DateOfBirth.ToString("yyyy-MM-dd")', @dep.RelationshipId, @dep.IsActive.ToString().ToLower())">
-                                                            <i class="icon-pencil7"></i>
-                                                        </button>
-                                                        <button type="button" class="list-icons-item text-danger btn-link btn p-0 ml-2"
-                                                                onclick="deleteDependant(@dep.Id)">
-                                                            <i class="icon-trash"></i>
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <tr><td colspan="5" class="text-center text-muted py-3">No dependant records found.</td></tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
+                <partial name="_parts/mdl_dependant" model="Model" />
+
+                   
                     </div>
                 </div>
          
@@ -468,54 +296,8 @@
                 </button>
             </div>
 
-            <div class="table-responsive">
-                <table class="table table-sm table-hover border">
-                    <thead class="bg-light font-size-xs text-uppercase">
-                        <tr>
-                            <th>Position</th>
-                            <th>Type</th>
-                            <th>Salary Info</th>
-                            <th>Scale</th>
-                            <th>Start Date</th>
-                            <th>Status</th>
-                            <th class="text-center">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.EmployeeJobPositionSalaries != null && Model.EmployeeJobPositionSalaries.Any(j => !j.IsDeleted))
-                        {
-                            foreach (var job in Model.EmployeeJobPositionSalaries.Where(j => !j.IsDeleted))
-                            {
-                                <tr>
-                                    <td class="font-weight-semibold">@job.Position?.Name <br /><small class="text-muted">@job.PositionNumber</small></td>
-                                    <td>@job.EmployementType?.Name</td>
-                                    <td>
-                                      
-                                        @if (job.JobPositionSalar != null)
-                                        {
-                                            <span>@job.JobPositionSalar.Salary.ToString("N2")</span>
-                                        }
-                                        else
-                                        {
+            <partial name="_parts/mdl_job" model="Model" />
 
-                                            <span>-</span>
-                                        }
-                                    </td>
-                                    <td>@(job.JobPositionSalar.SalaryScale?.Name ?? "-")</td>
-                                    <td>@job.EmployedDate</td>
-                                    <td>@(job.IsActive? Html.Raw("<span class='badge badge-success'>Active</span>") : Html.Raw("<span class='badge badge-secondary'>Past</span>"))</td>
-                                    <td class="text-center">
-                                        <button class="btn btn-link p-0 text-primary" onclick="editJob(@job.Id, @job.JobPositionSalarId, @job.PositionId, @job.EmployementTypeId, '@job.EmployedDate', '@job.EndDate', '@job.PositionNumber', @job.IsActive.ToString().ToLower())"><i class="icon-pencil7"></i></button>
-                                       @*  <button class="list-icons-item text-danger btn-link btn p-0 ml-2" onclick="deleteJob(@job.Id)">
-                                            <i class="icon-trash"></i>
-                                        </button>  *@
-                                    </td>
-                                </tr>
-                            }
-                        }
-                    </tbody>
-                </table>
-            </div>
         </div>
 
         <div class="tab-pane fade" id="tab-skills">
@@ -526,37 +308,8 @@
                 </button>
             </div>
 
-            <div class="row">
-                @if (Model.EmployeeSkills != null && Model.EmployeeSkills.Any(s => !s.IsDeleted))
-                {
-                    foreach (var skill in Model.EmployeeSkills.Where(s => !s.IsDeleted))
-                    {
-                        <div class="col-md-6 mb-3">
-                            <div class="d-flex align-items-center justify-content-between mb-1">
-                                <span class="font-weight-semibold">@skill.Skill?.Name</span>
-                                <div class="list-icons">
-                                    <button class="list-icons-item text-primary btn-link btn p-0 font-size-xs" onclick="editSkill(@skill.Id, @skill.SkillId, @skill.YearsOfExperiences, '@skill.Memo', @skill.IsActive.ToString().ToLower())"><i class="icon-pencil7"></i></button>
-                                    <button class="list-icons-item text-danger btn-link btn p-0 ml-1 font-size-xs" onclick="deleteSkill(@skill.Id)"><i class="icon-trash"></i></button>
-                                </div>
-                            </div>
-                            <div class="progress" style="height: 0.5rem;" title="@skill.YearsOfExperiences Years">
-                                @{
-                                    var percentage = Math.Min((skill.YearsOfExperiences / 10.0) * 100, 100);
-                                }
-                                <div class="progress-bar bg-success" style="width: @percentage%"></div>
-                            </div>
-                            <div class="d-flex justify-content-between">
-                                <small class="text-muted">@skill.YearsOfExperiences Years</small>
-                                <small class="text-muted italic text-truncate" style="max-width: 150px;">@skill.Memo</small>
-                            </div>
-                        </div>
-                    }
-                }
-                else
-                {
-                    <div class="col-12 text-center text-muted py-2">No skills listed.</div>
-                }
-            </div>
+         <partial name="_parts/mdl_skill" model="Model" />
+        
         </div>
       
         <div class="tab-pane fade" id="tab-training">
@@ -567,58 +320,7 @@
                 </button>
             </div>
 
-            <div class="table-responsive">
-                <table class="table table-sm table-hover border">
-                    <thead class="bg-light font-size-xs text-uppercase">
-                        <tr>
-                            <th>Training Name</th>
-                            <th>Duration</th>
-                            <th>Days</th>
-                            <th>Certified</th>
-                            <th class="text-center">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.EmployeeTrainings != null && Model.EmployeeTrainings.Any(t => !t.IsDeleted))
-                        {
-                            foreach (var tr in Model.EmployeeTrainings.Where(t => !t.IsDeleted))
-                            {
-                                <tr>
-                                    <td class="font-weight-semibold">@tr.Training?.Name</td>
-                                    <td><small>@tr.FromDate.ToString("dd/MM/yy") - @tr.ToDate.ToString("dd/MM/yy")</small></td>
-                                    <td><span class="badge badge-flat border-teal text-teal">@tr.NumberOfDays Days</span></td>
-                                    <td class="text-center">
-                                        @if (tr.IsCertified)
-                                        {
-                                            <i class="icon-checkmark-circle2 text-success" title="Certified"></i>
-                                        }
-                                        else
-                                        {
-
-                                            <i class="icon-circle2 text-muted" title="Not Certified"></i>
-                                        }
-                                    </td>
-                                    <td class="text-center">
-                                        <div class="list-icons">
-                                            <button class="list-icons-item text-primary btn-link btn p-0"
-                                                    onclick="editTraining(@tr.Id, @tr.TrainingId, '@tr.FromDate.ToString("yyyy-MM-dd")', '@tr.ToDate.ToString("yyyy-MM-dd")', @tr.NumberOfDays, @tr.IsCertified.ToString().ToLower())">
-                                                <i class="icon-pencil7"></i>
-                                            </button>
-                                            <button class="list-icons-item text-danger btn-link btn p-0 ml-2" onclick="deleteTraining(@tr.Id)">
-                                                <i class="icon-trash"></i>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="5" class="text-center text-muted py-3">No training records found.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+            <partial name="_parts/mdl_training" model="Model" />
         </div>
        
         <div class="tab-pane fade" id="tab-languages">
@@ -629,57 +331,8 @@
                 </button>
             </div>
 
-            <div class="table-responsive">
-                <table class="table table-sm table-hover border">
-                    <thead class="bg-light font-size-xs text-uppercase">
-                        <tr>
-                            <th>Language</th>
-                            <th>R / W / S / L</th>
-                            <th>Primary</th>
-                            <th class="text-center">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.EmployeeLanguageSkills != null && Model.EmployeeLanguageSkills.Any(l => !l.IsDeleted))
-                        {
-                            foreach (var lang in Model.EmployeeLanguageSkills.Where(l => !l.IsDeleted))
-                            {
-                                <tr>
-                                    <td class="font-weight-semibold">@lang.Language?.Name</td>
-                                    <td>
-                                        <span class="badge badge-flat border-grey text-grey-800" title="Reading">@lang.Reading.Substring(0, 1)</span>
-                                        <span class="badge badge-flat border-grey text-grey-800" title="Writing">@lang.Writing.Substring(0, 1)</span>
-                                        <span class="badge badge-flat border-grey text-grey-800" title="Speaking">@lang.Speaking.Substring(0, 1)</span>
-                                        <span class="badge badge-flat border-grey text-grey-800" title="Listening">@lang.Listening.Substring(0, 1)</span>
-                                        <small class="text-muted ml-1">(@lang.Reading)</small>
-                                    </td>
-                                    <td class="text-center">
-                                        @if (lang.IsPrimary)
-                                        {
-                                            <i class="icon-star-full2 text-warning"></i>
-                                        }
-                                    </td>
-                                    <td class="text-center">
-                                        <div class="list-icons">
-                                            <button class="list-icons-item text-primary btn-link btn p-0"
-                                                    onclick="editLang(@lang.Id, @lang.LanguageId, @lang.IsPrimary.ToString().ToLower(), '@lang.Reading', '@lang.Writing', '@lang.Speaking', '@lang.Listening')">
-                                                <i class="icon-pencil7"></i>
-                                            </button>
-                                            <button class="list-icons-item text-danger btn-link btn p-0 ml-2" onclick="deleteLang(@lang.Id)">
-                                                <i class="icon-trash"></i>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="4" class="text-center text-muted py-3">No language skills recorded.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+
+            <partial name="_parts/mdl_lang" model="Model" />
         </div>
         
         <div class="tab-pane fade" id="tab-marital">
@@ -690,75 +343,20 @@
                 </button>
             </div>
 
-            <div class="table-responsive">
-                <table class="table table-sm table-hover border">
-                    <thead class="bg-light font-size-xs text-uppercase">
-                        <tr>
-                            <th>Full Name</th>
-                            <th>Date From</th>
-                            <th>Date To</th>
-                            <th>Status</th>
-                            <th class="text-center">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.EmployeeMaritalInformations != null && Model.EmployeeMaritalInformations.Any(m => !m.IsDeleted))
-                        {
-                            foreach (var info in Model.EmployeeMaritalInformations.Where(m => !m.IsDeleted))
-                            {
-                                <tr>
-                                    <td class="font-weight-semibold">@info.FirstName @info.MiddleName @info.LastName</td>
-                                    <td>@info.DateFrom.ToString("dd/MM/yyyy")</td>
-                                    <td>@(info.DateTo?.ToString("dd/MM/yyyy") ?? "Present")</td>
-                                    <td>
-                                        @if (info.IsActive)
-                                        {
-                                            <span class="badge badge-success">Active</span>
-                                        }
-                                        else
-                                        {
-
-                                            <span class="badge badge-secondary">Inactive</span>
-                                        }
-                                    </td>
-                                    <td class="text-center">
-                                        <div class="list-icons">
-                                            <button class="list-icons-item text-primary btn-link btn p-0"
-                                                    onclick="editMarital(@info.Id, '@info.FirstName', '@info.MiddleName', '@info.LastName', '@info.DateFrom.ToString("yyyy-MM-dd")', '@(info.DateTo?.ToString("yyyy-MM-dd") ?? "")', @info.IsActive.ToString().ToLower())">
-                                                <i class="icon-pencil7"></i>
-                                            </button>
-                                            <button class="list-icons-item text-danger btn-link btn p-0 ml-2" onclick="deleteMarital(@info.Id)">
-                                                <i class="icon-trash"></i>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="5" class="text-center text-muted py-3">No marital records found.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+            <partial name="_parts/mdl_marital" model="Model" />
         </div>
 
     </div>
 </div>
 
+
 <partial name="_parts/mdl_image" model="Model"/>
-<partial name="_parts/mdl_address" model="Model" />
-<partial name="_parts/mdl_education" model="Model" />
-<partial name="_parts/mdl_emergency" model="Model" />
-<partial name="_parts/mdl_contactAddress" model="Model" />
-<partial name="_parts/mdl_award" model="Model" />
-<partial name="_parts/mdl_dependant" model="Model" />
-<partial name="_parts/mdl_marital" model="Model" />
-<partial name="_parts/mdl_skill" model="Model" />
-<partial name="_parts/mdl_training" model="Model" />
-<partial name="_parts/mdl_lang" model="Model" />
-<partial name="_parts/mdl_job" model="Model" />
+@* <partial name="_parts/mdl_address" model="Model" /> *@
+
+@* <partial name="_parts/mdl_contactAddress" model="Model" /> *@
+
+
+
 
 
 
@@ -778,10 +376,6 @@
             transition: all 0.2s;
         }
 
-        /*  .icon-btn:hover {
-                    background: #fff;
-                    transform: scale(1.1);
-                } */
 
         .camera-btn {
             left: 50%;
@@ -801,11 +395,6 @@
                 color: #ccc;
                 cursor: not-allowed;
             }
-
-        /* .nav-tabs-bottom .nav-link.active {
-                border-bottom: 2px solid #2196F3;
-                color: #2196F3;
-            } */
     </style>
 
     <script>
@@ -836,7 +425,6 @@
             }
         }
 
-      
         function openEducationModal() {
             $('#eduId').val(0);
             $('#eduYear').val('');
@@ -867,7 +455,7 @@
             }
         }
 
-                function openEmergencyModal() {
+        function openEmergencyModal() {
             $('#emId').val(0);
             $('#emFN, #emMN, #emLN, #emSex, #emRel').val('');
             $('#emTitle').text('Add Emergency Contact');
@@ -902,7 +490,7 @@
             }
         }
 
-                function openAwardModal() {
+        function openAwardModal() {
             $('#awardId').val(0);
             $('#awTitle, #awFrom, #awDate, #awLevel, #awMemo').val('');
             $('#awActive').prop('checked', true);
@@ -929,7 +517,7 @@
                 });
             }
         }
-                function openDependantModal() {
+        function openDependantModal() {
             $('#depId').val(0);
             $('#depFN, #depFaN, #depLN, #depSex, #depRel, #depDOB').val('');
             $('#depActive').prop('checked', true);
@@ -958,34 +546,34 @@
             }
         }
         function openJobModal() {
-    $('#jobId').val(0);
-    $('#jobPos').val('');
-    $('#jobSal').val('').prop('disabled', false); // Enable for new
-    $('#jobType').val('');
-    $('#jobStart').val('');
-    $('#jobEnd').val('');
-    $('#jobNo').val('');
-    $('#jobActive').prop('checked', true);
+            $('#jobId').val(0);
+            $('#jobPos').val('');
+            $('#jobSal').val('').prop('disabled', false); // Enable for new
+            $('#jobType').val('');
+            $('#jobStart').val('');
+            $('#jobEnd').val('');
+            $('#jobNo').val('');
+            $('#jobActive').prop('checked', true);
 
-    $('#posModalTitle').text('Assign New Position');
-    $('#positionModal').modal('show');
-}
+            $('#posModalTitle').text('Assign New Position');
+            $('#positionModal').modal('show');
+        }
 
-function editJob(id, salId, posId, typeId, start, end, no, active) {
-    $('#jobId').val(id);
-    $('#jobPos').val(posId);
+        function editJob(id, salId, posId, typeId, start, end, no, active) {
+            $('#jobId').val(id);
+            $('#jobPos').val(posId);
     
-    $('#jobSal').val(salId).prop('disabled', true); 
+            $('#jobSal').val(salId).prop('disabled', true); 
     
-    $('#jobType').val(typeId);
-    $('#jobStart').val(start);
-    $('#jobEnd').val(end);
-    $('#jobNo').val(no);
-    $('#jobActive').prop('checked', active);
+            $('#jobType').val(typeId);
+            $('#jobStart').val(start);
+            $('#jobEnd').val(end);
+            $('#jobNo').val(no);
+            $('#jobActive').prop('checked', active);
 
-    $('#posModalTitle').text('Edit Position Assignment');
-    $('#positionModal').modal('show');
-}
+            $('#posModalTitle').text('Edit Position Assignment');
+            $('#positionModal').modal('show');
+        }
         function deleteJob(id) {
             if (confirm("Delete this employment record?")) {
                 $.post('/Employees/DeleteJob', { id: id }, function (res) {
@@ -993,7 +581,7 @@ function editJob(id, salId, posId, typeId, start, end, no, active) {
                 });
             }
         }
-                function openSkillModal() {
+        function openSkillModal() {
             $('#skId').val(0);
             $('#skName, #skExp, #skMemo').val('');
             $('#skActive').prop('checked', true);
@@ -1047,7 +635,7 @@ function editJob(id, salId, posId, typeId, start, end, no, active) {
             $('#trainingModal').modal('show');
         }
 
-                     function deleteTraining(id) {
+        function deleteTraining(id) {
             if (confirm("Are you sure you want to remove this training record? This action cannot be undone.")) {
                 $.post('/Employees/DeleteTraining', { id: id }, function (response) {
                     if (response.success) {
@@ -1059,7 +647,7 @@ function editJob(id, salId, posId, typeId, start, end, no, active) {
             }
         }
 
-                function openLangModal() {
+        function openLangModal() {
             $('#lnId').val(0);
             $('#lnName').val('');
             $('#lnPrimary').prop('checked', false);
@@ -1088,7 +676,7 @@ function editJob(id, salId, posId, typeId, start, end, no, active) {
             }
         }
 
-                function openMaritalModal() {
+        function openMaritalModal() {
             $('#mId').val(0);
             $('#mFirst, #mMiddle, #mLast, #mFrom, #mTo').val('');
             $('#mActive').prop('checked', true);

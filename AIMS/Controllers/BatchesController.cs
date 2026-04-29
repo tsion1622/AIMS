@@ -309,52 +309,50 @@ namespace AIMS.Controllers
         [HttpPost]
         public JsonResult GetBatches(int? AcademicYearId)
         {
-            var _session =_httpContext.HttpContext.Session;
-
-            if (AcademicYearId == null)
-                AcademicYearId = _session.GetInt32("AcademicYearId") ??  GetCurrentAcademicYear();
-            _session.SetInt32("AcademicYearId", AcademicYearId.Value) ;
-
-            var batches = _context.Batches
-                .Include(x => x.Steam)
-                .Where(x => x.AcademicYearId == AcademicYearId && !x.IsDeleted);
-            var streams = batches.Select(x => x.Steam)
-                .Distinct()
-                .Select(s => new
+            var session = _httpContext.HttpContext.Session;
+            if (!AcademicYearId.HasValue || AcademicYearId == 0)
             {
-                s.Id,
-                s.Name,
-                s.IsActive,
-                s.IsDeleted,
-                batches = s.Batches.Where(x => x.AcademicYearId == AcademicYearId).Select(b => new
-                {
-                    b.Id,
-                    b.AcademicYearId,
-                    AcademicYear = b.AcademicYear.Name,
-                    b.GradeLevelId,
-                    GradeLevel = b.GradeLevel.Name,
-                    b.SteamId,
-                    Stream = b.Steam.Name,
-                    b.NumberOfSections,
-                    b.IsDeleted,
-                    sections = b.BatchSections.Select(sec => new
-                    {
-                        sec.Id,
-                        Name = sec.Section,
-                        sec.IsActive,
-                        sec.IsDeleted
-                    })
-                })
-            });
+                AcademicYearId = session.GetInt32("AcademicYearId") ?? GetCurrentAcademicYear();
+            }
+            session.SetInt32("AcademicYearId", AcademicYearId.Value);
 
-            return Json(streams);
+            // Get all streams first
+            var allStreams = _context.Streams.Where(s => !s.IsDeleted).ToList();
+
+            // Get all batches for this year to map them manually
+            var allBatches = _context.Batches
+                .Include(b => b.AcademicYear)
+                .Include(b => b.GradeLevel)
+                .Include(b => b.BatchSections)
+                .Where(b => b.AcademicYearId == AcademicYearId.Value && !b.IsDeleted)
+                .ToList();
+
+            var result = allStreams.Select(s => new
+            {
+                id = s.Id,
+                name = s.Name,
+                // Match batches to this stream manually to ensure no data is lost
+                batches = allBatches.Where(b => b.SteamId == s.Id).Select(b => new
+                {
+                    id = b.Id,
+                    academicYear = b.AcademicYear?.Name,
+                    gradeLevel = b.GradeLevel?.Name,
+                    sections = b.BatchSections
+                        .Where(sec => sec.IsActive && !sec.IsDeleted)
+                        .Select(sec => new { id = sec.Id, name = sec.Section }) // Check if 'sec.Section' is a string or object!
+                        .ToList()
+                }).ToList()
+            }).ToList();
+
+            return Json(result);
         }
 
         public IActionResult SelectBatch(int? BatchId, int? SectionId)
         {
             var _session = _httpContext.HttpContext.Session;
             int? batchId = BatchId ?? _session.GetInt32("BatchId") ?? 0;
-            int? sectionId = SectionId ?? _session.GetInt32("BatchId") ?? 0;
+            int? sectionId = SectionId ?? _session.GetInt32("SectionId") ?? 0;
+            //int? sectionId = SectionId ?? _session.GetInt32("BatchId") ?? 0;
 
             var batch = _context.Batches
                 .Where(b => b.Id == batchId)
@@ -369,7 +367,8 @@ namespace AIMS.Controllers
                 _session.SetString("Batch",
                     $"{batch.GradeLevel?.Name} | {batch.AcademicYear?.Name} | {batch.Steam?.Name}");
             }
-            _session.SetInt32("SectionId", sectionId.Value);
+            //_session.SetInt32("SectionId", sectionId.Value);
+            _session.SetInt32("SectionId", sectionId ?? 0);
             return Redirect(Request.Headers["Referer"].ToString());
         }
 

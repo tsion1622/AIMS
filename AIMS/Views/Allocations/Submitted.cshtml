@@ -1,4 +1,4 @@
-﻿@using Insya.Localization
+@using Insya.Localization
 @model IEnumerable<AIMS.Models.InstructorAllocation>
 
 @{
@@ -91,27 +91,33 @@
         }
     </div>
 
-    <div class="card-footer text-center text-muted">
+    <div class="card-footer bg-white d-flex flex-column flex-md-row justify-content-between align-items-center py-3 border-top-0">
         @{
             int totalPages = (int)Math.Ceiling((double)ViewBag.TotalCount / ViewBag.PageSize);
             int currentPage = ViewBag.CurrentPage;
+            int startItem = ViewBag.TotalCount == 0 ? 0 : ((currentPage - 1) * ViewBag.PageSize) + 1;
+            int endItem = Math.Min(currentPage * ViewBag.PageSize, ViewBag.TotalCount);
         }
-
-        <nav>
-            <ul class="pagination justify-content-center mb-0">
-                <li class="page-item @(currentPage == 1 ? "disabled" : "")">
-                    <a class="page-link" href="@Url.Action("Submitted", new { page = currentPage - 1, search = ViewBag.Search })">Previous</a>
+        <div class="text-muted text-sm mb-2 mb-md-0">
+            Showing <span class="font-weight-semibold text-dark">@startItem</span> to <span class="font-weight-semibold text-dark">@endItem</span> of <span class="font-weight-semibold text-dark">@ViewBag.TotalCount</span> entries
+        </div>
+        <nav aria-label="Page navigation">
+            <ul class="pagination pagination-sm pagination-flat mb-0 shadow-sm rounded">
+                <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                    <a class="page-link rounded-left" href="@Url.Action("Submitted", new { page = currentPage - 1, search = ViewBag.Search })" aria-label="Previous">
+                        <i class="icon-arrow-left12"></i>
+                    </a>
                 </li>
-
                 @for (int i = 1; i <= totalPages; i++)
                 {
                     <li class="page-item @(i == currentPage ? "active" : "")">
                         <a class="page-link" href="@Url.Action("Submitted", new { page = i, search = ViewBag.Search })">@i</a>
                     </li>
                 }
-
-                <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
-                    <a class="page-link" href="@Url.Action("Submitted", new { page = currentPage + 1, search = ViewBag.Search })">Next</a>
+                <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                    <a class="page-link rounded-right" href="@Url.Action("Submitted", new { page = currentPage + 1, search = ViewBag.Search })" aria-label="Next">
+                        <i class="icon-arrow-right13"></i>
+                    </a>
                 </li>
             </ul>
         </nav>

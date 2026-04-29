@@ -3,7 +3,57 @@
 @using Microsoft.Extensions.Options
 @using AIMS.ViewModels;
 @inject IOptions<AppConfig> AppConfig
-
+<div class="table-responsive">
+    <table class="table table-sm table-hover border">
+        <thead class="bg-light font-size-xs text-uppercase">
+            <tr>
+                <th>Language</th>
+                <th>R / W / S / L</th>
+                <th>Primary</th>
+                <th class="text-center">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.EmployeeLanguageSkills != null && Model.EmployeeLanguageSkills.Any(l => !l.IsDeleted))
+            {
+                foreach (var lang in Model.EmployeeLanguageSkills.Where(l => !l.IsDeleted))
+                {
+                    <tr>
+                        <td class="font-weight-semibold">@lang.Language?.Name</td>
+                        <td>
+                            <span class="badge badge-flat border-grey text-grey-800" title="Reading">@lang.Reading.Substring(0, 1)</span>
+                            <span class="badge badge-flat border-grey text-grey-800" title="Writing">@lang.Writing.Substring(0, 1)</span>
+                            <span class="badge badge-flat border-grey text-grey-800" title="Speaking">@lang.Speaking.Substring(0, 1)</span>
+                            <span class="badge badge-flat border-grey text-grey-800" title="Listening">@lang.Listening.Substring(0, 1)</span>
+                            <small class="text-muted ml-1">(@lang.Reading)</small>
+                        </td>
+                        <td class="text-center">
+                            @if (lang.IsPrimary)
+                            {
+                                <i class="icon-star-full2 text-warning"></i>
+                            }
+                        </td>
+                        <td class="text-center">
+                            <div class="list-icons">
+                                <button class="list-icons-item text-primary btn-link btn p-0"
+                                        onclick="editLang(@lang.Id, @lang.LanguageId, @lang.IsPrimary.ToString().ToLower(), '@lang.Reading', '@lang.Writing', '@lang.Speaking', '@lang.Listening')">
+                                    <i class="icon-pencil7"></i>
+                                </button>
+                                <button class="list-icons-item text-danger btn-link btn p-0 ml-2" onclick="deleteLang(@lang.Id)">
+                                    <i class="icon-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr><td colspan="4" class="text-center text-muted py-3">No language skills recorded.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
 
 <div id="langModal" class="modal fade" tabindex="-1">
     <div class="modal-dialog modal-sm modal-dialog-centered">

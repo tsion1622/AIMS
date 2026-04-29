@@ -1,6 +1,6 @@
-﻿@model IEnumerable<AIMS.Models.GradeLevel>
+﻿@model IEnumerable<AIMS.Models.Department>
 @{
-	ViewData["Title"] = "List of GradeLevel";
+	ViewData["Title"] = "List of Department";
 }
 <div class="card">
     <div class="card-header bg-light header-elements-inline py-2">
@@ -21,7 +21,10 @@
 						@Html.DisplayNameFor(model => model.IsActive)
 					</th>
                     <th>
-                        @Html.DisplayNameFor(model => model.PreviousGradeLevel)
+                        @Html.DisplayNameFor(model => model.DepartmentCategory)
+                    </th>
+                    <th>
+                        @Html.DisplayNameFor(model => model.Parent)
                     </th>
                     <th class="p-0 nosort text-center" style="width: 53px;">
                         <i class="icon-menu-open2"></i>
@@ -53,7 +56,7 @@
 			"serverSide": true,
 			"filter": true,
 			"ajax": {
-				"url": '@Url.Action("GetGradeLevels")',
+				"url": '@Url.Action("GetDepartments")',
 				"type": "POST",
 				"datatype": "json"
 			,global: false}, "columnDefs": [{
@@ -70,22 +73,23 @@
 				//{
 					//"data": "name", "name": "Name", "autoWidth": true,
 					//"render": function (data, type, row, meta) {
-						//return `<a href="/GradeLevels/Details/${row.id}" class="text-info-800">${row.name}</a>`;
+						//return `<a href="/Departments/Details/${row.id}" class="text-info-800">${row.name}</a>`;
 					//}
 				//}
 				{ "data": "name", "name": "Name", "autoWidth": true },
 				{ "data": "isActive", "name": "IsActive", "autoWidth": true },
-				{ "data": "previousGradeLevel", "name": "PreviousGradeLevel", "autoWidth": true },
+				{ "data": "departmentCategory", "name": "DepartmentCategory", "autoWidth": true },
+				{ "data": "parent", "name": "Parent", "autoWidth": true },
 					{
 						"render": function (data, type, row, meta) {
 							return`<div class="list-icons">
 								<div class="list-icons-item dropdown">
 									<a href = "#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
 									<div class="dropdown-menu dropdown-menu-right">
-										<a href = "/GradeLevels/Details/${row.id}" class="dropdown-item"><i class="icon-list3"></i>View Details</a>
+										<a href = "/Departments/Details/${row.id}" class="dropdown-item"><i class="icon-list3"></i>View Details</a>
 										<div class="dropdown-divider"></div>
-										<a href = "/GradeLevels/Edit/${row.id}" class="dropdown-item"><i class="icon-pencil7"></i>Edit</a>
-										<a href = "/GradeLevels/Delete/${row.id}" class="dropdown-item"><i class="icon-cross2"></i>Remove</a>
+										<a href = "/Departments/Edit/${row.id}" class="dropdown-item"><i class="icon-pencil7"></i>Edit</a>
+										<a href = "/Departments/Delete/${row.id}" class="dropdown-item"><i class="icon-cross2"></i>Remove</a>
 									</div>
 								</div>
 							</div>`;

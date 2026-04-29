@@ -1,4 +1,4 @@
-﻿using AIMS.Models;
+using AIMS.Models;
 using AIMS.Utilities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -58,6 +58,15 @@ namespace AIMS.Controllers
 
             if (semesterId == null && semesters.Any()) semesterId = semesters.First().Id;
 
+            if (batchId == 0)
+            {
+                TempData["Error"] = "Please select a Batch first to view student grades.";
+                ViewBag.Subjects = new List<Subject>();
+                ViewBag.Semesters = semesters;
+                ViewBag.SemesterId = semesterId;
+                return View(new List<StudentBatch>());
+            }
+
             var studentBatches = _context.StudentBatches
                 .Include(x => x.StudentGrades.Where(s => s.SemesterId == semesterId))
                 .Include(x => x.StudentSemesterMarks.Where(s => s.SemesterId == semesterId))
@@ -70,7 +79,9 @@ namespace AIMS.Controllers
             }
 
             var batch = _context.Batches.FirstOrDefault(x => x.Id == batchId);
-            var subjects = _context.Subjects.Where(x => x.GradeLevelId == batch.GradeLevelId).ToList();
+            var subjects = batch != null 
+                ? _context.Subjects.Where(x => x.GradeLevelId == batch.GradeLevelId).ToList() 
+                : new List<Subject>();
 
             ViewBag.Subjects = subjects;
             ViewBag.Semesters = semesters; 

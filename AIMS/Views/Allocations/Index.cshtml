@@ -1,9 +1,10 @@
-﻿@using Insya.Localization;
+@using Insya.Localization;
 @model IEnumerable<AIMS.Models.InstructorAllocation>
 
 @{
     ViewBag.Title = Localization.Get("InstructorAllocation");
     ViewBag.PageDescription = Localization.Get("Index");
+    Context.Items["ShowBatchSelector"] = true;
 }
 
 <partial name="Controls/_Common"/>

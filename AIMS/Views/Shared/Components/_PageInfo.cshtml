@@ -1,4 +1,4 @@
-﻿@using Insya.Localization
+@using Insya.Localization
 @inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
 
 @using Microsoft.Extensions.Options
@@ -15,11 +15,14 @@
             </div>
             <a href="#" class="header-elements-toggle text-default d-md-none"><i class="icon-more"></i></a>
         </div>
-        <div class="header-elements d-none">
-            <span class="mr-2">
-                <partial name="Components/_SelectBatch" />
-            </span>
-        </div>
+        @if (Context.Items["ShowBatchSelector"] as bool? == true)
+        {
+            <div class="header-elements d-none">
+                <span class="mr-2">
+                    <partial name="Components/_SelectBatch" />
+                </span>
+            </div>
+        }
     </div>
 </div>
 

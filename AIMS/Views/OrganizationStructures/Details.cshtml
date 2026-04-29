@@ -275,11 +275,12 @@
                 </button>
             </div>
 
-            @using (Html.BeginForm("Index", "OrganizationStructures", FormMethod.Get))
+            @using (Html.BeginForm("Details", "OrganizationStructures", FormMethod.Get))
             {
                 <div class="modal-body">
 
                     <div class="form-group">
+                        <input type="hidden"name="id" value="@Model.Id"/>
                         <label class="font-weight-semibold">
                             @Localization.Get("Select Branch")
                         </label>
@@ -485,20 +486,45 @@
         html += $"<a href='{url}' class='{cls}'>{dept.Department.Name}</a>";
 
         html += $@"
-            <span class='ml-2'>
-                <a href='{url}' class='text-info'><i class='icon-eye'></i></a>
-                <a href='#' onclick=""SetParentBranchDepartment('{id}')""
-                   data-toggle='modal' data-target='#modal_addBranchDepartment'>
-                   <i class='icon-plus3'></i>
-                </a>
-                <a href='#' onclick=""SetBranchDepartmentId('{id}')""
-                   data-toggle='modal' data-target='#modal_editBranchDepartment'>
-                   <i class='icon-pencil'></i>
-                </a>
-                <a href='#' onclick=""DeleteBranchDepartment('{id}')"">
-                   <i class='icon-cross'></i>
-                </a>
-            </span>";
+        <span class='ml-2'>
+            <div class='list-icons'>
+                <div class='list-icons-item dropdown'>
+                    <a href='#' class='list-icons-item dropdown-toggle caret-0' data-toggle='dropdown'>
+                        <i class='icon-menu9'></i>
+                    </a>
+
+                    <div class='dropdown-menu dropdown-menu-right'>
+
+                        <a href='{url}' class='dropdown-item text-info'>
+                            <i class='icon-eye'></i> View
+                        </a>
+
+                        <a href='#'
+                           class='dropdown-item'
+                           onclick=""SetParentBranchDepartment('{id}')""
+                           data-toggle='modal'
+                           data-target='#modal_addBranchDepartment'>
+                            <i class='icon-plus3'></i> Add
+                        </a>
+
+                        <a href='#'
+                           class='dropdown-item'
+                           onclick=""SetBranchDepartmentId('{id}')""
+                           data-toggle='modal'
+                           data-target='#modal_editBranchDepartment'>
+                            <i class='icon-pencil'></i> Edit
+                        </a>
+
+                        <a href='#'
+                           class='dropdown-item text-danger'
+                           onclick=""DeleteBranchDepartment('{id}')"" >
+                            <i class='icon-cross'></i> Delete
+                        </a>
+
+                    </div>
+                </div>
+            </div>
+        </span>";
 
         if (children.Any())
         {
@@ -511,7 +537,6 @@
         html += "</li>";
         return html;
     }
-
 
 }
 

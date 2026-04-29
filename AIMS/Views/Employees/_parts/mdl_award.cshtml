@@ -4,7 +4,51 @@
 @using AIMS.ViewModels;
 @inject IOptions<AppConfig> AppConfig
 
-
+<div class="table-responsive">
+    <table class="table table-sm table-hover border">
+        <thead class="bg-light text-uppercase font-size-xs">
+            <tr>
+                <th>Award Title</th>
+                <th>Issued By</th>
+                <th>Level</th>
+                <th>Date</th>
+                <th>Memo</th>
+                <th class="text-center">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.EmployeeAwards != null && Model.EmployeeAwards.Any(a => !a.IsDeleted))
+            {
+                foreach (var award in Model.EmployeeAwards.Where(a => !a.IsDeleted))
+                {
+                    <tr>
+                        <td class="font-weight-bold text-primary">@award.AwardTitle</td>
+                        <td>@award.AwardFrom</td>
+                        <td><span class="badge badge-warning">@award.AwardLevel?.Name</span></td>
+                        <td>@award.AwardedDate.ToString("dd MMM yyyy")</td>
+                        <td class="text-muted"><small>@(award.Memo?.Length > 30 ? award.Memo.Substring(0, 27) + "..." : award.Memo)</small></td>
+                        <td class="text-center">
+                            <div class="list-icons">
+                                <button type="button" class="list-icons-item text-primary btn-link btn p-0"
+                                        onclick="editAward(@award.Id, '@award.AwardTitle', '@award.AwardFrom', '@award.AwardedDate.ToString("yyyy-MM-dd")', @award.AwardLevelId, '@award.Memo', @award.IsActive.ToString().ToLower())">
+                                    <i class="icon-pencil7"></i>
+                                </button>
+                                <button type="button" class="list-icons-item text-danger btn-link btn p-0 ml-2"
+                                        onclick="deleteAward(@award.Id)">
+                                    <i class="icon-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr><td colspan="6" class="text-center text-muted py-3">No awards or recognitions recorded.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
 
 
 <div id="awardModal" class="modal fade" tabindex="-1">

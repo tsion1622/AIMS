@@ -5,6 +5,53 @@
 @inject IOptions<AppConfig> AppConfig
 
 
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover border">
+        <thead class="bg-light text-uppercase font-size-xs">
+            <tr>
+                <th>Level</th>
+                <th>Field of Study</th>
+                <th>Institution</th>
+                <th>Year</th>
+                <th>Result</th>
+                <th class="text-center">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.EmployeeEducationalBackgrounds != null && Model.EmployeeEducationalBackgrounds.Any(e => !e.IsDeleted))
+            {
+                foreach (var edu in Model.EmployeeEducationalBackgrounds.Where(e => !e.IsDeleted))
+                {
+                    <tr>
+                        <td><span class="badge badge-flat border-success text-success">@edu.EducationalLevel?.Name</span></td>
+                        <td class="font-weight-semibold">@edu.FiledOfStudy?.Name</td>
+                        <td>@edu.AcademicInstitution?.Name</td>
+                        <td>@edu.GraduationYear</td>
+                        <td>@(edu.MarkScored.HasValue? edu.MarkScored.Value.ToString() : "N/A")</td>
+                        <td class="text-center">
+                            <div class="list-icons">
+                                <button type="button" class="list-icons-item text-primary btn btn-link p-0"
+                                        onclick="editEducation(@edu.Id, @edu.EducationalLevelId, @edu.FiledOfStudyId, @edu.AcademicInstitutionId, '@edu.GraduationYear', '@edu.MarkScored', @edu.IsActive.ToString().ToLower())">
+                                    <i class="icon-pencil7"></i>
+                                </button>
+                                <button type="button" class="list-icons-item text-danger btn btn-link p-0 ml-2"
+                                        onclick="deleteEducation(@edu.Id)">
+                                    <i class="icon-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr><td colspan="6" class="text-center text-muted py-3">No educational records found.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
 <div id="educationModal" class="modal fade" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">

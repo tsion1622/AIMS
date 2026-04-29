@@ -14,15 +14,15 @@ using AIMS.Models;
 
 namespace AIMS.Controllers
 {
-    public class AdmissionTypes1Controller : Controller
+    public class SkillsController : Controller
     {
         private readonly AIMSContext _context;
-        public AdmissionTypes1Controller(AIMSContext context)
+        public SkillsController(AIMSContext context)
         {
             _context = context;
         }
         [HttpPost]
-        public IActionResult GetAdmissionTypes1()
+        public IActionResult GetSkills()
         {
             try
             {
@@ -35,7 +35,7 @@ namespace AIMS.Controllers
                 int pageSize = length != null ? Convert.ToInt32(length) : 0;
                 int skip = start != null ? Convert.ToInt32(start) : 0;
                 int recordsTotal = 0;
-                var returnData = (from manudata in _context.AdmissionTypes.Where(x=>x.IsDeleted==false) select manudata);
+                var returnData = (from manudata in _context.Skills.Where(x=>x.IsDeleted==false) select manudata);
                 if (!(string.IsNullOrEmpty(sortColumn) && string.IsNullOrEmpty(sortColumnDirection)))
                 {
                     returnData = returnData.OrderBy(sortColumn + " " + sortColumnDirection);
@@ -55,7 +55,7 @@ namespace AIMS.Controllers
             }
         }
 
-        // GET: AdmissionTypes1
+        // GET: Skills
 
        
         public IActionResult Index()
@@ -64,30 +64,30 @@ namespace AIMS.Controllers
         }
         //public async Task<IActionResult> Index()
         //{
-              //return View(await _context.AdmissionTypes.Where(x=>!x.IsDeleted).ToListAsync());
+              //return View(await _context.Skills.Where(x=>!x.IsDeleted).ToListAsync());
         //}
 
 
-        // GET: AdmissionTypes1/Details/5
+        // GET: Skills/Details/5
         public async Task<IActionResult> Details(int? id)
         {
-            if (id == null || _context.AdmissionTypes == null)
+            if (id == null || _context.Skills == null)
             {
                 TempData["Error"] = "The information you're looking for was not found!";
                 return RedirectToAction("Index");
             }
 
-            var admissionType = await _context.AdmissionTypes
+            var skill = await _context.Skills
                 .FirstOrDefaultAsync(m => m.Id == id);
-            if (admissionType == null)
+            if (skill == null)
             {
                 TempData["Error"] = "The information you're looking for was not found!";return RedirectToAction("Index");
             }
 
-            return View(admissionType);
+            return View(skill);
         }
 
-        // GET: AdmissionTypes1/Create
+        // GET: Skills/Create
         public IActionResult Create()
         {
             return View();
@@ -95,42 +95,42 @@ namespace AIMS.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,Name,IsActive")] AdmissionType admissionType)
+        public async Task<IActionResult> Create([Bind("Id,Name,IsActive")] Skill skill)
         {
             if (ModelState.IsValid)
             {
-                _context.Add(admissionType);
+                _context.Add(skill);
                 await _context.SaveChangesAsync();
-                TempData["Success"] = "admissionType saved successfully.";
+                TempData["Success"] = "skill saved successfully.";
                 return RedirectToAction(nameof(Index));
             }
-            TempData["Error"] = "An error occured while saving admissionType. Please review your input.";
-            return View(admissionType);
+            TempData["Error"] = "An error occured while saving skill. Please review your input.";
+            return View(skill);
         }
 
-        // GET: AdmissionTypes1/Edit/5
+        // GET: Skills/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
-            if (id == null || _context.AdmissionTypes == null)
+            if (id == null || _context.Skills == null)
             {
                 TempData["Error"] = "The information you're looking for was not found!";
                 return RedirectToAction("Index");
             }
 
-            var admissionType = await _context.AdmissionTypes.FindAsync(id);
-            if (admissionType == null)
+            var skill = await _context.Skills.FindAsync(id);
+            if (skill == null)
             {
                 TempData["Error"] = "The information you're looking for was not found!";
                 return RedirectToAction("Index");
             }
-            return View(admissionType);
+            return View(skill);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,IsActive")] AdmissionType admissionType)
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,IsActive")] Skill skill)
         {
-            if (id != admissionType.Id)
+            if (id != skill.Id)
             {
                 TempData["Error"] = "The information you're looking for was not found!";
                 return RedirectToAction("Index");
@@ -140,12 +140,12 @@ namespace AIMS.Controllers
             {
                 try
                 {
-                    _context.Update(admissionType);
+                    _context.Update(skill);
                     await _context.SaveChangesAsync();
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!AdmissionTypeExists(admissionType.Id))
+                    if (!SkillExists(skill.Id))
                     {
                         TempData["Error"] = "The information you're looking for was not found!";
                         return RedirectToAction("Index");
@@ -155,56 +155,56 @@ namespace AIMS.Controllers
                         throw;
                     }
                 }
-                TempData["Success"] = "admissionType saved successfully.";
+                TempData["Success"] = "skill saved successfully.";
                 return RedirectToAction(nameof(Index));
             }
-            TempData["Error"] = "An error occured while saving admissionType. Please review your input.";
-            return View(admissionType);
+            TempData["Error"] = "An error occured while saving skill. Please review your input.";
+            return View(skill);
         }
 
-        // GET: AdmissionTypes1/Delete/5
+        // GET: Skills/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
-            if (id == null || _context.AdmissionTypes == null)
+            if (id == null || _context.Skills == null)
             {
                 TempData["Error"] = "The information you're looking for was not found!";
                 return RedirectToAction("Index");
             }
 
-            var admissionType = await _context.AdmissionTypes
+            var skill = await _context.Skills
                 .FirstOrDefaultAsync(m => m.Id == id);
-            if (admissionType == null)
+            if (skill == null)
             {
                 TempData["Error"] = "The information you're looking for was not found!";
                 return RedirectToAction("Index");
             }
 
-            return View(admissionType);
+            return View(skill);
         }
 
-        // POST: AdmissionTypes1/Delete/5
+        // POST: Skills/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            if (_context.AdmissionTypes == null)
+            if (_context.Skills == null)
             {
-                return Problem("Entity set 'AIMSContext.AdmissionTypes'  is null.");
+                return Problem("Entity set 'AIMSContext.Skills'  is null.");
             }
-            var admissionType = await _context.AdmissionTypes.FindAsync(id);
-            if (admissionType != null)
+            var skill = await _context.Skills.FindAsync(id);
+            if (skill != null)
             {
-                 admissionType.IsDeleted = true;
-                _context.Update(admissionType);
+                 skill.IsDeleted = true;
+                _context.Update(skill);
             }
             
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
-        private bool AdmissionTypeExists(int id)
+        private bool SkillExists(int id)
         {
-          return _context.AdmissionTypes.Any(e => e.Id == id);
+          return _context.Skills.Any(e => e.Id == id);
         }
     }
 }

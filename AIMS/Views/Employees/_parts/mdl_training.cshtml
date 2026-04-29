@@ -4,7 +4,58 @@
 @using AIMS.ViewModels;
 @inject IOptions<AppConfig> AppConfig
 
+<div class="table-responsive">
+    <table class="table table-sm table-hover border">
+        <thead class="bg-light font-size-xs text-uppercase">
+            <tr>
+                <th>Training Name</th>
+                <th>Duration</th>
+                <th>Days</th>
+                <th>Certified</th>
+                <th class="text-center">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.EmployeeTrainings != null && Model.EmployeeTrainings.Any(t => !t.IsDeleted))
+            {
+                foreach (var tr in Model.EmployeeTrainings.Where(t => !t.IsDeleted))
+                {
+                    <tr>
+                        <td class="font-weight-semibold">@tr.Training?.Name</td>
+                        <td><small>@tr.FromDate.ToString("dd/MM/yy") - @tr.ToDate.ToString("dd/MM/yy")</small></td>
+                        <td><span class="badge badge-flat border-teal text-teal">@tr.NumberOfDays Days</span></td>
+                        <td class="text-center">
+                            @if (tr.IsCertified)
+                            {
+                                <i class="icon-checkmark-circle2 text-success" title="Certified"></i>
+                            }
+                            else
+                            {
 
+                                <i class="icon-circle2 text-muted" title="Not Certified"></i>
+                            }
+                        </td>
+                        <td class="text-center">
+                            <div class="list-icons">
+                                <button class="list-icons-item text-primary btn-link btn p-0"
+                                        onclick="editTraining(@tr.Id, @tr.TrainingId, '@tr.FromDate.ToString("yyyy-MM-dd")', '@tr.ToDate.ToString("yyyy-MM-dd")', @tr.NumberOfDays, @tr.IsCertified.ToString().ToLower())">
+                                    <i class="icon-pencil7"></i>
+                                </button>
+                                <button class="list-icons-item text-danger btn-link btn p-0 ml-2" onclick="deleteTraining(@tr.Id)">
+                                    <i class="icon-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr><td colspan="5" class="text-center text-muted py-3">No training records found.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
 <div id="trainingModal" class="modal fade" tabindex="-1">
     <div class="modal-dialog modal-sm modal-dialog-centered">
         <div class="modal-content">

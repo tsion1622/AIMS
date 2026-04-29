@@ -2,6 +2,10 @@
 @model IEnumerable<AIMS.Models.InstructorAllocation>
 
 @{
+    Context.Items["ShowBatchSelector"] = true;
+}
+
+@{
     ViewBag.Title = Localization.Get("Instructor Allocations");
     ViewBag.PageDescription = Localization.Get("Index");
 
@@ -61,7 +65,7 @@
                                      @foreach (var item in Model
                                         .Where(x => x.SubjectId == subject.Id && x.IsActive)
                                         .OrderBy(x => x.Semester?.Name ?? "")
-                                        .ThenBy(x => x.Batch?.BatchSections.FirstOrDefault()?.Section ?? ""))
+                                        .ThenBy(x => x.Section?.Section))
                                         
                                                                             {
                                             var status = item.IsActive ? Localization.Get("Active") : Localization.Get("Inactive");
@@ -73,7 +77,7 @@
                                                 </td>
                                                 <td>@item.Semester?.Name</td>
                                                 <td>
-                                                    @item.Batch?.BatchSections.FirstOrDefault()?.Section
+                                                    @item.Section?.Section
                                                 </td>
                                                 <td>@status</td>
                                                 <td class="text-center">

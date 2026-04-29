@@ -11,16 +11,16 @@
 <!-- Batch Selector -->
 <div class="float-right" id="dv_batch" style="visibility:hidden;">
 
-    <div class="d-flex align-items-center bg-white border rounded shadow-sm px-3 py-2">
+    <div class="d-flex align-items-center rounded  px-3 py-2">
 
         <!-- Batch Name -->
         <a href="#"
-           class="badge badge-info px-3 py-2 mr-3"
+           class="badge px-3 py-2 mr-3 font-weight-bold"
            style="font-size:13px; cursor:pointer;"
            data-toggle="modal"
            data-target="#modal_batch">
 
-            <i class="icon-stack mr-1"></i>
+            <i class="icon-location4 mr-1"></i>
             @batchName
 
         </a>
@@ -29,7 +29,7 @@
         <select id="BatchSectionId"
                 name="SectionId"
                 class="form-control form-control-sm"
-                style="min-width:150px;">
+                style="min-width:100px;">
         </select>
 
     </div>
@@ -41,7 +41,7 @@
 <!-- Batch Modal -->
 <div class="modal fade" id="modal_batch" tabindex="-1">
 
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog">
 
         <div class="modal-content">
 
@@ -64,7 +64,15 @@
             <!-- Modal Body -->
             <div class="modal-body pt-3">
 
+                <div class="mb-3 d-flex justify-content-end">
+                <label class="font-weight-bold mr-2 mt-1">Academic Year:</label>
+                <select id="AcademicYearId"
+                        class="form-control form-control-sm"
+                        style="width:200px;">
+                    <option value="">--All--</option>
+                </select>
 
+            </div>
 
                 <ul class="nav nav-tabs mb-3"
                     id="Tab_Batch"

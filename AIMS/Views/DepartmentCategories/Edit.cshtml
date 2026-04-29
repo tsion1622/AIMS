@@ -1,6 +1,6 @@
-﻿@model AIMS.Models.GradeLevel
+﻿@model AIMS.Models.DepartmentCategory
 @{
-    ViewData["Title"] = "Edit - GradeLevel";
+    ViewData["Title"] = "Edit - DepartmentCategory";
 }
 
 <form asp-action="Edit">
@@ -20,11 +20,6 @@
                         <label asp-for="Name" class="form-label"></label>
                         <input asp-for="Name" class="form-control" autocomplete="off" />
                         <span asp-validation-for="Name" class="text-danger"></span>
-                    </div>
-                    <div class="form-group">
-                        <label asp-for="PreviousGradeLevelId" class="form-label"></label>
-                        <select asp-for="PreviousGradeLevelId" class="form-control select" asp-items="ViewBag.PreviousGradeLevelId"><option value="">---Select---</option></select>
-                        <span asp-validation-for="PreviousGradeLevelId" class="text-danger"></span>
                     </div>
                     <div class="mb-3 form-check">
                         <label class="form-check-label">

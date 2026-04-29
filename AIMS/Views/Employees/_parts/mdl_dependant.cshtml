@@ -4,7 +4,49 @@
 @using AIMS.ViewModels;
 @inject IOptions<AppConfig> AppConfig
 
-
+<div class="table-responsive">
+    <table class="table table-sm table-hover">
+        <thead class="bg-light font-size-xs text-uppercase">
+            <tr>
+                <th>Full Name</th>
+                <th>Relationship</th>
+                <th>Sex</th>
+                <th>Birth Date</th>
+                <th class="text-center">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.EmployeeDependants != null && Model.EmployeeDependants.Any(d => !d.IsDeleted))
+            {
+                foreach (var dep in Model.EmployeeDependants.Where(d => !d.IsDeleted))
+                {
+                    <tr>
+                        <td class="font-weight-semibold">@dep.FirstName @dep.FatherName @dep.LastName</td>
+                        <td><span class="badge badge-flat border-grey text-grey-800">@dep.Relationship?.Name</span></td>
+                        <td>@dep.Sex?.Name</td>
+                        <td>@dep.DateOfBirth.ToString("dd MMM yyyy")</td>
+                        <td class="text-center">
+                            <div class="list-icons">
+                                <button type="button" class="list-icons-item text-primary btn-link btn p-0"
+                                        onclick="editDependant(@dep.Id, '@dep.FirstName', '@dep.FatherName', '@dep.LastName', @dep.SexId, '@dep.DateOfBirth.ToString("yyyy-MM-dd")', @dep.RelationshipId, @dep.IsActive.ToString().ToLower())">
+                                    <i class="icon-pencil7"></i>
+                                </button>
+                                <button type="button" class="list-icons-item text-danger btn-link btn p-0 ml-2"
+                                        onclick="deleteDependant(@dep.Id)">
+                                    <i class="icon-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr><td colspan="5" class="text-center text-muted py-3">No dependant records found.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
 
 <div id="dependantModal" class="modal fade" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">

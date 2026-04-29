@@ -1,7 +1,11 @@
-﻿@model AIMS.Models.AdmissionType
-@{
-    ViewData["Title"] = "AdmissionType - Details";
-}
+﻿@model AIMS.Models.Department
+        @{
+        ViewData["Title"] = "Department - Delete";
+        }
+<div class="alert alert-danger">
+    <span class="fw-semibold">Deleting!</span> Are you sure you want to delete this?
+    <i class="ph-x-circle float-end ms-2"></i>
+</div>
 <div class="card">
     <div class="card-header bg-light header-elements-inline py-2">
         <h5 class="card-title">@ViewData["Title"]</h5>
@@ -27,6 +31,22 @@
                         </td>
                         <th>
                             @Html.DisplayFor(model => model.IsActive)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.DepartmentCategory)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.DepartmentCategory.Name)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.Parent)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.Parent.Name)
                         </th>
                     </tr>
                 </table>

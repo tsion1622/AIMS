@@ -1,4 +1,4 @@
-﻿@model IEnumerable<AIMS.Models.StudentBatch>
+@model IEnumerable<AIMS.Models.StudentBatch>
 @using Insya.Localization;
 @{
     ViewBag.Title = Localization.Get("Master Sheet");
@@ -6,7 +6,10 @@
     var semesters = (IEnumerable<AIMS.Models.Semester>)ViewBag.Semesters;
     int? semesterId = ViewBag.SemesterId as int?;
     int Count = 1;
+    Context.Items["ShowBatchSelector"] = true;
 }
+
+
 
 <div class="card">
     <div class="card-header bg-white header-elements-inline py-2">

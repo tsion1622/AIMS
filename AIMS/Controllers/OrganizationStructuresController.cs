@@ -1,4 +1,5 @@
 ﻿using AIMS.Models;
+using AIMS.Utilities;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -17,10 +18,13 @@ namespace AIMS.Controllers
     public class OrganizationStructuresController : Controller
     {
         private readonly AIMSContext _context;
+        private readonly CurrentUser _current;
 
-        public OrganizationStructuresController(AIMSContext context)
+
+        public OrganizationStructuresController(AIMSContext context , CurrentUser current)
         {
             _context = context;
+            _current = current;
         }
 
         #region Index & Trash
@@ -241,9 +245,9 @@ namespace AIMS.Controllers
 
         public IActionResult Create()
         {
-            ViewBag.ActionBy = new SelectList(
-                _context.Employees.Where(x => !x.IsDeleted && x.IsActive),
-                "Id", "IdNumber");
+            //ViewBag.ActionBy = new SelectList(
+            //    _context.Employees.Where(x => !x.IsDeleted && x.IsActive),
+            //    "Id", "IdNumber");
 
             ViewBag.AcademicYearId = new SelectList(
                 _context.AcademicYears.Where(x => !x.IsDeleted && x.IsActive),
@@ -258,6 +262,8 @@ namespace AIMS.Controllers
         {
             if (ModelState.IsValid)
             {
+                organizationStructure.ActionBy= _current.GetActionBy();
+                organizationStructure.AppliedDate= DateTime.Now;
                 _context.OrganizationStructures.Add(organizationStructure);
                 _context.SaveChanges();
                 TempData["Success"] = "Organization Structure Created";
@@ -268,6 +274,10 @@ namespace AIMS.Controllers
             return View(organizationStructure);
         }
 
+      
+        
+        
+        
         public IActionResult Edit(int? id)
         {
             if (id == null) return BadRequest();
@@ -315,9 +325,16 @@ namespace AIMS.Controllers
         }
 
 
-        #region BranchDepartment
         public IActionResult AddBranchDepartment(int OrganizationStructureId, int ParentId, int BranchId, int DepartmentId)
         {
+            // Check if the BranchId exists and is active
+            var branchExists = _context.Branches.Any(b => b.Id == BranchId && !b.IsDeleted && b.IsActive);
+            if (!branchExists)
+            {
+                TempData["Error"] = "The selected Branch does not exist or is inactive.";
+                return Redirect(Request.Headers["Referer"].ToString());
+            }
+
             int? parentId = ParentId == 0 ? null : ParentId;
 
             var entity = _context.BranchDepartments
@@ -349,6 +366,8 @@ namespace AIMS.Controllers
             return Redirect(Request.Headers["Referer"].ToString());
         }
 
+       
+        
         public IActionResult EditBranchDepartment(int BranchDepartmentId, int? ParentBranchDepartmentId)
         {
             int? parentId = ParentBranchDepartmentId == 0 ? null : ParentBranchDepartmentId;
@@ -381,8 +400,7 @@ namespace AIMS.Controllers
 
             return Json("success");
         }
-        #endregion
-
+        
         #region JobPosition
         [HttpPost]
         [ValidateAntiForgeryToken]
