@@ -2,6 +2,7 @@
 @{ 
     string action = ViewData["action"] != null ? ViewData["action"].ToString() : "";
     string id = ViewData["id"] != null ? ViewData["id"].ToString() : "";
+    
 }
 <div class="btn-group-sm" role="group" aria-label="First group">
     <form asp-action="@action">

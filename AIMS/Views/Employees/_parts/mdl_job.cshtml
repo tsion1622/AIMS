@@ -1,4 +1,4 @@
-﻿@model AIMS.Models.Employee
+@model AIMS.Models.Employee
 @using Insya.Localization;
 @using Microsoft.Extensions.Options
 @using AIMS.ViewModels;
@@ -41,9 +41,9 @@
                         <td>@(job.IsActive? Html.Raw("<span class='badge badge-success'>Active</span>") : Html.Raw("<span class='badge badge-secondary'>Past</span>"))</td>
                         <td class="text-center">
                             <button class="btn btn-link p-0 text-primary" onclick="editJob(@job.Id, @job.JobPositionSalarId, @job.PositionId, @job.EmployementTypeId, '@job.EmployedDate', '@job.EndDate', '@job.PositionNumber', @job.IsActive.ToString().ToLower())"><i class="icon-pencil7"></i></button>
-                            @*  <button class="list-icons-item text-danger btn-link btn p-0 ml-2" onclick="deleteJob(@job.Id)">
-                                            <i class="icon-trash"></i>
-                                        </button>  *@
+                            <button class="btn btn-link p-0 text-danger ml-2" onclick="deleteJob(@job.Id)">
+                                <i class="icon-trash"></i>
+                            </button>
                         </td>
                     </tr>
                 }

@@ -1,28 +1,220 @@
-﻿@model IEnumerable<AIMS.Models.Employee>
+@model IEnumerable<AIMS.Models.Employee>
 @{
-	ViewData["Title"] = "List of Employee";
+	ViewData["Title"] = "Employee Directory";
 }
 
+<style>
+    .employee-avatar {
+        width: 42px;
+        height: 42px;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        transition: all 0.3s ease;
+    }
+    .employee-row:hover .employee-avatar {
+        transform: scale(1.1) rotate(2deg);
+        border-color: #2196F3;
+    }
+    .employee-name {
+        font-weight: 700;
+        color: #2c3e50;
+        display: block;
+        font-size: 0.9rem;
+        line-height: 1.2;
+    }
+    .employee-record {
+        font-size: 0.7rem;
+        color: #7f8c8d;
+        background: #f8fafc;
+        padding: 0px 5px;
+        border-radius: 3px;
+        font-family: 'Courier New', Courier, monospace;
+    }
+    .card {
+        border: none;
+        border-radius: 10px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        margin-bottom: 1.5rem;
+    }
+    .stat-card {
+        border-left: 3px solid;
+        padding: 0.75rem 1rem;
+    }
+    .stat-value {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #1e293b;
+    }
+    .stat-label {
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        color: #64748b;
+        letter-spacing: 0.5px;
+    }
+    .filter-bar {
+        background: #ffffff;
+        border-bottom: 1px solid #f1f5f9;
+        padding: 0.75rem 1.25rem;
+    }
+    .table thead th {
+        background-color: #f8fafc;
+        text-transform: uppercase;
+        font-size: 0.7rem;
+        letter-spacing: 0.6px;
+        font-weight: 800;
+        color: #64748b;
+        padding: 0.75rem 1.25rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .badge-active {
+        background-color: #dcfce7;
+        color: #166534;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 0.65rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+    }
+    .badge-active::before {
+        content: '';
+        width: 5px;
+        height: 5px;
+        background: #22c55e;
+        border-radius: 50%;
+        margin-right: 5px;
+    }
+    .badge-inactive {
+        background-color: #fee2e2;
+        color: #991b1b;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 0.65rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+    }
+    .badge-inactive::before {
+        content: '';
+        width: 5px;
+        height: 5px;
+        background: #ef4444;
+        border-radius: 50%;
+        margin-right: 5px;
+    }
+    .compact-select {
+        height: 34px !important;
+        font-size: 0.8rem !important;
+        padding: 0 0.5rem !important;
+        border-radius: 6px !important;
+    }
+    .toggle-stats-btn {
+        padding: 2px 10px;
+        font-size: 0.75rem;
+        border-radius: 20px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .toggle-stats-btn:hover {
+        background-color: #f1f5f9;
+    }
+</style>
+
+<!-- Collapsible Statistics Section (Hidden by default to save space) -->
+<div class="collapse" id="statsCollapse">
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <div class="card stat-card border-primary bg-white h-100 mb-0">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-label">Total Employees</div>
+                        <div class="stat-value text-primary">@ViewBag.TotalEmployees</div>
+                    </div>
+                    <i class="icon-users4 text-primary opacity-25" style="font-size: 2rem;"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card border-info bg-white h-100 mb-0">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-label">Male</div>
+                        <div class="stat-value text-info">@ViewBag.MaleCount</div>
+                    </div>
+                    <i class="icon-man text-info opacity-25" style="font-size: 2rem;"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card border-pink bg-white h-100 mb-0">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-label">Female</div>
+                        <div class="stat-value text-pink">@ViewBag.FemaleCount</div>
+                    </div>
+                    <i class="icon-woman text-pink opacity-25" style="font-size: 2rem;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="card">
-	<div class="card-header bg-light header-elements-inline py-2">
-		<h5 class="card-title">@ViewData["Title"]</h5>
+	<div class="card-header bg-white header-elements-inline py-2">
+		<h6 class="card-title font-weight-bold mb-0">
+            <i class="icon-address-book mr-2 text-primary"></i> @ViewData["Title"]
+            <button class="btn btn-outline-light btn-sm ml-3 text-muted border-0" type="button" data-toggle="collapse" data-target="#statsCollapse" style="border-radius: 15px;">
+                <i class="icon-stats-bars2 mr-1"></i> <small class="font-weight-bold">STATS</small>
+            </button>
+        </h6>
 		<div class="header-elements">
 			<partial name="Controls/_Common" />
 		</div>
 	</div>
 
+    <!-- Compact Filter Bar -->
+    <div class="filter-bar">
+        <div class="row align-items-center">
+            <div class="col-auto mr-auto d-flex align-items-center">
+                <span class="text-xs font-weight-bold text-muted text-uppercase mr-3"><i class="icon-filter3 mr-1"></i> Filter:</span>
+                
+                <select id="sexFilter" class="form-control compact-select border-light shadow-sm mr-2" style="width: 140px;">
+                    <option value="">Sex: All</option>
+                    @foreach (var item in (List<Sex>)ViewBag.Sexes)
+                    {
+                        <option value="@item.Id">@item.Name</option>
+                    }
+                </select>
+
+                <select id="statusFilter" class="form-control compact-select border-light shadow-sm" style="width: 160px;">
+                    <option value="">Status: All</option>
+                    @foreach (var item in (List<EmployeeStatus>)ViewBag.Statuses)
+                    {
+                        <option value="@item.Id">@item.Name</option>
+                    }
+                </select>
+                
+                <button type="button" class="btn btn-link btn-sm text-muted ml-2" onclick="resetFilters()">
+                    <i class="icon-reset mr-1"></i> Clear
+                </button>
+            </div>
+        </div>
+    </div>
+
 	<div class="card-body p-0">
-		<table class="table datatable-init no-footer table-xs table-hover">
+		<table class="table datatable-init no-footer table-xs">
 			<thead>
 				<tr>
 					<th>Id</th>
-					<th>Full Name</th>
-					<th>Record No</th>
+					<th>Employee</th>
 					<th>Sex</th>
 					<th>Status</th>
-					<th>Active</th>
-					<th class="p-0 nosort text-center" style="width:53px;">
-						<i class="icon-menu-open2"></i>
+					<th>Activity</th>
+					<th class="p-0 nosort text-center" style="width:80px;">
+						Actions
 					</th>
 				</tr>
 			</thead>
@@ -34,10 +226,10 @@
     <partial name="js/_datatables" />
 
     <script>
-        $('.datatable-init').DataTable({
+        const table = $('.datatable-init').DataTable({
             buttons: {
                 dom: {
-                    button: { className: 'btn btn-light' }
+                    button: { className: 'btn btn-light btn-sm' }
                 },
                 buttons: [
                     { extend: 'copy' },
@@ -54,56 +246,74 @@
                 url: '@Url.Action("GetEmployees")',
                 type: "POST",
                 datatype: "json",
+                data: function(d) {
+                    d.sexId = $('#sexFilter').val();
+                    d.statusId = $('#statusFilter').val();
+                },
                 global: false
             },
+            createdRow: function (row, data, dataIndex) {
+                $(row).addClass('employee-row');
+            },
             columnDefs: [
-                {
-                    targets: [0],
-                    visible: false,
-                    searchable: false
-                },
-                {
-                    targets: ['nosort'],
-                    orderable: false,
-                    searchable: false
-                }
+                { targets: [0], visible: false, searchable: false },
+                { targets: ['nosort'], orderable: false, searchable: false }
             ],
             columns: [
                 { data: "id", name: "Id" },
-
                 {
                     data: "firstName",
                     name: "FullName",
                     render: function (data, type, row) {
-                        return `<a href="/Employees/Details/${row.id}" class="text-info-800">
-                                    ${row.firstName} ${row.middleName ?? ''} ${row.lastName ?? ''}
-                                </a>`;
+                        let imageUrl = row.imageUrl;
+                        if (!imageUrl) {
+                            imageUrl = row.sex === "Male" ? "/Content/img/avators/Male_No_Image.jpg" : 
+                                       row.sex === "Female" ? "/Content/img/avators/Female_No_Image.jpg" : "/Content/img/avators/No_image.jpg";
+                        }
+                        
+                        return `<div class="d-flex align-items-center py-1">
+                                    <div class="mr-2">
+                                        <a href="/Employees/Details/${row.id}">
+                                            <img src="${imageUrl}" class="employee-avatar" alt="" onerror="this.src='/Content/img/avators/No_image.jpg'">
+                                        </a>
+                                    </div>
+                                    <div>
+                                        <a href="/Employees/Details/${row.id}" class="employee-name text-slate-800">
+                                            ${row.firstName} ${row.middleName ?? ''} ${row.lastName ?? ''}
+                                        </a>
+                                        <span class="employee-record">${row.recordNumber}</span>
+                                    </div>
+                                </div>`;
                     }
                 },
-
-                { data: "recordNumber", name: "RecordNumber" },
                 { data: "sex", name: "Sex" },
-                { data: "status", name: "Status" },
-                { data: "isActive", name: "IsActive" },
-
+                { 
+                    data: "status", 
+                    name: "Status",
+                    render: function(data) {
+                        return `<span class="badge badge-light badge-striped border-left-info font-weight-bold px-2 py-1">${data}</span>`;
+                    }
+                },
+                { 
+                    data: "isActive", 
+                    name: "IsActive",
+                    render: function(data) {
+                        let badgeClass = data === "Active" ? "badge-active" : "badge-inactive";
+                        return `<span class="${badgeClass}">${data}</span>`;
+                    }
+                },
                 {
                     render: function (data, type, row) {
                         return `<div class="list-icons">
                             <div class="list-icons-item dropdown">
-                                <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown">
+                                <a href="#" class="list-icons-item dropdown-toggle caret-0 btn btn-light btn-icon btn-sm rounded-circle" data-toggle="dropdown">
                                     <i class="icon-menu9"></i>
                                 </a>
-                                <div class="dropdown-menu dropdown-menu-right">
-                                    <a href="/Employees/Details/${row.id}" class="dropdown-item">
-                                        <i class="icon-list3"></i> View Details
-                                    </a>
+                                <div class="dropdown-menu dropdown-menu-right shadow-lg border-0">
+                                    <a href="/Employees/Details/${row.id}" class="dropdown-item"><i class="icon-eye mr-2 text-info"></i> View Details</a>
                                     <div class="dropdown-divider"></div>
-                                    <a href="/Employees/Edit/${row.id}" class="dropdown-item">
-                                        <i class="icon-pencil7"></i> Edit
-                                    </a>
-                                    <a href="/Employees/Delete/${row.id}" class="dropdown-item">
-                                        <i class="icon-cross2"></i> Remove
-                                    </a>
+                                    <a href="/Employees/Edit/${row.id}" class="dropdown-item"><i class="icon-pencil7 mr-2 text-primary"></i> Edit Profile</a>
+                                    <a href="/Employees/Delete/${row.id}" class="dropdown-item text-danger"><i class="icon-trash mr-2"></i> Remove</a>
                                 </div>
                             </div>
                         </div>`;
@@ -111,5 +321,15 @@
                 }
             ]
         });
+
+        $('#sexFilter, #statusFilter').change(function() { table.draw(); });
+        function resetFilters() { $('#sexFilter, #statusFilter').val('').trigger('change'); }
+
+        function export_data() {
+            const sexId = $('#sexFilter').val();
+            const statusId = $('#statusFilter').val();
+            const url = `@Url.Action("ExportEmployees")?sexId=${sexId}&statusId=${statusId}`;
+            window.location.href = url;
+        }
     </script>
 }

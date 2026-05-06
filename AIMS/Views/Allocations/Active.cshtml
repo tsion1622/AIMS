@@ -7,90 +7,85 @@
 }
 <partial name="Controls/_Common" />
 
-<div class="card">
-    <div class="card-header bg-light d-flex justify-content-between align-items-center">
-        <h5 class="card-title mb-0">
-            @Localization.Get("Active Instructor Allocations")
+<div class="card border-0 shadow-sm" style="border-radius: 0;">
+    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center" style="border-radius: 0;">
+        <h5 class="card-title mb-0 font-weight-bold text-dark">
+            <i class="icon-stack2 mr-2 text-primary"></i> @Localization.Get("Active Instructor Allocations")
         </h5>
 
-        <form method="get" asp-action="Active" class="d-flex">
-            <input type="text" name="search" value="@ViewBag.Search" placeholder="@Localization.Get("Search...")"
-                   class="form-control form-control-sm me-2" />
-            <button type="submit" class="btn btn-sm btn-outline-primary">
-                <i class="icon-search4"></i> 
-            </button>
+        <form method="get" asp-action="Active" class="d-flex" style="max-width: 300px;">
+            <div class="input-group input-group-sm">
+                <input type="text" name="search" value="@ViewBag.Search" placeholder="@Localization.Get("Search by batch, subject...")"
+                       class="form-control border-right-0" />
+                <div class="input-group-append">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="icon-search4"></i>
+                    </button>
+                </div>
+            </div>
         </form>
     </div>
 
     <div class="card-body p-0">
         @if (Model != null && Model.Any())
         {
-            <table class="table table-head-fixed table-hover IndexTable">
-                <thead class="table-light">
-                    <tr>
-                        <th>@Localization.Get("Batch")</th>
-                        <th>@Localization.Get("Section")</th>
-                        <th>@Localization.Get("Subject")</th>
-                        <th>@Localization.Get("Semester")</th>
-                        <th>@Localization.Get("Allocated Date")</th>
-                        <th>@Localization.Get("Exams")</th>
-                        <th>@Localization.Get("Status")</th>
-                        <th class="text-center" style="width: 30px;"><i class="icon-menu-open2"></i></th>
-                    
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model)
-                    {
-                        var allocatedDate = item.AllocatedDate.ToShortDateString();
-                        var exams = item.Assessments.Count(x => x.IsActive);
+            <div class="table-responsive">
+                <table class="table table-hover IndexTable mb-0">
+                    <thead class="bg-light">
                         <tr>
-                            <td>
-                                <a href="@Url.Action("Details", new { id = item.Id })" class="text-info-800">
+                            <th class="font-weight-bold text-muted small text-uppercase">@Localization.Get("Batch & Section")</th>
+                            <th class="font-weight-bold text-muted small text-uppercase">@Localization.Get("Subject")</th>
+                            <th class="font-weight-bold text-muted small text-uppercase">@Localization.Get("Semester")</th>
+                            <th class="font-weight-bold text-muted small text-uppercase">@Localization.Get("Exams")</th>
+                            <th class="font-weight-bold text-muted small text-uppercase">@Localization.Get("Status")</th>
+                            <th class="text-center nosort" style="width: 50px;"><i class="icon-more2"></i></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            var exams = item.Assessments.Count(x => x.IsActive);
+                            <tr>
+                                <td>
+                                    <div class="d-flex flex-column">
+                                        <a href="@Url.Action("Details", new { id = item.Id })" class="font-weight-bold text-primary">
+                                            @(item.Batch?.GradeLevel?.Name) - @(item.Batch?.AcademicYear?.Name)
+                                        </a>
+                                        <span class="text-muted small">@item.Section?.Section | @item.Batch?.Steam?.Name</span>
+                                    </div>
+                                </td>
 
-                                    @(item.Batch?.GradeLevel?.Name) |
-                                    @(item.Batch?.AcademicYear?.Name) |
-                                    @(item.Batch?.Steam?.Name) |
-                                    @(item.Batch?.AdmissionType?.Name)
-
-                                </a>
-                            </td>
-
-                            <td>@item.Section?.Section</td>
-                            <td>@item.Subject?.Name</td>
-                            <td>@item.Semester?.Name</td>
-                            
-                            <td>@allocatedDate</td>
-                            <td>@exams</td>
-                            <td>
-                                @if (item.IsActive)
-                                {
-                                    <span class="badge bg-success">@Localization.Get("Active")</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-secondary">@Localization.Get("Inactive")</span>
-                                }
-                            </td>
-                            <td class="text-center">
-                              <div class="list-icons">
-                                    <div class="list-icons-item dropdown">
-                                        <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
-                                        <div class="dropdown-menu dropdown-menu-right">
-                                           
-                                            <a href="@Url.Action("Details", new { id = item.Id })" class="dropdown-item">
-                                                <i class="icon-plus3"></i> @Localization.Get("View Details")
-                                            </a>
+                                <td class="font-weight-semibold">@item.Subject?.Name</td>
+                                <td><span class="badge badge-flat border-grey text-grey-800">@item.Semester?.Name</span></td>
+                                
+                                <td class="text-center"><span class="font-weight-bold">@exams</span></td>
+                                <td>
+                                    @if (item.IsActive)
+                                    {
+                                        <span class="badge badge-success" style="border-radius: 2px;">@Localization.Get("Active")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-secondary" style="border-radius: 2px;">@Localization.Get("Inactive")</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <div class="list-icons">
+                                        <div class="list-icons-item dropdown">
+                                            <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
+                                            <div class="dropdown-menu dropdown-menu-right shadow-sm border-0">
+                                                <a href="@Url.Action("Details", new { id = item.Id })" class="dropdown-item">
+                                                    <i class="icon-eye"></i> @Localization.Get("View Details")
+                                                </a>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            </td>
-
-
-                        </tr>
-                    }
-                </tbody>
-            </table>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         }
         else
         {
@@ -100,20 +95,20 @@
         }
     </div>
 
-    <div class="card-footer bg-white d-flex flex-column flex-md-row justify-content-between align-items-center py-3 border-top-0">
+    <div class="card-footer bg-white d-flex flex-column flex-md-row justify-content-between align-items-center py-2 border-top" style="border-radius: 0;">
         @{
             int totalPages = (int)Math.Ceiling((double)ViewBag.TotalCount / ViewBag.PageSize);
             int currentPage = ViewBag.CurrentPage;
             int startItem = ViewBag.TotalCount == 0 ? 0 : ((currentPage - 1) * ViewBag.PageSize) + 1;
             int endItem = Math.Min(currentPage * ViewBag.PageSize, ViewBag.TotalCount);
         }
-        <div class="text-muted text-sm mb-2 mb-md-0">
-            Showing <span class="font-weight-semibold text-dark">@startItem</span> to <span class="font-weight-semibold text-dark">@endItem</span> of <span class="font-weight-semibold text-dark">@ViewBag.TotalCount</span> entries
+        <div class="text-muted font-size-sm mb-2 mb-md-0">
+            Showing <span class="font-weight-bold">@startItem</span> to <span class="font-weight-bold">@endItem</span> of <span class="font-weight-bold text-primary">@ViewBag.TotalCount</span> entries
         </div>
         <nav aria-label="Page navigation">
-            <ul class="pagination pagination-sm pagination-flat mb-0 shadow-sm rounded">
+            <ul class="pagination pagination-flat pagination-sm mb-0">
                 <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
-                    <a class="page-link rounded-left" href="@Url.Action("Active", new { page = currentPage - 1, search = ViewBag.Search })" aria-label="Previous">
+                    <a class="page-link" style="border-radius: 0;" href="@Url.Action("Active", new { page = currentPage - 1, search = ViewBag.Search })">
                         <i class="icon-arrow-left12"></i>
                     </a>
                 </li>
@@ -124,7 +119,7 @@
                     </li>
                 }
                 <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
-                    <a class="page-link rounded-right" href="@Url.Action("Active", new { page = currentPage + 1, search = ViewBag.Search })" aria-label="Next">
+                    <a class="page-link" style="border-radius: 0;" href="@Url.Action("Active", new { page = currentPage + 1, search = ViewBag.Search })">
                         <i class="icon-arrow-right13"></i>
                     </a>
                 </li>

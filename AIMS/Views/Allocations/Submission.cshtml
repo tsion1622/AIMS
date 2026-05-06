@@ -1,4 +1,4 @@
-﻿@model AIMS.Models.InstructorAllocation
+@model AIMS.Models.InstructorAllocation
 @using AIMS.ViewModels
 @using Insya.Localization;
 @using Microsoft.Extensions.Options
@@ -17,59 +17,53 @@
     var totalWeight = Assessments.Sum(a => a.Weight);
 }
 
-<div class="card">
-
+<div class="card border-0 shadow-sm" style="border-radius: 0;">
     <form asp-action="Submission" method="post">
         <input type="hidden" name="allocationId" value="@Model.Id" />
 
-        <div class="card-header bg-light d-flex justify-content-between align-items-center">
-
-            <h5 class="card-title mb-0">
-                @Localization.Get("Grade Submission") |
-                @Model.Subject?.Name |
-                @Model.Batch?.GradeLevel?.Name |
-                Section @Model.Section?.Section
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center" style="border-radius: 0;">
+            <h5 class="card-title mb-0 font-weight-bold text-dark">
+                <i class="icon-pen-plus mr-2 text-primary"></i> @Localization.Get("Grade Submission")
+                <span class="text-muted ml-2 font-weight-normal">
+                    @Model.Subject?.Name | @Model.Batch?.GradeLevel?.Name
+                </span>
             </h5>
 
             <div class="d-flex align-items-center">
-
                 @if (!isApproved)
                 {
                     <button type="button"
-                            class="btn btn-outline-success btn-sm mr-2"
+                            class="btn btn-outline-primary btn-sm font-weight-bold mr-2"
+                            style="border-radius: 0;"
                             data-toggle="modal" data-target="#createAssessmentModal">
-                        <i class="icon-plus3"></i> @Localization.Get("Create Assessment")
+                        <i class="icon-plus3 mr-1"></i> @Localization.Get("Create Assessment")
                     </button>
-                }
 
-                @if (!isApproved)
-                {
                     <button type="submit"
                             formaction="/Allocations/AddResult"
-                            class= "btn btn-outline-success btn-sm mr-2">
-                        <i class="icon-floppy-disk"></i> @Localization.Get("Save")
+                            class="btn btn-primary btn-sm font-weight-bold mr-2"
+                            style="border-radius: 0;">
+                        <i class="icon-floppy-disk mr-1"></i> @Localization.Get("Save Progress")
                     </button>
 
                     <button type="submit"
                             formaction="/Allocations/SubmitGrade"
-                            class="btn btn-outline-info btn-sm">
-                        <i class="icon-checkmark4"></i> @Localization.Get("Submit")
+                            class="btn btn-success btn-sm font-weight-bold"
+                            style="border-radius: 0;">
+                        <i class="icon-checkmark4 mr-1"></i> @Localization.Get("Final Submit")
                     </button>
                 }
                 else
                 {
-                    <span class="badge bg-info text-dark p-2">
-                        @Localization.Get("Approved – Editing Disabled")
+                    <span class="badge badge-flat border-info text-info-800 font-weight-bold p-2" style="border-radius: 0;">
+                        <i class="icon-lock2 mr-1"></i> @Localization.Get("Approved – Editing Disabled")
                     </span>
                 }
-
             </div>
-
         </div>
-       
-        <div class="card-body p-0">
 
-            <table class="table table-head-fixed table-hover table-sm table-striped">
+        <div class="card-body p-0">
+            <table class="table table-head-fixed table-hover table-sm table-striped mb-0" style="border-radius: 0;">
                 <thead class="table-light">
                     <tr>
                         <th>@Localization.Get("Student Name")</th>
@@ -133,64 +127,54 @@
                     </tr>
                 </thead>
 
-
                 <tbody>
-                    @foreach (var sb in Model.Batch.StudentBatches.Where(x =>x.SectionId==Model.SectionId))
+                    @foreach (var sb in Model.Batch.StudentBatches.Where(x => x.SectionId == Model.SectionId))
                     {
                         <tr>
                             <td>@sb.Student?.FullName</td>
 
                             @foreach (var type in assessments)
                             {
-                                var grade = existingGrades
-                                .FirstOrDefault(g => g.StudentBatchId == sb.Id
-                                && g.AssessmentId == type.Id);
+                                var grade = existingGrades.FirstOrDefault(g => g.StudentBatchId == sb.Id && g.AssessmentId == type.Id);
 
                                 <td class="text-center">
                                     <input type="text"
-                                           class="form-control form-control-sm text-center mark-input"
+                                           class="form-control form-control-sm text-center mark-input font-weight-bold"
+                                           style="border-radius: 0;"
                                            name="marks[@sb.Id][@type.Id]"
                                            value="@(grade?.Score.HasValue == true ? grade.Score.ToString() : "")"
                                            data-max="@type.Weight"
                                            @(isApproved ? "disabled" : "") />
-
-
                                 </td>
                             }
 
-                            <td class="text-center">
-                                @assessments.Sum(a =>
-                                a.AssessmentResults
-                                .FirstOrDefault(r => r.StudentBatchId == sb.Id)?.Score ?? 0)
-                        </td>
-                    </tr>
+                            <td class="text-center bg-light font-weight-black text-primary">
+                                @assessments.Sum(a => a.AssessmentResults.FirstOrDefault(r => r.StudentBatchId == sb.Id)?.Score ?? 0)
+                            </td>
+                        </tr>
                     }
                 </tbody>
             </table>
-
         </div>
-        <div class="card-footer text-muted text-center">
-            @Localization.Get("End of Students List")
+        <div class="card-footer bg-white border-top py-2 text-center" style="border-radius: 0;">
+            <span class="text-muted small font-weight-bold uppercase">@Localization.Get("End of Students List")</span>
         </div>
     </form>
 </div>
 
 
-<div class="modal fade" id="createAssessmentModal" tabindex="-1" aria-labelledby="createAssessmentModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
+<div class="modal fade" id="createAssessmentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 0;">
             <form id="createAssessmentForm">
                 @Html.AntiForgeryToken()
-                <div class="modal-header mt-0 @AppConfig.Value.BrandColor py-2">
-                    <h4 class="modal-title">
-                        <i class="icon-plus22 mr-1"></i>
-                        @Localization.Get("Create Assessment")
-                    </h4>
-                    <a href="#" class="pt-2" data-dismiss="modal">
-                        <i class="icon-cross text-white"></i>
-                    </a>
-                    </div>
-                <div class="modal-body">
+                <div class="modal-header bg-primary py-2" style="border-radius: 0;">
+                    <h5 class="modal-title font-weight-bold text-white">
+                        <i class="icon-plus22 mr-2"></i> @Localization.Get("Create Assessment")
+                    </h5>
+                    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body p-4">
                     <div class="mb-3">
                         <label class="form-label">@Localization.Get("Assessment Name")</label>
                         <input type="text" class="form-control" name="Name" required />
@@ -211,33 +195,26 @@
                         <small class="text-muted">@Localization.Get("Total weight for this allocation cannot exceed 100")</small>
                     </div>
                 </div>
-                <div class="modal-footer">
-                        <input type="submit" class="btn btn-success" value="Save" />
-                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-                
-                    </div>
+                <div class="modal-footer bg-light border-top-0 py-2" style="border-radius: 0;">
+                    <button type="button" class="btn btn-link text-muted font-weight-bold" data-dismiss="modal">@Localization.Get("Cancel")</button>
+                    <button type="submit" class="btn btn-primary font-weight-bold px-4" style="border-radius: 0;">@Localization.Get("Save Assessment")</button>
+                </div>
             </form>
         </div>
     </div>
 </div>
-<div class="modal fade" id="editAssessmentModal" tabindex="-1">
+<div class="modal fade" id="editAssessmentModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 0;">
             <form id="editAssessmentForm" method="post">
                 @Html.AntiForgeryToken()
-
-                <div class="modal-header mt-0 @AppConfig.Value.BrandColor py-2">
-                    <h4 class="modal-title">
-                        <i class="icon-plus22 mr-1"></i>
-                        @Localization.Get("Create Assessment")
-                    </h4>
-                    <a href="#" class="pt-2" data-dismiss="modal">
-                        <i class="icon-cross text-white"></i>
-                    </a>
+                <div class="modal-header bg-dark py-2" style="border-radius: 0;">
+                    <h5 class="modal-title font-weight-bold text-white">
+                        <i class="icon-pencil7 mr-2"></i> @Localization.Get("Edit Assessment")
+                    </h5>
+                    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
                 </div>
-
-                <div class="modal-body">
+                <div class="modal-body p-4">
 
                     <input type="hidden" name="Id" />
 
@@ -272,12 +249,10 @@
 
                 </div>
 
-                <div class="modal-footer">
-                    <input type="submit" class="btn btn-success" value="Save" />
-                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-
+                <div class="modal-footer bg-light border-top-0 py-2" style="border-radius: 0;">
+                    <button type="button" class="btn btn-link text-muted font-weight-bold" data-dismiss="modal">@Localization.Get("Cancel")</button>
+                    <button type="submit" class="btn btn-dark font-weight-bold px-4" style="border-radius: 0;">@Localization.Get("Update Assessment")</button>
                 </div>
-
             </form>
         </div>
     </div>

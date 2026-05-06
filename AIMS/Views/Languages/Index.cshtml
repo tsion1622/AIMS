@@ -1,0 +1,98 @@
+﻿@model IEnumerable<AIMS.Models.Language>
+@{
+	ViewData["Title"] = "List of Language";
+}
+<div class="card">
+    <div class="card-header bg-light header-elements-inline py-2">
+        <h5 class="card-title">@ViewData["Title"]</h5>
+        <div class="header-elements">
+            <partial name="Controls/_Common" />
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <table class="table datatable-init no-footer table-xs table-hover">
+            <thead>
+                <tr>
+                    <th>Id</th>
+					<th>
+						@Html.DisplayNameFor(model => model.Name)
+					</th>
+					<th>
+						@Html.DisplayNameFor(model => model.LangudgeCode)
+					</th>
+					<th>
+						@Html.DisplayNameFor(model => model.IsActive)
+					</th>
+                    <th class="p-0 nosort text-center" style="width: 53px;">
+                        <i class="icon-menu-open2"></i>
+                    </th>
+                </tr>
+            </thead>
+        </table>
+    </div>
+</div>
+@section Scripts {
+	<partial name="js/_datatables" />
+	<script>
+		$('.datatable-init').DataTable({
+			buttons: {
+			dom: {
+				button: {
+					className: 'btn btn-light'
+				}
+			},
+			buttons: [
+				{ extend: 'copy' },
+				{ extend: 'csv' },
+				{ extend: 'excel' },
+				{ extend: 'pdf' },
+				{ extend: 'print' }
+			]
+		},
+			"processing": true,
+			"serverSide": true,
+			"filter": true,
+			"ajax": {
+				"url": '@Url.Action("GetLanguages")',
+				"type": "POST",
+				"datatype": "json"
+			,global: false}, "columnDefs": [{
+				"targets": [0],
+				"visible": false,
+				"searchable": false
+			}, {
+				"aTargets": ['nosort'],
+				"orderable": false,
+				"searchable": false
+			}],
+			"columns": [
+				{ "data": "id", "name": "Id", "autoWidth": true },
+				//{
+					//"data": "name", "name": "Name", "autoWidth": true,
+					//"render": function (data, type, row, meta) {
+						//return `<a href="/Languages/Details/${row.id}" class="text-info-800">${row.name}</a>`;
+					//}
+				//}
+				{ "data": "name", "name": "Name", "autoWidth": true },
+				{ "data": "langudgeCode", "name": "LangudgeCode", "autoWidth": true },
+				{ "data": "isActive", "name": "IsActive", "autoWidth": true },
+					{
+						"render": function (data, type, row, meta) {
+							return`<div class="list-icons">
+								<div class="list-icons-item dropdown">
+									<a href = "#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
+									<div class="dropdown-menu dropdown-menu-right">
+										<a href = "/Languages/Details/${row.id}" class="dropdown-item"><i class="icon-list3"></i>View Details</a>
+										<div class="dropdown-divider"></div>
+										<a href = "/Languages/Edit/${row.id}" class="dropdown-item"><i class="icon-pencil7"></i>Edit</a>
+										<a href = "/Languages/Delete/${row.id}" class="dropdown-item"><i class="icon-cross2"></i>Remove</a>
+									</div>
+								</div>
+							</div>`;
+						}
+					}
+				]
+			});
+	</script>
+}
+

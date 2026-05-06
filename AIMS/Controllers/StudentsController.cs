@@ -1,4 +1,4 @@
-﻿using AIMS.Models;
+using AIMS.Models;
 using AIMS.Utilities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -18,8 +18,75 @@ namespace AIMS.Controllers
         private readonly StudentManager _sm = sm;
         private readonly Configurations _config = config;
 
+        public IActionResult Index()
+        {
+            int batchId = HttpContext.Session.GetInt32("BatchId") ?? 0;
+            
+            var query = _context.StudentBatches
+                .Include(sb => sb.Student)
+                .Where(sb => sb.BatchId == batchId && !sb.IsDeleted && !sb.Student.IsDeleted);
+
+            ViewBag.TotalCount = query.Count();
+            ViewBag.MaleCount = query.Count(x => x.Student.SexId == 1); // Assuming 1 is Male, 2 is Female
+            ViewBag.FemaleCount = query.Count(x => x.Student.SexId == 2);
+
+            ViewBag.Sexes = new SelectList(_context.Sexes.Where(x => !x.IsDeleted), "Id", "Name");
+            ViewBag.Statuses = new SelectList(_context.StudentStatuses.Where(x => !x.IsDeleted), "Id", "Name");
+
+            _config.changeMenuType((int)menuTypes.General);
+            return View();
+        }
+
+        public async Task<IActionResult> Grade(int? id)
+        {
+            if (id == null)
+            {
+                id = HttpContext.Session.GetInt32("StudentId");
+            }
+
+            if (id == null) return RedirectToAction("Index");
+
+            var student = await _context.Students
+                .Include(s => s.StudentBatches.Where(sb => !sb.IsDeleted))
+                    .ThenInclude(sb => sb.Batch)
+                        .ThenInclude(b => b.GradeLevel)
+                .Include(s => s.StudentBatches.Where(sb => !sb.IsDeleted))
+                    .ThenInclude(sb => sb.Batch)
+                        .ThenInclude(b => b.AcademicYear)
+                .Include(s => s.StudentBatches.Where(sb => !sb.IsDeleted))
+                    .ThenInclude(sb => sb.Batch)
+                        .ThenInclude(b => b.Steam)
+                .Include(s => s.StudentBatches.Where(sb => !sb.IsDeleted))
+                    .ThenInclude(sb => sb.StudentGrades)
+                .Include(s => s.StudentBatches.Where(sb => !sb.IsDeleted))
+                    .ThenInclude(sb => sb.StudentSemesterMarks)
+                .Include(s => s.StudentBatches.Where(sb => !sb.IsDeleted))
+                    .ThenInclude(sb => sb.StudentYearMarks)
+                .FirstOrDefaultAsync(s => s.Id == id);
+
+            if (student == null || !student.StudentBatches.Any())
+            {
+                TempData["Error"] = "Student registration history not found!";
+                return RedirectToAction("Details", new { id = id });
+            }
+
+            var semesters = _context.Semesters.Where(x => x.IsActive).ToList();
+            ViewBag.Semesters = semesters;
+
+            // Pre-fetch subjects for all grade levels involved
+            var gradeLevelIds = student.StudentBatches.Select(sb => sb.Batch.GradeLevelId).Distinct().ToList();
+            var subjects = _context.Subjects
+                .Where(s => gradeLevelIds.Contains(s.GradeLevelId))
+                .ToList();
+            ViewBag.Subjects = subjects;
+
+            _config.changeMenuType((int)menuTypes.Student, student.Id.ToString(), student.FullName, "", "Code");
+
+            return View(student);
+        }
+
         [HttpPost]
-        public IActionResult GetStudents()
+        public IActionResult GetStudents(int? sexId, int? statusId)
         {
             int batchId = HttpContext.Session.GetInt32("BatchId") ?? 0;
             int sectionId = HttpContext.Session.GetInt32("SectionId") ?? 0;
@@ -29,157 +96,69 @@ namespace AIMS.Controllers
             int length = Convert.ToInt32(Request.Form["length"].FirstOrDefault() ?? "10");
             string searchValue = Request.Form["search[value]"].FirstOrDefault();
 
-       
             if (batchId == 0)
             {
-                return Ok(new
-                {
-                    draw,
-                    recordsFiltered = 0,
-                    recordsTotal = 0,
-                    data = new List<object>()
-                });
+                return Ok(new { draw, recordsFiltered = 0, recordsTotal = 0, data = new List<object>() });
             }
-
-            var currentBatch = _context.Batches
-                .Include(b => b.GradeLevel)
-                .FirstOrDefault(b => b.Id == batchId && !b.IsDeleted);
-
-            if (currentBatch == null)
-            {
-                return Ok(new
-                {
-                    draw,
-                    recordsFiltered = 0,
-                    recordsTotal = 0,
-                    data = new List<object>()
-                });
-            }
-
-            
-            var nextGrade = _context.GradeLevels
-                .FirstOrDefault(g =>
-                    g.PreviousGradeLevelId == currentBatch.GradeLevelId &&
-                    g.IsActive);
 
             var query = _context.StudentBatches
-                .Where(sb =>
-                    sb.BatchId == batchId &&
-                    !sb.IsDeleted &&
-                    sb.Student != null &&
-                    !sb.Student.IsDeleted);
+                .Include(sb => sb.Student).ThenInclude(s => s.Sex)
+                .Include(sb => sb.StudentStatuse)
+                .Where(sb => sb.BatchId == batchId && !sb.IsDeleted && !sb.Student.IsDeleted);
 
-           
-            if (sectionId > 0)
-                query = query.Where(sb => sb.SectionId == sectionId);
-            else if (sectionId == -1)
-                query = query.Where(sb => sb.SectionId == null);
+            if (sectionId > 0) query = query.Where(sb => sb.SectionId == sectionId);
+            else if (sectionId == -1) query = query.Where(sb => sb.SectionId == null);
 
-          
-            var nextGradeBatchIds = nextGrade != null
-                ? _context.Batches
-                    .Where(b =>
-                        b.GradeLevelId == nextGrade.Id &&
-                        !b.IsDeleted)
-                    .Select(b => b.Id)
-                    .ToList()
-                : new List<int>();
-
-           
-            var registeredStudentIds = _context.StudentBatches
-                .Where(sb =>
-                    !sb.IsDeleted &&
-                    nextGradeBatchIds.Contains(sb.BatchId))
-                .Select(sb => sb.StudentId)
-                .Distinct()
-                .ToHashSet();
-
-            var studentsQuery = query.Select(sb => new
-            {
-                sb.Student.Id,
-                sb.Student.IdNumber,
-                sb.Student.FirstName,
-                sb.Student.MiddleName,
-                sb.Student.LastName,
-                FullName = sb.Student.FirstName + " " +
-                           sb.Student.MiddleName + " " +
-                           sb.Student.LastName,
-                Sex = sb.Student.Sex != null ? sb.Student.Sex.Name : "",
-                DateOfBirth = sb.Student.DateOfBirth,
-                IsActive = sb.Student.IsActive ? "Active" : "Inactive",
-                StudentId = sb.StudentId
-            });
+            // Advanced Filtering
+            if (sexId.HasValue && sexId > 0) query = query.Where(sb => sb.Student.SexId == sexId.Value);
+            if (statusId.HasValue && statusId > 0) query = query.Where(sb => sb.StudentStatuseId == statusId.Value);
 
             if (!string.IsNullOrWhiteSpace(searchValue))
             {
-                studentsQuery = studentsQuery.Where(x =>
-                    x.FirstName.Contains(searchValue) ||
-                    x.MiddleName.Contains(searchValue) ||
-                    x.LastName.Contains(searchValue) ||
-                    x.IdNumber.Contains(searchValue));
+                query = query.Where(x =>
+                    x.Student.FirstName.Contains(searchValue) ||
+                    x.Student.MiddleName.Contains(searchValue) ||
+                    x.Student.LastName.Contains(searchValue) ||
+                    x.Student.IdNumber.Contains(searchValue));
             }
 
-            int recordsTotal = studentsQuery.Count();
+            int recordsFiltered = query.Count();
 
-            var studentsPage = studentsQuery
+            int currentBatchId = HttpContext.Session.GetInt32("BatchId") ?? 0;
+            var currentBatchInfo = _context.Batches.FirstOrDefault(b => b.Id == currentBatchId);
+            int nextGradeId = 0;
+            if (currentBatchInfo != null)
+            {
+                nextGradeId = _context.GradeLevels
+                    .Where(g => g.PreviousGradeLevelId == currentBatchInfo.GradeLevelId && g.IsActive)
+                    .Select(g => g.Id)
+                    .FirstOrDefault();
+            }
+
+            var data = query
+                .OrderBy(x => x.Student.FirstName)
                 .Skip(start)
                 .Take(length)
-                .AsEnumerable()
-                .Select(x => new
+                .Select(sb => new
                 {
-                    x.Id,
-                    x.IdNumber,
-                    x.FirstName,
-                    x.MiddleName,
-                    x.FullName,
-                    x.Sex,
-                    x.DateOfBirth,
-                    x.IsActive,
-
-                    IsRegisteredNext = registeredStudentIds.Contains(x.StudentId)
+                    sb.Student.Id,
+                    sb.Student.IdNumber,
+                    FullName = sb.Student.FirstName + " " + sb.Student.MiddleName + " " + sb.Student.LastName,
+                    Sex = sb.Student.Sex != null ? sb.Student.Sex.Name : "N/A",
+                    DateOfBirth = sb.Student.DateOfBirth,
+                    Status = sb.StudentStatuse != null ? sb.StudentStatuse.Name : "N/A",
+                    ImageUrl = _context.StudentImages.Where(i => i.StudentId == sb.StudentId && i.IsProfileImage && !i.IsDeleted).Select(i => i.ImageUrl).FirstOrDefault() ?? (sb.Student.Sex.Name == "Female" ? "/content/img/female.png" : "/content/img/male.jpg"),
+                    IsRegisteredNext = nextGradeId > 0 && _context.StudentBatches.Any(nextSb => nextSb.StudentId == sb.StudentId && _context.Batches.Any(b => b.Id == nextSb.BatchId && b.GradeLevelId == nextGradeId) && !nextSb.IsDeleted)
                 })
                 .ToList();
-            _config.changeMenuType((int)menuTypes.General);
+
             return Ok(new
             {
                 draw,
-                recordsFiltered = recordsTotal,
-                recordsTotal,
-                data = studentsPage
+                recordsFiltered = recordsFiltered,
+                recordsTotal = recordsFiltered,
+                data = data
             });
-        }
-
-        public IActionResult Grade()
-        {
-            var session = _httpContext.HttpContext.Session;
-            int? studentId = session.GetInt32("StudentId");
-            int batchId = session.GetInt32("BatchId") ?? 0;
-
-            if (studentId == null) return RedirectToAction("Index", "Students");
-
-            var studentBatch = _context.StudentBatches
-                .Include(x => x.Student)
-                .Include(x => x.StudentGrades)
-                .Include(x => x.StudentSemesterMarks)
-                .Include(x => x.StudentYearMarks)
-                .FirstOrDefault(x => x.StudentId == studentId && x.BatchId == batchId);
-
-            var semesters = _context.Semesters.Where(x=>x.IsActive).ToList();
-           
-          
-            var batch = _context.Batches.FirstOrDefault(x => x.Id == batchId);
-            var subjects = _context.Subjects.Where(x => x.GradeLevelId == batch.GradeLevelId).ToList();
-
-            ViewBag.Subjects = subjects;
-            ViewBag.Semesters = semesters;
-
-            return View(studentBatch);
-        }
-        public IActionResult Index()
-        {
-           
-            _config.changeMenuType((int)menuTypes.General);
-            return View();
         }
       
         public IActionResult Registration()
@@ -704,48 +683,70 @@ namespace AIMS.Controllers
 
 
         [HttpPost]
-        public async Task<IActionResult> UploadStudentImage(int studentId, IFormFile file)
+        public async Task<IActionResult> ToggleActive(int id)
         {
-            if (file == null || file.Length == 0)
-                return RedirectToAction("Details", new { id = studentId });
+            var student = await _context.Students.FindAsync(id);
+            if (student == null) return Json(new { success = false });
 
-            var student = await _context.Students
-                .Include(s => s.StudentImages)
-                .FirstOrDefaultAsync(s => s.Id == studentId);
-
-            if (student == null) return NotFound();
-
-            var oldImage = student.StudentImages.FirstOrDefault(x => x.IsProfileImage && !x.IsDeleted);
-            if (oldImage != null)
-            {
-                oldImage.IsDeleted = true;
-                oldImage.IsActive = false;
-
-                var oldPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", oldImage.ImageUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-                if (System.IO.File.Exists(oldPath)) System.IO.File.Delete(oldPath);
-            }
-
-            var uploads = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/uploads/students");
-            if (!Directory.Exists(uploads)) Directory.CreateDirectory(uploads);
-
-            var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
-            var filePath = Path.Combine(uploads, fileName);
-            using (var stream = new FileStream(filePath, FileMode.Create))
-                await file.CopyToAsync(stream);
-
-            var studentImage = new StudentImage
-            {
-                StudentId = studentId,
-                ImageUrl = "/uploads/students/" + fileName,
-                IsProfileImage = true,
-                IsActive = true,
-                IsDeleted = false
-            };
-
-            _context.StudentImages.Add(studentImage);
+            student.IsActive = !student.IsActive;
             await _context.SaveChangesAsync();
 
-            return RedirectToAction("Details", new { id = studentId });
+            return Json(new { success = true, isActive = student.IsActive });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> UploadStudentImage(int studentId, string croppedImage)
+        {
+            if (string.IsNullOrEmpty(croppedImage))
+                return Json(new { success = false, message = "No image data" });
+
+            try
+            {
+                var student = await _context.Students
+                    .Include(s => s.StudentImages)
+                    .FirstOrDefaultAsync(s => s.Id == studentId);
+
+                if (student == null) return Json(new { success = false, message = "Student not found" });
+
+                // Deactivate old profile images
+                var oldImages = student.StudentImages.Where(x => x.IsProfileImage && !x.IsDeleted).ToList();
+                foreach (var img in oldImages)
+                {
+                    img.IsProfileImage = false;
+                    img.IsActive = false;
+                    img.IsDeleted = true;
+                }
+
+                // Process base64 image
+                var base64Data = croppedImage.Split(',')[1];
+                var binData = Convert.FromBase64String(base64Data);
+
+                var uploads = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/uploads/students");
+                if (!Directory.Exists(uploads)) Directory.CreateDirectory(uploads);
+
+                var fileName = $"{Guid.NewGuid()}.jpg";
+                var filePath = Path.Combine(uploads, fileName);
+                
+                await System.IO.File.WriteAllBytesAsync(filePath, binData);
+
+                var studentImage = new StudentImage
+                {
+                    StudentId = studentId,
+                    ImageUrl = "/uploads/students/" + fileName,
+                    IsProfileImage = true,
+                    IsActive = true,
+                    IsDeleted = false
+                };
+
+                _context.StudentImages.Add(studentImage);
+                await _context.SaveChangesAsync();
+
+                return RedirectToAction("Details", new { id = studentId });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
         }
 
         [HttpPost]

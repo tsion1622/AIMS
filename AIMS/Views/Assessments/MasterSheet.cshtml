@@ -1,4 +1,4 @@
-﻿@using Insya.Localization;
+@using Insya.Localization;
 @model AIMS.Models.InstructorAllocation
 
 @{
@@ -10,66 +10,60 @@
     var totalWeight = Assessments.Sum(a => a.Weight);
 }
 
-<div class="card">
-    <div class="card-header bg-light header-elements-inline py-2">
-        <h5 class="card-title">@Localization.Get("Master Sheet") 
-        @Model?.Batch?.GradeLevel?.Name |
-        @Model?.Batch?.AcademicYear?.Name |
-        @Model?.Batch?.AdmissionType?.Name|
-        @Model?.Batch?.Branch?.Name | @Localization.Get("Master Sheet")
+<div class="card border-0 shadow-sm" style="border-radius: 0;">
+    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center" style="border-radius: 0;">
+        <h5 class="card-title mb-0 font-weight-bold text-dark">
+            <i class="icon-table2 mr-2 text-primary"></i> @Localization.Get("Master Sheet") 
+            <span class="text-muted ml-2 font-weight-normal">
+                @Model?.Batch?.GradeLevel?.Name | @Model?.Batch?.AcademicYear?.Name
+            </span>
         </h5>
        
         <div class="header-elements">
-            <a href="@Url.Action("Active", "Allocations")" class="btn btn-outline-info btn-sm">
-                <i class="icon-arrow-left13"></i> @Localization.Get("Back To List")
+            <a href="@Url.Action("Active", "Allocations")" class="btn btn-dark btn-sm font-weight-bold" style="border-radius: 0;">
+                <i class="icon-arrow-left13 mr-1"></i> @Localization.Get("Back To List")
             </a>
         </div>
     </div>
-        <div class="card-tools">
-            <button type="button" class="btn btn-tool" data-card-widget="collapse">
-                <i class="fas fa-minus"></i>
-            </button>
-            <button type="button" class="btn btn-tool" data-card-widget="remove">
-                <i class="fas fa-times"></i>
-            </button>
-        </div>
    
     <div class="card-body p-0">
-
-        <table class="table table-bordered table-sm table-striped">
-            <thead>
-                <tr>
-                    <th>Full Name</th>
-                    @foreach (var assessment in Assessments)
-                    {
-                        <th>@assessment.Name <span class="badge badge-pill bg-secondary">@assessment.Weight</span></th>
-                    }
-                    <th>Total <span class="badge badge-pill bg-secondary">@totalWeight</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var sb in Students)
-                {
+        <div class="table-responsive">
+            <table class="table table-hover table-bordered mb-0" style="border-radius: 0;">
+                <thead class="bg-light">
                     <tr>
-                        <td>@sb.Student.FirstName @sb.Student.LastName</td>
-
+                        <th class="font-weight-bold text-muted small text-uppercase py-3">Full Name</th>
                         @foreach (var assessment in Assessments)
                         {
-                            var result = assessment.AssessmentResults.FirstOrDefault(r => r.StudentBatchId == sb.Id);
-                          
-                            <td>@(result?.Score ?? 0)</td>
-
+                            <th class="text-center font-weight-bold text-muted small text-uppercase py-3">
+                                @assessment.Name 
+                                <span class="badge badge-flat border-grey-400 text-grey-800 ml-1">@assessment.Weight</span>
+                            </th>
                         }
-                        <td>
-                            @Assessments.Sum(a => a.AssessmentResults.FirstOrDefault(r => r.StudentBatchId == sb.Id)?.Score ?? 0)
-                        </td>
+                        <th class="text-center font-weight-bold text-dark small text-uppercase py-3 bg-light">
+                            Total 
+                            <span class="badge badge-flat border-primary text-primary ml-1">@totalWeight</span>
+                        </th>
                     </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-    <div class="card-footer">
-      
+                </thead>
+                <tbody>
+                    @foreach (var sb in Students)
+                    {
+                        <tr>
+                            <td class="font-weight-semibold">@sb.Student?.FullName</td>
+
+                            @foreach (var assessment in Assessments)
+                            {
+                                var result = assessment.AssessmentResults.FirstOrDefault(r => r.StudentBatchId == sb.Id);
+                                <td class="text-center font-weight-bold">@(result?.Score ?? 0)</td>
+                            }
+                            <td class="text-center bg-light font-weight-black text-primary">
+                                @Assessments.Sum(a => a.AssessmentResults.FirstOrDefault(r => r.StudentBatchId == sb.Id)?.Score ?? 0)
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 @section Scripts {

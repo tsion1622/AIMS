@@ -1,4 +1,7 @@
 ﻿@using Insya.Localization
+@{
+    ViewData["id"] = Model.Id;
+}
 <div class="btn-group btn-group-sm" role="group" aria-label="First group">
     <a href="@Url.Action("Index", @ViewData["pageName"].ToString())" class="btn btn-info mr-1">
         <span class="icon-arrow-left16"></span> <span class="hidden-xs">@Html.Raw(Localization.Get("backtolist"))</span>

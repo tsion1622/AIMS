@@ -1,4 +1,4 @@
-﻿using AIMS.Models;
+using AIMS.Models;
 using AIMS.Utilities;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Hosting;
@@ -13,6 +13,7 @@ using System.Data;
 using System.Linq;
 using System.Linq.Dynamic.Core;
 using System.Threading.Tasks;
+using System.IO;
 
 namespace AIMS.Controllers
 {
@@ -40,41 +41,58 @@ namespace AIMS.Controllers
             var sortColumn = Request.Form[$"columns[{sortColumnIndex}][name]"].FirstOrDefault();
             var searchValue = Request.Form["search[value]"].FirstOrDefault();
 
+            // Additional filters
+            var sexId = Request.Form["sexId"].FirstOrDefault();
+            var statusId = Request.Form["statusId"].FirstOrDefault();
+
             var query = _context.Employees
                 .Include(x => x.Sex)
                 .Include(x => x.Status)
                 .Include(x => x.ActionByNavigation)
-                .Where(x => !x.IsDeleted)
-                .Select(x => new
-                {
-                    x.Id,
-                    x.RecordNumber,
-                    x.FirstName,
-                    x.MiddleName,
-                    x.LastName,
-                    ActionByNavigation = x.ActionByNavigation != null ? x.ActionByNavigation.FullName : "",
-                    Sex = x.Sex != null ? x.Sex.Name : "",
-                    Status = x.Status != null ? x.Status.Name : "",
-                    IsActive = x.IsActive ? "Active" : "Inactive"
-                });
+                .Include(x => x.EmployeeImages)
+                .Where(x => !x.IsDeleted);
+
+            if (!string.IsNullOrEmpty(sexId) && int.TryParse(sexId, out int sid))
+            {
+                query = query.Where(x => x.SexId == sid);
+            }
+
+            if (!string.IsNullOrEmpty(statusId) && int.TryParse(statusId, out int stid))
+            {
+                query = query.Where(x => x.StatusId == stid);
+            }
+
+            var finalQuery = query.Select(x => new
+            {
+                x.Id,
+                x.RecordNumber,
+                x.FirstName,
+                x.MiddleName,
+                x.LastName,
+                ActionByNavigation = x.ActionByNavigation != null ? x.ActionByNavigation.FullName : "",
+                Sex = x.Sex != null ? x.Sex.Name : "",
+                Status = x.Status != null ? x.Status.Name : "",
+                IsActive = x.IsActive ? "Active" : "Inactive",
+                ImageUrl = x.EmployeeImages.Where(i => i.IsProfileImage && !i.IsDeleted).Select(i => i.ImageUrl).FirstOrDefault()
+            });
 
             if (!string.IsNullOrWhiteSpace(searchValue))
             {
-                query = query.Where(x =>
+                finalQuery = finalQuery.Where(x =>
                     x.FirstName.Contains(searchValue) ||
                     x.MiddleName.Contains(searchValue) ||
                     x.LastName.Contains(searchValue) ||
                     x.RecordNumber.Contains(searchValue));
             }
 
-            int recordsTotal = query.Count();
+            int recordsTotal = finalQuery.Count();
 
             if (!string.IsNullOrEmpty(sortColumn))
             {
-                query = query.OrderBy($"{sortColumn} {sortDirection}");
+                finalQuery = finalQuery.OrderBy($"{sortColumn} {sortDirection}");
             }
 
-            var data = query
+            var data = finalQuery
                 .Skip(start)
                 .Take(length)
                 .ToList();
@@ -88,8 +106,15 @@ namespace AIMS.Controllers
             });
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
+            var employees = _context.Employees.Where(x => !x.IsDeleted);
+            ViewBag.TotalEmployees = await employees.CountAsync();
+            ViewBag.MaleCount = await employees.CountAsync(x => x.Sex.Name == "Male");
+            ViewBag.FemaleCount = await employees.CountAsync(x => x.Sex.Name == "Female");
+
+            ViewBag.Sexes = await _context.Sexes.Where(x => !x.IsDeleted).ToListAsync();
+            ViewBag.Statuses = await _context.EmployeeStatuses.Where(x => !x.IsDeleted).ToListAsync();
             return View();
         }
        
@@ -366,9 +391,9 @@ namespace AIMS.Controllers
           return _context.Employees.Any(e => e.Id == id);
         }
         [HttpPost]
-        public async Task<IActionResult> UploadEmployeeImage(int employeeId, IFormFile file)
+        public async Task<IActionResult> UploadEmployeeImage(int employeeId, string croppedImage)
         {
-            if (file == null || file.Length == 0)
+            if (string.IsNullOrEmpty(croppedImage))
                 return RedirectToAction("Details", new { id = employeeId });
 
             var employee = await _context.Employees
@@ -377,39 +402,154 @@ namespace AIMS.Controllers
 
             if (employee == null) return NotFound();
 
-            var oldImage = employee.EmployeeImages.FirstOrDefault(x => x.IsProfileImage && !x.IsDeleted);
-            if (oldImage != null)
+            // Mark old profile images as deleted
+            var oldImages = employee.EmployeeImages.Where(x => x.IsProfileImage && !x.IsDeleted).ToList();
+            foreach (var old in oldImages)
             {
-                oldImage.IsDeleted = true;
-                oldImage.IsActive = false;
-
-                var oldPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", oldImage.ImageUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-                if (System.IO.File.Exists(oldPath))
-                    System.IO.File.Delete(oldPath);
+                old.IsDeleted = true;
+                old.IsActive = false;
             }
 
-           
             var uploads = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/uploads/employees");
             if (!Directory.Exists(uploads)) Directory.CreateDirectory(uploads);
 
-            var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+            var fileName = $"{Guid.NewGuid()}.jpg";
             var filePath = Path.Combine(uploads, fileName);
-            using (var stream = new FileStream(filePath, FileMode.Create))
-                await file.CopyToAsync(stream);
 
-            var employeeImage = new EmployeeImage
+            try
             {
-                EmployeeId = employeeId,
-                ImageUrl = "/uploads/employees/" + fileName,
-                IsProfileImage = true,
-                IsActive = true,
-                IsDeleted = false
-            };
+                var base64Data = croppedImage.Contains(",") ? croppedImage.Split(',')[1] : croppedImage;
+                var binData = Convert.FromBase64String(base64Data);
+                await System.IO.File.WriteAllBytesAsync(filePath, binData);
 
-            _context.EmployeeImages.Add(employeeImage);
-            await _context.SaveChangesAsync();
+                var employeeImage = new EmployeeImage
+                {
+                    EmployeeId = employeeId,
+                    ImageUrl = "/uploads/employees/" + fileName,
+                    IsProfileImage = true,
+                    IsActive = true,
+                    IsDeleted = false
+                };
+
+                _context.EmployeeImages.Add(employeeImage);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception)
+            {
+                // Handle error
+            }
 
             return RedirectToAction("Details", new { id = employeeId });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ToggleActive(int id)
+        {
+            var employee = await _context.Employees.FindAsync(id);
+            if (employee == null) return Json(new { success = false });
+
+            employee.IsActive = !employee.IsActive;
+            await _context.SaveChangesAsync();
+
+            return Json(new { success = true, isActive = employee.IsActive });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportEmployees(int? sexId, int? statusId)
+        {
+            var query = _context.Employees
+                .Include(e => e.Sex)
+                .Include(e => e.Status)
+                .Include("EmployeeJobPositionSalaries.Position")
+                .Include("EmployeeJobPositionSalaries.EmployementType")
+                .Include("EmployeeJobPositionSalaries.JobPositionSalar.SalaryScale")
+                .Include("EmployeeEducationalBackgrounds.EducationalLevel")
+                .Include("EmployeeEducationalBackgrounds.AcademicInstitution")
+                .Where(e => !e.IsDeleted);
+
+            if (sexId.HasValue && sexId > 0) query = query.Where(e => e.SexId == sexId.Value);
+            if (statusId.HasValue && statusId > 0) query = query.Where(e => e.StatusId == statusId.Value);
+
+            var employees = await query.ToListAsync();
+
+            using (var workbook = new XLWorkbook())
+            {
+                var worksheet = workbook.Worksheets.Add("Employees");
+                var currentRow = 1;
+
+                // Headers with Premium Styling
+                string[] headers = { "Record Number", "Full Name", "Sex", "Status", "Date of Birth", "Position History", "Educational Background" };
+                for (int i = 0; i < headers.Length; i++)
+                {
+                    var cell = worksheet.Cell(currentRow, i + 1);
+                    cell.Value = headers[i];
+                    cell.Style.Font.Bold = true;
+                    cell.Style.Fill.BackgroundColor = XLColor.FromHtml("#4f81bd");
+                    cell.Style.Font.FontColor = XLColor.White;
+                    cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                    cell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+                }
+
+                foreach (var emp in employees)
+                {
+                    currentRow++;
+                    worksheet.Cell(currentRow, 1).Value = emp.RecordNumber;
+                    worksheet.Cell(currentRow, 2).Value = $"{emp.FirstName} {emp.MiddleName} {emp.LastName}".Trim();
+                    worksheet.Cell(currentRow, 3).Value = emp.Sex?.Name;
+                    worksheet.Cell(currentRow, 4).Value = emp.Status?.Name;
+                    worksheet.Cell(currentRow, 5).Value = emp.DateOfBirth;
+
+                    // Concatenate Detailed Position History
+                    var historyItems = emp.EmployeeJobPositionSalaries
+                        .Where(x => !x.IsDeleted)
+                        .OrderByDescending(x => x.EmployedDate)
+                        .Select(x => {
+                            var pos = x.Position?.Name ?? "N/A";
+                            var type = x.EmployementType?.Name ?? "N/A";
+                            var salary = x.JobPositionSalar?.Salary.ToString("N2") ?? "N/A";
+                            var scale = x.JobPositionSalar?.SalaryScale?.Name ?? "N/A";
+                            var status = x.IsActive ? "Active" : "Inactive";
+                            return $"• {pos} | Type: {type} | Salary: {salary} | Scale: {scale} | Start: {x.EmployedDate} | Status: {status}";
+                        }).ToList();
+                    
+                    var history = string.Join(" \r\n", historyItems);
+                    var historyCell = worksheet.Cell(currentRow, 6);
+                    historyCell.Value = string.IsNullOrEmpty(history) ? "No History Records" : history;
+                    historyCell.Style.Alignment.WrapText = true;
+                    historyCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+
+                    // Concatenate Educational Background
+                    var educationItems = emp.EmployeeEducationalBackgrounds
+                        .Where(x => !x.IsDeleted)
+                        .OrderByDescending(x => x.GraduationYear)
+                        .Select(x => {
+                            var level = x.EducationalLevel?.Name ?? "Level Missing";
+                            var inst = x.AcademicInstitution?.Name ?? "Institution Missing";
+                            return $"• {level} from {inst} ({x.GraduationYear ?? "Year Missing"})";
+                        }).ToList();
+
+                    var education = string.Join(" \r\n", educationItems);
+                    var eduCell = worksheet.Cell(currentRow, 7);
+                    eduCell.Value = string.IsNullOrEmpty(education) ? "No Education Records" : education;
+                    eduCell.Style.Alignment.WrapText = true;
+                    eduCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+                }
+
+                // Final Polishing
+                worksheet.Columns().AdjustToContents();
+                worksheet.Column(6).Width = 40; // History
+                worksheet.Column(7).Width = 40; // Education
+                worksheet.RangeUsed().Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+                worksheet.RangeUsed().Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+
+                using (var stream = new MemoryStream())
+                {
+                    workbook.SaveAs(stream);
+                    var content = stream.ToArray();
+                    string fileName = $"Employee_Report_{DateTime.Now:yyyyMMdd_HHmm}.xlsx";
+                    return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+                }
+            }
         }
         [HttpPost]
         public async Task<IActionResult> DeleteEmployeeImage(int imageId)
@@ -531,8 +671,19 @@ namespace AIMS.Controllers
         [HttpPost]
         public async Task<IActionResult> SaveEmergencyAddress(EmergencyContactAddress addr)
         {
-            addr.IsActive = true;
-            _context.EmergencyContactAddresses.Add(addr);
+            if (addr.Id == 0)
+            {
+                addr.IsActive = true;
+                addr.IsDeleted = false;
+                _context.EmergencyContactAddresses.Add(addr);
+            }
+            else
+            {
+                var existing = await _context.EmergencyContactAddresses.FindAsync(addr.Id);
+                existing.AddressTypeId = addr.AddressTypeId;
+                existing.Value = addr.Value;
+                _context.Update(existing);
+            }
             await _context.SaveChangesAsync();
 
             var contact = await _context.EmployeeEmergencyContacts.FindAsync(addr.EmergencyContactId);
@@ -621,6 +772,39 @@ namespace AIMS.Controllers
             var dep = await _context.EmployeeDependants.FindAsync(id);
             if (dep == null) return Json(new { success = false });
             dep.IsDeleted = true;
+            await _context.SaveChangesAsync();
+            return Json(new { success = true });
+        }
+        
+        [HttpPost]
+        public async Task<IActionResult> SaveMaritalInfo(EmployeeMaritalInformation info)
+        {
+            if (info.Id == 0)
+            {
+                info.IsDeleted = false;
+                _context.EmployeeMaritalInformations.Add(info);
+            }
+            else
+            {
+                var existing = await _context.EmployeeMaritalInformations.FindAsync(info.Id);
+                existing.FirstName = info.FirstName;
+                existing.MiddleName = info.MiddleName;
+                existing.LastName = info.LastName;
+                existing.DateFrom = info.DateFrom;
+                existing.DateTo = info.DateTo;
+                existing.IsActive = info.IsActive;
+                _context.Update(existing);
+            }
+            await _context.SaveChangesAsync();
+            return RedirectToAction("Details", new { id = info.EmployeeId });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> DeleteMaritalInfo(int id)
+        {
+            var info = await _context.EmployeeMaritalInformations.FindAsync(id);
+            if (info == null) return Json(new { success = false });
+            info.IsDeleted = true;
             await _context.SaveChangesAsync();
             return Json(new { success = true });
         }
@@ -765,44 +949,45 @@ namespace AIMS.Controllers
             }
             return Json(new { success = true });
         }
-        [HttpPost]
-        public async Task<IActionResult> SaveMaritalInfo(EmployeeMaritalInformation info)
-        {
-            if (info.Id == 0)
-            {
-                info.IsDeleted = false;
-                _context.Add(info);
-            }
-            else
-            {
-                var existing = await _context.EmployeeMaritalInformations.FindAsync(info.Id);
-                if (existing != null)
-                {
-                    existing.FirstName = info.FirstName;
-                    existing.MiddleName = info.MiddleName;
-                    existing.LastName = info.LastName;
-                    existing.DateFrom = info.DateFrom;
-                    existing.DateTo = info.DateTo;
-                    existing.IsActive = info.IsActive;
-                    _context.Update(existing);
-                }
-            }
-            await _context.SaveChangesAsync();
-            return RedirectToAction("Details", new { id = info.EmployeeId });
-        }
+        //[HttpPost]
+        //public async Task<IActionResult> SaveMaritalInfo(EmployeeMaritalInformation info)
+        //{
+        //    if (info.Id == 0)
+        //    {
+        //        info.IsDeleted = false;
+        //        _context.Add(info);
+        //    }
+        //    else
+        //    {
+        //        var existing = await _context.EmployeeMaritalInformations.FindAsync(info.Id);
+        //        if (existing != null)
+        //        {
+        //            existing.FirstName = info.FirstName;
+        //            existing.MiddleName = info.MiddleName;
+        //            existing.LastName = info.LastName;
+        //            existing.DateFrom = info.DateFrom;
+        //            existing.DateTo = info.DateTo;
+        //            existing.IsActive = info.IsActive;
+        //            _context.Update(existing);
+        //        }
+        //    }
+        //    await _context.SaveChangesAsync();
+        //    return RedirectToAction("Details", new { id = info.EmployeeId });
+        //}
 
-        [HttpPost]
-        public async Task<IActionResult> DeleteMaritalInfo(int id)
-        {
-            var info = await _context.EmployeeMaritalInformations.FindAsync(id);
-            if (info != null)
-            {
-                info.IsDeleted = true; 
-                await _context.SaveChangesAsync();
-            }
-            return Json(new { success = true });
-        }
+        //[HttpPost]
+        //public async Task<IActionResult> DeleteMaritalInfo(int id)
+        //{
+        //    var info = await _context.EmployeeMaritalInformations.FindAsync(id);
+        //    if (info != null)
+        //    {
+        //        info.IsDeleted = true; 
+        //        await _context.SaveChangesAsync();
+        //    }
+        //    return Json(new { success = true });
+        //}
 
+        
         [HttpPost]
         public async Task<IActionResult> SaveEmployeePosition(EmployeeJobPositionSalary model)
         {

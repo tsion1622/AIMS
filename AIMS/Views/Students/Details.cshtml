@@ -1,237 +1,228 @@
-﻿@model AIMS.Models.Student
+@model AIMS.Models.Student
 @using Insya.Localization;
 @using Microsoft.Extensions.Options
 @using AIMS.ViewModels;
 @inject IOptions<AppConfig> AppConfig
+<link rel="stylesheet" href="~/Content/css/cropper.css" />
+<script src="~/Content/global/js/plugins/media/cropper.min.js"></script>
 @{
-    ViewData["Title"] = "Student - Details";
+    ViewData["Title"] = "Student Details";
 
     var profileImage = Model.StudentImages?.FirstOrDefault(x => x.IsProfileImage && !x.IsDeleted);
-    var defaultAvatar = Model.Sex.Name == "Female"
+    var defaultAvatar = Model.Sex?.Name == "Female"
                         ? Url.Content("~/content/img/female.png")
                         : Url.Content("~/content/img/male.jpg");
 }
 
+<style>
+    .profile-image-container {
+        position: relative;
+        width: 110px;
+        height: 110px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 2px solid #fff;
+        background: #f8f9fa;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .profile-img-main {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .profile-image-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+    .profile-image-container:hover .profile-image-overlay { opacity: 1; }
+    .cropper-view-box, .cropper-face { border-radius: 50%; }
+
+    /* Compact Info Styles */
+    .info-label { font-size: 0.65rem; text-transform: uppercase; color: #64748b; font-weight: 700; letter-spacing: 0.5px; display: block; margin-bottom: 2px; }
+    .info-value { font-size: 0.9rem; font-weight: 600; color: #1e293b; display: block; }
+    .compact-divider { width: 1px; background: #e2e8f0; margin: 0 20px; align-self: stretch; }
+
+    /* Custom Switch Premium Styling */
+    .status-toggle-container {
+        background: #f8fafc;
+        padding: 5px 12px;
+        border-radius: 30px;
+        border: 1px solid #e2e8f0;
+        display: inline-flex;
+        align-items: center;
+        transition: all 0.3s ease;
+    }
+    .status-toggle-container:hover {
+        background: #fff;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    .custom-switch {
+        padding-left: 2.25rem;
+    }
+    .custom-switch .custom-control-label::before {
+        height: 1.25rem;
+        width: 2.25rem;
+        border-radius: 1rem;
+        left: -2.25rem;
+    }
+    .custom-switch .custom-control-label::after {
+        width: calc(1.25rem - 4px);
+        height: calc(1.25rem - 4px);
+        border-radius: 50%;
+        left: calc(-2.25rem + 2px);
+    }
+    .custom-control-input:checked ~ .custom-control-label::before {
+        background-color: #26a69a;
+        border-color: #26a69a;
+    }
+    .custom-control-input:not(:checked) ~ .custom-control-label::before {
+        background-color: #ef5350;
+        border-color: #ef5350;
+    }
+    .status-label-text {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 700;
+        margin-right: 10px;
+    }
+    .header-status-toggle {
+        display: flex;
+        align-items: center;
+        background: rgba(0,0,0,0.03);
+        padding: 4px 12px;
+        border-radius: 20px;
+        margin-right: 15px;
+    }
+</style>
+
 <div class="card">
-    <div class="card-header bg-light header-elements-inline py-2">
-        <h5 class="card-title">@ViewData["Title"]</h5>
+    <div class="card-header bg-white header-elements-inline py-2">
+        <h5 class="card-title font-weight-bold">
+            <i class="icon-user mr-2 text-primary"></i> @ViewData["Title"]
+        </h5>
         <div class="header-elements">
-            <div class="list-icons">
-                <partial name="Controls/_Common" />
-            </div>
+            <partial name="Controls/_Common" />
         </div>
     </div>
 
-    <div class="card-body p-0">
-        <div class="row">
-            <div class="col-md-4 position-relative">
-
-                <img id="studentPhoto"
-                     src="@( (profileImage?.ImageUrl ?? defaultAvatar) + "?v=" + DateTime.Now.Ticks )"
-                     class="rounded-circle ml-2"
-                     style="width:150px;height:150px;object-fit:cover;border:1px solid #ccc;" />
-               @*  <span class="btn-group"> *@
-                    <button type="button"
-                            class="icon-btn camera-btn"
-                            data-toggle="modal"
-                            data-target="#uploadImageModal">
-                        <i class="icon-camera"></i>
-                    </button>
-
-                    <form asp-action="DeleteStudentImage" method="post" class="d-inline">
-                        <input type="hidden" name="imageId" value="@(profileImage?.Id ?? 0)" />
-                        <button type="submit"
-                                class="icon-btn remove-btn"
-                                @(profileImage == null ? "disabled" : "")>
-                            <i class="icon-cross2"></i>
+    <div class="card-body p-3">
+        <div class="d-flex flex-column flex-md-row align-items-center align-items-md-start">
+            <!-- Profile Photo -->
+            <div class="mr-md-4 mb-3 mb-md-0">
+                <div class="profile-image-container" onclick="$('#photoUpload').click()">
+                    <img id="studentPhoto"
+                         src="@( (profileImage?.ImageUrl ?? defaultAvatar) + "?v=" + DateTime.Now.Ticks )"
+                         class="profile-img-main"
+                         alt="Profile" />
+                    <div class="profile-image-overlay">
+                        <i class="icon-camera icon-2x"></i>
+                    </div>
+                </div>
+                <input type="file" id="photoUpload" class="d-none" accept="image/*" onchange="initCropper(this)">
+                @if (profileImage != null)
+                {
+                    <form asp-action="DeleteStudentImage" method="post" class="mt-1 text-center">
+                        <input type="hidden" name="imageId" value="@profileImage.Id" />
+                        <button type="submit" class="btn btn-link text-danger btn-sm p-0" onclick="return confirm('Remove photo?')">
+                            <small><i class="icon-trash mr-1"></i> Remove</small>
                         </button>
                     </form>
-
-@* </span> *@
-             
+                }
             </div>
 
-
-            <div class="col-md-4">
-                <table class="table table-xs">
-                    <tr>
-                        <td>@Html.DisplayNameFor(m => m.FirstName)</td>
-                        <th>@Html.DisplayFor(m => m.FirstName) @Html.DisplayFor(m => m.MiddleName) @Html.DisplayFor(m => m.LastName)</th>
-                    </tr>
-                    <tr>
-                        <td>@Html.DisplayNameFor(m => m.Sex)</td>
-                        <th>@Html.DisplayFor(m => m.Sex.Name)</th>
-                    </tr>
-                    <tr>
-                        <td>@Html.DisplayNameFor(m => m.Nationality)</td>
-                        <th>@Html.DisplayFor(m => m.Nationality.Name)</th>
-                    </tr>
-                  
-                </table>
-            </div>
-            <div class="col-md-4">
-                <table class="table table-xs">
-                   
-                    <tr>
-                        <td>@Html.DisplayNameFor(m => m.CreatedDate)</td>
-                        <th>@Html.DisplayFor(m => m.CreatedDate)</th>
-                    </tr>
-                    <tr>
-                        <td>@Html.DisplayNameFor(m => m.ActionByNavigation)</td>
-                        <th>@Html.DisplayFor(m => m.ActionByNavigation.FirstName)</th>
-                    </tr>
-                    <tr>
-                        <td>@Html.DisplayNameFor(m => m.IsActive)</td>
-                        <th>@Html.DisplayFor(m => m.IsActive)</th>
-                    </tr>
-                </table>
-            </div>
-        </div>
-    </div>
-</div>
-
-
-<div class="modal fade" id="registerModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-sm modal-dialog-centered">
-        <div class="modal-content">
-
-            <div class="modal-header mt-0 @AppConfig.Value.BrandColor py-2">
-                <h6 class="modal-title text-white mb-0">
-                    Register Student
-                </h6>
-                <a href="#" class="pt-2" data-dismiss="modal">
-                    <i class="icon-cross text-white"></i>
-                </a>
-            </div>
-
-            <div class="modal-body">
-
-                <input type="hidden" id="regStudentId" />
-
-                <div class="form-group mb-2">
-                    <label class="mb-1">Next Grade Level</label>
-                    <input type="text"
-                           class="form-control form-control-sm"
-                           id="nextGrade"
-                           readonly
-                           value="@ViewBag.NextGradeName" />
+            <!-- Details Content -->
+            <div class="flex-fill">
+                <div class="d-flex flex-wrap align-items-end justify-content-between mb-3 border-bottom pb-2">
+                    <div>
+                        <h3 class="mb-0 font-weight-bold text-dark">@Model.FirstName @Model.MiddleName @Model.LastName</h3>
+                        <span class="text-primary font-weight-bold font-size-sm">STUDENT ID: @Model.IdNumber</span>
+                    </div>
+                    <div class="text-md-right mt-2 mt-md-0">
+                        <span class="info-label">Current Status</span>
+                        <div class="d-flex align-items-center">
+                            <div class="custom-control custom-switch custom-control-right p-0 mr-2">
+                                <input type="checkbox" class="custom-control-input" id="activeStatusToggle" @(Model.IsActive ? "checked" : "") onchange="toggleActiveStatus(@Model.Id)">
+                                <label class="custom-control-label" for="activeStatusToggle"></label>
+                            </div>
+                            <span class="font-weight-bold @(Model.IsActive ? "text-success" : "text-danger")" id="statusLabel" style="font-size: 0.8rem; text-transform: uppercase;">
+                                @(Model.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="form-group mb-2">
-                    <label class="mb-1">Select Next Batch</label>
-                    <select class="form-control form-control-sm" id="nextBatch">
-                        <option value="">-- Select Batch --</option>
-                        @if (ViewBag.NextBatches != null)
-                        {
-                            foreach (var b in ViewBag.NextBatches)
-                            {
-                                <option value="@b.Id"
-                                        data-grade="@b.GradeLevel"
-                                        data-stream="@b.Stream"
-                                        data-year="@b.AcademicYear">
-                                    @b.AcademicYear – @b.GradeLevel – @b.Stream
-                                </option>
-                            }
-                        }
-                    </select>
+                <div class="d-flex flex-wrap">
+                    <div class="mr-4 mb-2">
+                        <span class="info-label">Gender</span>
+                        <span class="info-value">@Model.Sex?.Name</span>
+                    </div>
+                    <div class="mr-4 mb-2">
+                        <span class="info-label">Date of Birth</span>
+                        <span class="info-value">@Model.DateOfBirth</span>
+                    </div>
+                    <div class="mr-4 mb-2">
+                        <span class="info-label">Nationality</span>
+                        <span class="info-value">@Model.Nationality?.Name</span>
+                    </div>
+                    <div class="mr-4 mb-2">
+                        <span class="info-label">Created Date</span>
+                        <span class="info-value">@Model.CreatedDate.ToString("dd MMM yyyy")</span>
+                    </div>
+                    <div class="mb-2">
+                        <span class="info-label">Managed By</span>
+                        <span class="info-value">@(Model.ActionByNavigation?.FullName ?? "System")</span>
+                    </div>
                 </div>
-
-                <div class="form-group mb-2">
-                    <label class="mb-1">Select Section</label>
-                    <select class="form-control form-control-sm" id="nextSection">
-                        <option value="">-- Select Section --</option>
-                        @if (ViewBag.NextSections != null)
-                        {
-                            foreach (var s in ViewBag.NextSections)
-                            {
-                                <option value="@s.Id" data-batch-id="@s.BatchId">
-                                    @s.Section
-                                </option>
-                            }
-                        }
-                    </select>
-                </div>
-
-                <div class="form-group mb-2">
-                    <label class="mb-1">Registration Summary</label>
-                    <input type="text"
-                           class="form-control form-control-sm"
-                           id="regSummary"
-                           readonly />
-                </div>
-
-                <div class="alert alert-warning py-1 px-2 d-none" id="alreadyRegistered">
-                    Student already registered in this batch.
-                </div>
-
             </div>
-
-            <div class="modal-footer py-2">
-                <button type="button"
-                        class="btn btn-secondary btn-sm"
-                        data-dismiss="modal">
-                    Cancel
-                </button>
-
-                <button type="button"
-                        class="btn btn-success btn-sm"
-                        onclick="confirmRegister()">
-                    Register
-                </button>
-            </div>
-
         </div>
     </div>
 </div>
 
 <div class="card mt-3">
     <div class="card-header bg-light header-elements-inline py-2">
-        <h5 class="card-title">Registration History</h5>
+        <h6 class="card-title font-weight-bold">Registration History</h6>
         <div class="header-elements">
-      <div class="list-icons">
-               
-                <button type="button" class="btn btn-success btn-sm mr-2" onclick="openRegisterModal(@Model.Id)">
-                    <i class="icon-forward mr-1"></i> Register Student
-                </button>
-                </div>
+            <button type="button" class="btn btn-success btn-sm" onclick="openRegisterModal(@Model.Id)">
+                <i class="icon-plus3 mr-1"></i> New Registration
+            </button>
         </div>
     </div>
-
-    <div class="card-body p-0">
+    <div class="table-responsive">
         @if (ViewBag.AllRegistrations != null)
         {
             <table class="table table-sm mb-0">
                 <thead>
                     <tr class="bg-light">
-                       
                         <th>Academic Year</th>
                         <th>Grade / Stream</th>
                         <th>Section</th>
                         <th>Status</th>
-                       
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var reg in (IEnumerable<AIMS.Models.StudentBatch>)ViewBag.AllRegistrations)
                     {
                         bool isLatest = (reg.Id == ViewBag.LatestId);
-
-                        <tr style="@(isLatest ? "background-color: #d4edda; border-left: 4px solid #28a745;" : "")">
-                          
+                        <tr style="@(isLatest ? "background-color: #f0fdf4; border-left: 4px solid #28a745;" : "")">
                             <td>@(reg.Batch?.AcademicYear?.Name ?? "-")</td>
-                            <td>@(reg.Batch?.GradeLevel?.Name) - @(reg.Batch?.Steam?.Name ?? "N/A")</td>
+                            <td class="font-weight-semibold">@(reg.Batch?.GradeLevel?.Name) - @(reg.Batch?.Steam?.Name ?? "N/A")</td>
                             <td>@(reg.Section?.Section ?? "-")</td>
                             <td>
-                                @if (isLatest)
-                                {
-                                    <span class="badge badge-success">Current</span>
-                                }
-                                else
-                                {
-                                    <span class="badge badge-light text-muted">Past</span>
-                                }
+                                @if (isLatest) { <span class="badge badge-success">Current</span> }
+                                else { <span class="badge badge-light text-muted">Past</span> }
                             </td>
-                            @* <td>@reg.D.ToString("dd MMM yyyy")</td> *@
                         </tr>
                     }
                 </tbody>
@@ -239,162 +230,153 @@
         }
     </div>
 </div>
-<div class="modal fade" id="uploadImageModal" tabindex="-1"
-     aria-labelledby="uploadImageModalLabel" aria-hidden="true">
 
-    <div class="modal-dialog modal-sm modal-dialog-centered">
+<!-- Cropper Modal -->
+<div class="modal fade" id="uploadImageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-
-            <div class="modal-header mt-0 @AppConfig.Value.BrandColor py-2">
-                <h6 class="modal-title" id="uploadImageModalLabel">
-                    Upload Profile Image
-                </h6>
-                <a href="#" class="pt-2" data-dismiss="modal">
-                    <i class="icon-cross text-white"></i>
-                </a>
+            <div class="modal-header bg-dark text-white py-2">
+                <h6 class="modal-title">Adjust Photo</h6>
+                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
             </div>
-
-            <form asp-action="UploadStudentImage"
-                  asp-controller="Students"
-                  method="post"
-                  enctype="multipart/form-data">
-
-                <div class="modal-body">
+            <div class="modal-body p-0 bg-light">
+                <div id="cropperWrapper" style="max-height: 400px; overflow: hidden;">
+                    <img id="cropperImage" style="max-width: 100%;">
+                </div>
+            </div>
+            <div class="modal-footer justify-content-between py-2">
+                <div class="btn-group">
+                    <button type="button" class="btn btn-light btn-icon" onclick="cropRotate(-90)"><i class="icon-rotate-ccw3"></i></button>
+                    <button type="button" class="btn btn-light btn-icon" onclick="cropRotate(90)"><i class="icon-rotate-cw3"></i></button>
+                </div>
+                <form id="uploadPhotoForm" asp-action="UploadStudentImage" method="post">
                     <input type="hidden" name="studentId" value="@Model.Id" />
-                    <input type="hidden" name="oldImageId" value="@(profileImage?.Id ?? 0)" />
-
-                    <div class="mb-3">
-                        <label for="photoUpload" class="form-label">
-                            Choose Image
-                        </label>
-                        <input type="file"
-                               class="form-control"
-                               id="photoUpload"
-                               name="file"
-                               accept="image/*"
-                               required />
-                    </div>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button"
-                            class="btn btn-secondary btn-sm"
-                            data-dismiss="modal">
-                        Cancel
-                    </button>
-
-                    <button type="submit"
-                            class="btn btn-success btn-sm">
-                        Upload
-                    </button>
-                </div>
-
-            </form>
-
+                    <input type="hidden" id="croppedImageInput" name="croppedImage" />
+                    <button type="button" id="saveCroppedBtn" class="btn btn-primary px-4" onclick="handleImageUpload()">Save</button>
+                </form>
+            </div>
         </div>
     </div>
 </div>
 
-<style>
-    .icon-btn {
-        position: absolute;
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
-        border: 1px solid #ccc;
-        background: #fff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0;
-        cursor: pointer;
-    }
-
-        .icon-btn i {
-            font-size: 14px; 
-        }
-
-    .camera-btn {
-        right: 180px; 
-        bottom: 5px;
-    }
-
-    .remove-btn {
-        right: 145px;
-        bottom: 5px;
-    }
-
-</style>
+<!-- Registration Modal -->
+<div class="modal fade" id="registerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content border-0">
+            <div class="modal-header bg-success text-white py-2">
+                <h6 class="modal-title">Register Student</h6>
+                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="regStudentId" />
+                <div class="form-group mb-2">
+                    <label class="font-weight-semibold">Next Grade Level</label>
+                    <input type="text" class="form-control form-control-sm bg-light" id="nextGrade" readonly value="@ViewBag.NextGradeName" />
+                </div>
+                <div class="form-group mb-2">
+                    <label class="font-weight-semibold">Select Next Batch</label>
+                    <select class="form-control form-control-sm" id="nextBatch">
+                        <option value="">-- Select Batch --</option>
+                        @if (ViewBag.NextBatches != null)
+                        {
+                            foreach (var b in ViewBag.NextBatches)
+                            {
+                                <option value="@b.Id" data-stream="@b.Stream" data-year="@b.AcademicYear">@b.AcademicYear – @b.GradeLevel – @b.Stream</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="form-group mb-2">
+                    <label class="font-weight-semibold">Select Section</label>
+                    <select class="form-control form-control-sm" id="nextSection">
+                        <option value="">-- Select Section --</option>
+                        @if (ViewBag.NextSections != null)
+                        {
+                            foreach (var s in ViewBag.NextSections)
+                            {
+                                <option value="@s.Id" data-batch-id="@s.BatchId">@s.Section</option>
+                            }
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-light btn-sm" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success btn-sm px-3" onclick="confirmRegister()">Register</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 @section Scripts {
     <script>
+        let cropper;
+        function initCropper(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    $('#uploadImageModal').modal('show');
+                    const image = document.getElementById('cropperImage');
+                    image.src = e.target.result;
+                    if (cropper) cropper.destroy();
+                    setTimeout(() => {
+                        cropper = new Cropper(image, { aspectRatio: 1, viewMode: 1, autoCropArea: 1 });
+                    }, 200);
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+        function handleImageUpload() {
+            if (!cropper) return;
+            const canvas = cropper.getCroppedCanvas({ width: 500, height: 500 });
+            $('#croppedImageInput').val(canvas.toDataURL('image/jpeg', 0.9));
+            $('#saveCroppedBtn').prop('disabled', true).text('Saving...');
+            $('#uploadPhotoForm').submit();
+        }
+        function cropRotate(degree) { if (cropper) cropper.rotate(degree); }
 
-         function openRegisterModal(studentId) {
+        function toggleActiveStatus(id) {
+            const label = $('#statusLabel');
+            label.html('<i class="icon-spinner2 spinner mr-1"></i> Updating...');
+            $.post('/Students/ToggleActive', { id: id }, function(res) {
+                if (res.success) {
+                    if (res.isActive) {
+                        label.text('Active').removeClass('text-danger').addClass('text-success');
+                        $('#activeStatusToggle').prop('checked', true);
+                    } else {
+                        label.text('Inactive').removeClass('text-success').addClass('text-danger');
+                        $('#activeStatusToggle').prop('checked', false);
+                    }
+                } else {
+                    alert('Failed to update.');
+                    location.reload();
+                }
+            }).fail(function() {
+                alert('Connection error.');
+                location.reload();
+            });
+        }
+
+        function openRegisterModal(studentId) {
             $('#regStudentId').val(studentId);
-            $('#nextBatch').val('');
-            $('#nextSection').val('');
-            $('#regSummary').val('');
-            $('#alreadyRegistered').addClass('d-none');
-
             const nextSections = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.NextSections ?? new List<object>()));
-
-
-            const nextGrade = '@ViewBag.NextGradeName';
-            $('#nextGrade').val(nextGrade);
-
             $('#nextBatch').off('change').on('change', function () {
                 const batchId = $(this).val();
-
                 const sectionsForBatch = nextSections.filter(s => s.BatchId == batchId);
-
                 $('#nextSection').empty().append('<option value="">-- Select Section --</option>');
-                sectionsForBatch.forEach(s => {
-                    $('#nextSection').append(`<option value="${s.Id}">${s.Section}</option>`);
-                });
-
-                updateSummary();
+                sectionsForBatch.forEach(s => $('#nextSection').append(`<option value="${s.Id}">${s.Section}</option>`));
             });
-
-            $('#nextSection').off('change').on('change', updateSummary);
-
-            function updateSummary() {
-                const batchSelected = $('#nextBatch').find(':selected');
-                const sectionSelected = $('#nextSection').find(':selected');
-
-                const grade = $('#nextGrade').val() || '';
-                const stream = batchSelected.data('stream') || '';
-                const year = batchSelected.data('year') || '';
-                const section = sectionSelected.text() || '';
-
-                $('#regSummary').val(
-                    grade && stream && year && section
-                        ? `${year} – ${grade} – Stream ${stream} – section ${section}`
-                        : ''
-                );
-            }
-
             $('#registerModal').modal('show');
         }
 
-
-         function confirmRegister() {
+        function confirmRegister() {
             const studentId = $('#regStudentId').val();
             const batchId = $('#nextBatch').val();
             const sectionId = $('#nextSection').val();
-
-            if (!batchId || !sectionId) {
-                alert("Please select both batch and section.");
-                return;
-            }
-
+            if (!batchId || !sectionId) { alert("Please select batch and section."); return; }
             $.post('/Students/RegisterToNextGrade', { studentId, batchId, sectionId }, function (res) {
-                if (res.success) {
-                    $('#registerModal').modal('hide');
-                   
-                    alert(res.message);
-                } else {
-                    alert(res.message);
-                }
+                if (res.success) location.reload();
+                else alert(res.message);
             });
         }
     </script>

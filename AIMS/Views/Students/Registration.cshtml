@@ -1,132 +1,144 @@
-﻿@model IEnumerable<AIMS.Models.Student>
+@model IEnumerable<AIMS.Models.Student>
 @using Insya.Localization;
 @using Microsoft.Extensions.Options
 @using AIMS.ViewModels;
 @inject IOptions<AppConfig> AppConfig
 
 @{
-    ViewData["Title"] = "List of Student";
-}
-@{
+    ViewData["Title"] = "Student Promotion & Registration";
     Context.Items["ShowBatchSelector"] = true;
+    var nextBatches = (IEnumerable<dynamic>)ViewBag.NextBatches;
 }
-<div class="card">
-    <div class="card-header bg-light header-elements-inline py-2">
-        <h5 class="card-title">@ViewData["Title"]</h5>
-        <div class="header-elements">
-            <partial name="Controls/_Common" />
+
+<style>
+    .reg-dashboard-card { border: none; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+    .reg-header { background: #fff; color: #1e293b; padding: 20px; border-bottom: 1px solid #f1f5f9; }
+    .stat-card { background: #f8fafc; border-radius: 8px; padding: 10px 18px; border: 1px solid #e2e8f0; }
+    .stat-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; font-weight: 700; }
+    .stat-value { font-size: 1.1rem; font-weight: 700; color: #1e293b; }
+    
+    .table-students thead th { background: #f8fafc; text-transform: uppercase; font-size: 0.7rem; font-weight: 700; color: #64748b; letter-spacing: 0.5px; padding: 12px 15px; border-bottom: 1px solid #e2e8f0; }
+    .table-students tbody td { vertical-align: middle; padding: 12px 15px; border-bottom: 1px solid #f1f5f9; }
+    
+    .student-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .badge-reg { font-size: 0.7rem; padding: 4px 10px; border-radius: 20px; font-weight: 700; text-transform: uppercase; }
+    
+    .modal-premium { border-radius: 15px; overflow: hidden; border: none; }
+    .modal-premium .modal-header { background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 15px 25px; }
+    .modal-premium .modal-body { padding: 25px; }
+    .modal-premium .form-label { font-weight: 700; font-size: 0.75rem; color: #475569; text-transform: uppercase; margin-bottom: 5px; }
+    .modal-premium .form-control { border-radius: 8px; border: 1px solid #e2e8f0; padding: 10px 12px; }
+</style>
+
+<div class="card reg-dashboard-card mb-4">
+    <div class="reg-header">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h4 class="mb-1 font-weight-bold">@ViewData["Title"]</h4>
+                <p class="mb-0 text-muted font-size-sm">Promote and register students to the next academic level.</p>
+            </div>
+            <div class="col-md-6">
+                <div class="d-flex justify-content-md-end mt-3 mt-md-0">
+                    <div class="stat-card mr-3">
+                        <span class="stat-label">Next Grade</span>
+                        <span class="stat-value d-block">@(ViewBag.NextGradeName ?? "N/A")</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Batches</span>
+                        <span class="stat-value d-block">@(nextBatches?.Count() ?? 0)</span>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
-
+    
     <div class="card-body p-0">
-        <table class="table datatable-init no-footer table-xs table-hover">
-            <thead>
-                <tr>
-                    <th>Id</th>
-                    <th>Full Name</th>
-                    <th>Id Number</th>
-                    <th>Sex</th>
-                    <th>Date Of Birth</th>
-                    <th>Active</th>
-                    <th>Status</th>  
-                    <th class="p-0 nosort text-center" style="width:53px;">
-                        <i class="icon-menu-open2"></i>
-                    </th>
-                </tr>
-            </thead>
-        </table>
+        <div class="p-3 bg-light border-bottom d-flex align-items-center justify-content-between">
+            <div class="text-muted font-size-sm">
+                <i class="icon-info22 mr-1"></i> Use the table below to select students for promotion.
+            </div>
+            <div class="header-elements">
+                <partial name="Controls/_Common" />
+            </div>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table table-students datatable-init">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Student</th>
+                        <th>ID Number</th>
+                        <th>Gender</th>
+                        <th>DOB</th>
+                        <th>Promotion Status</th>
+                        <th class="text-center nosort" style="width:100px;">Actions</th>
+                    </tr>
+                </thead>
+            </table>
+        </div>
     </div>
 </div>
 
 <div class="modal fade" id="registerModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-sm modal-dialog-centered">
-        <div class="modal-content">
-
-            <div class="modal-header mt-0 @AppConfig.Value.BrandColor py-2">
-                <h6 class="modal-title text-white mb-0">
-                    Register Student
-                </h6>
-                <a href="#" class="pt-2" data-dismiss="modal">
-                    <i class="icon-cross text-white"></i>
-                </a>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-premium">
+            <div class="modal-header">
+                <h5 class="modal-title font-weight-bold"><i class="icon-forward mr-2 text-primary"></i>Promote Student</h5>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
             </div>
 
             <div class="modal-body">
-
                 <input type="hidden" id="regStudentId" />
-
-                <div class="form-group mb-2">
-                    <label class="mb-1">Next Grade Level</label>
-                    <input type="text"
-                           class="form-control form-control-sm"
-                           id="nextGrade"
-                           readonly
-                           value="@ViewBag.NextGradeName" />
-                </div>
-
-                <div class="form-group mb-2">
-                    <label class="mb-1">Select Next Batch</label>
-                    <select class="form-control form-control-sm" id="nextBatch">
-                        <option value="">-- Select Batch --</option>
-                        @if (ViewBag.NextBatches != null)
-                        {
-                            foreach (var b in ViewBag.NextBatches)
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Next Grade Level</label>
+                        <input type="text" class="form-control bg-light" id="nextGrade" readonly value="@ViewBag.NextGradeName" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Select Next Batch</label>
+                        <select class="form-control" id="nextBatch">
+                            <option value="">-- Select Batch --</option>
+                            @if (ViewBag.NextBatches != null)
                             {
-                                <option value="@b.Id"
-                                        data-grade="@b.GradeLevel"
-                                        data-stream="@b.Stream"
-                                        data-year="@b.AcademicYear">
-                                    @b.AcademicYear – @b.GradeLevel – @b.Stream
-                                </option>
+                                foreach (var b in ViewBag.NextBatches)
+                                {
+                                    <option value="@b.Id" data-stream="@b.Stream" data-year="@b.AcademicYear">
+                                        @b.AcademicYear – @b.GradeLevel – @b.Stream
+                                    </option>
+                                }
                             }
-                        }
-                    </select>
+                        </select>
+                    </div>
                 </div>
 
-                <div class="form-group mb-2">
-                    <label class="mb-1">Select Section</label>
-                    <select class="form-control form-control-sm" id="nextSection">
+                <div class="form-group mb-3">
+                    <label class="form-label">Select Section</label>
+                    <select class="form-control" id="nextSection">
                         <option value="">-- Select Section --</option>
-                        @if (ViewBag.NextSections != null)
-                        {
-                            foreach (var s in ViewBag.NextSections)
-                            {
-                                <option value="@s.Id" data-batch-id="@s.BatchId">
-                                    @s.Section
-                                </option>
-                            }
-                        }
                     </select>
                 </div>
 
-                <div class="form-group mb-2">
-                    <label class="mb-1">Registration Summary</label>
-                    <input type="text"
-                           class="form-control form-control-sm"
-                           id="regSummary"
-                           readonly />
+                <div class="form-group mb-0">
+                    <label class="form-label text-primary">Registration Summary</label>
+                    <div class="p-3 rounded border bg-light text-center">
+                        <h6 class="mb-0 font-weight-bold" id="regSummaryLabel">Please select a batch and section...</h6>
+                        <input type="hidden" id="regSummary" />
+                    </div>
                 </div>
 
-                <div class="alert alert-warning py-1 px-2 d-none" id="alreadyRegistered">
-                    Student already registered in this batch.
+                <div class="alert alert-warning py-2 mt-3 mb-0 d-none" id="alreadyRegistered">
+                    <i class="icon-warning22 mr-2"></i> Student is already registered in the selected batch.
                 </div>
-
             </div>
 
-            <div class="modal-footer py-2">
-                <button type="button"
-                        class="btn btn-secondary btn-sm"
-                        data-dismiss="modal">
-                    Cancel
-                </button>
-
-                <button type="button"
-                        class="btn btn-success btn-sm"
-                        onclick="confirmRegister()">
-                    Register
+            <div class="modal-footer bg-light px-4 py-3">
+                <button type="button" class="btn btn-link text-muted font-weight-bold" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary px-4 font-weight-bold shadow-sm" onclick="confirmRegister()">
+                    Confirm Promotion <i class="icon-paperplane ml-2"></i>
                 </button>
             </div>
-
         </div>
     </div>
 </div>
@@ -155,52 +167,47 @@
                 columns: [
                     { data: "id", name: "Id" },
                     {
-                        data: "firstName",
+                        data: "fullName",
                         render: function (data, type, row) {
-                            return `<a href="/Students/Details/${row.id}" class="text-info-800">${row.fullName}</a>`;
+                            return `<div class="d-flex align-items-center">
+                                        <img src="${row.imageUrl}" class="student-avatar mr-3" />
+                                        <div>
+                                            <a href="/Students/Details/${row.id}" class="font-weight-bold text-dark d-block">${row.fullName}</a>
+                                            <span class="text-muted font-size-xs">${row.sex}</span>
+                                        </div>
+                                    </div>`;
                         }
                     },
                     { data: "idNumber", name: "IdNumber" },
-                    { data: "sex", name: "Sex" },
+                    { data: "sex", name: "Sex", visible: false },
                     { data: "dateOfBirth", name: "DateOfBirth" },
-                    { data: "isActive", name: "IsActive" },
-
                     {
                         data: "isRegisteredNext",
+                        className: "text-center",
                         render: function (data, type, row) {
-                            return `<span class="badge ${data ? 'badge-success' : 'badge-warning'}">
-                                        ${data ? 'Registered' : 'Not Registered'}
-                                    </span>`;
+                            if (data) {
+                                return `<span class="badge badge-success badge-reg">
+                                            <i class="icon-checkmark3 mr-1"></i> Registered
+                                        </span>`;
+                            } else {
+                                return `<button type="button" class="btn btn-outline-primary btn-xs font-weight-bold" onclick="openRegisterModal(${row.id})">
+                                            <i class="icon-forward mr-1"></i> Register
+                                        </button>`;
+                            }
                         }
                     },
-
                     {
+                        className: "text-center",
                         render: function (data, type, row) {
-                            let registerAction = '';
-
-                            if (!row.isRegisteredNext) {
-                                registerAction = `
-                                    <a href="javascript:void(0)"
-                                       class="dropdown-item text-success"
-                                       onclick="openRegisterModal(${row.id})">
-                                       <i class="icon-forward"></i> Register
-                                    </a>`;
-                            }
-
                             return `
                                 <div class="list-icons">
                                     <div class="list-icons-item dropdown">
                                         <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown">
-                                            <i class="icon-menu9"></i>
+                                            <i class="icon-more2"></i>
                                         </a>
                                         <div class="dropdown-menu dropdown-menu-right">
-                                            <a href="/Students/Details/${row.id}" class="dropdown-item">
-                                                <i class="icon-list3"></i> View Details
-                                            </a>
-                                            <a href="/Students/Edit/${row.id}" class="dropdown-item">
-                                                <i class="icon-pencil7"></i> Edit
-                                            </a>
-                                            ${registerAction}
+                                            <a href="/Students/Details/${row.id}" class="dropdown-item"><i class="icon-eye"></i> View Details</a>
+                                            <a href="/Students/Edit/${row.id}" class="dropdown-item"><i class="icon-pencil7"></i> Edit</a>
                                         </div>
                                     </div>
                                 </div>`;
@@ -247,11 +254,12 @@
                 const year = batchSelected.data('year') || '';
                 const section = sectionSelected.text() || '';
 
-                $('#regSummary').val(
-                    grade && stream && year && section
+                const summary = grade && stream && year && section
                         ? `${year} – ${grade} – Stream ${stream} – section ${section}`
-                        : ''
-                );
+                        : 'Please select a batch and section...';
+
+                $('#regSummaryLabel').text(summary);
+                $('#regSummary').val(summary);
             }
 
             $('#registerModal').modal('show');

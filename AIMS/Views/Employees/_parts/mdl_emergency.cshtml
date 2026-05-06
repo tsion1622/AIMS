@@ -1,4 +1,4 @@
-﻿@model AIMS.Models.Employee
+@model AIMS.Models.Employee
 @using Insya.Localization;
 @using Microsoft.Extensions.Options
 @using AIMS.ViewModels;
@@ -36,7 +36,10 @@
                                         {
                                             <li class="font-size-sm d-flex justify-content-between border-top py-1">
                                                 <span><b class="text-muted">@addr.AddressType?.Name:</b> @addr.Value</span>
-                                                <a href="#" class="text-danger ml-2" onclick="deleteContactAddress(@addr.Id)"><i class="icon-cross2 font-size-xs"></i></a>
+                                                <div>
+                                                    <a href="javascript:void(0)" class="text-primary" onclick="editContactAddress(@addr.Id, @addr.EmergencyContactId, @addr.AddressTypeId, '@addr.Value')"><i class="icon-pencil7 font-size-xs"></i></a>
+                                                    <a href="javascript:void(0)" class="text-danger ml-2" onclick="deleteContactAddress(@addr.Id)"><i class="icon-cross2 font-size-xs"></i></a>
+                                                </div>
                                             </li>
                                         }
                                     </ul>
@@ -104,6 +107,44 @@
                 <div class="modal-footer py-2">
                     <button type="button" class="btn btn-link btn-sm" data-dismiss="modal">Close</button>
                     <button type="submit" class="btn btn-success btn-sm">Save Contact</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div id="contactAddressModal" class="modal fade" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header @AppConfig.Value.BrandColor py-2">
+                <h6 class="modal-title text-white" id="emAddrTitle">Add Contact Address</h6>
+                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            </div>
+            <form asp-action="SaveEmergencyAddress" method="post">
+                <div class="modal-body">
+                    <input type="hidden" name="Id" id="emAddrId" value="0" />
+                    <input type="hidden" name="EmergencyContactId" id="emAddrContactId" value="0" />
+                    <div class="form-group mb-2">
+                        <label>Address Type</label>
+                        <select name="AddressTypeId" id="emAddrType" class="form-control form-control-sm" required>
+                            <option value="">-- Select --</option>
+                            @if (ViewBag.AddressTypes != null)
+                            {
+                                foreach (var t in ViewBag.AddressTypes)
+                                {
+                                    <option value="@t.Id">@t.Name</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group mb-2">
+                        <label>Value</label>
+                        <input type="text" name="Value" id="emAddrValue" class="form-control form-control-sm" required />
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-link btn-sm" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success btn-sm">Save</button>
                 </div>
             </form>
         </div>

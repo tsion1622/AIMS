@@ -1,87 +1,157 @@
-﻿@model AIMS.Models.StudentBatch
+@model AIMS.Models.Student
 @{
-    var subjects = (IEnumerable<AIMS.Models.Subject>)ViewBag.Subjects;
-    var semesters = (List<Semester>)ViewBag.Semesters ?? new List<Semester>();
-   
-    var yearlySummary = Model.StudentYearMarks?.FirstOrDefault(x => !x.IsDeleted);
+    ViewData["Title"] = "Official Academic Transcript";
+    var subjectsAll = (IEnumerable<AIMS.Models.Subject>)(ViewBag.Subjects ?? new List<AIMS.Models.Subject>());
+    var semesters = (List<AIMS.Models.Semester>)(ViewBag.Semesters ?? new List<AIMS.Models.Semester>());
+    var history = Model.StudentBatches?.Where(x => !x.IsDeleted && x.Batch != null)
+        .OrderByDescending(x => x.Batch?.AcademicYear?.Name)
+        .ThenByDescending(x => x.Id).ToList() ?? new List<AIMS.Models.StudentBatch>();
 }
 
-<div class="card border-left-3 border-left-info">
-    <div class="card-header bg-light py-2">
-        <h6 class="card-title font-weight-bold text-uppercase">
-            Academic Transcript: @Model.Student.FullName
-        </h6>
-    </div>
+<style>
+    .transcript-wrapper { background: #fff; padding: 40px; border-radius: 0; box-shadow: none; border: 1px solid #e2e8f0; }
+    .transcript-header { border-bottom: 2px solid #f1f5f9; padding-bottom: 25px; margin-bottom: 40px; }
+    .official-seal { opacity: 0.1; position: absolute; right: 40px; top: 40px; width: 120px; pointer-events: none; }
+    
+    .academic-year-card { margin-bottom: 50px; position: relative; border: 1px solid #f1f5f9; border-radius: 0; }
+    .academic-year-card:last-child { margin-bottom: 0; }
+    
+    .year-header { display: flex; align-items: center; margin-bottom: 0; padding: 15px 20px; background: #f8fafc; border-bottom: 1px solid #f1f5f9; border-left: 4px solid #6366f1; }
+    .grade-title { font-size: 1.25rem; font-weight: 800; color: #1e293b; margin-right: 15px; }
+    .year-badge { background: #fff; color: #475569; padding: 2px 10px; border-radius: 0; border: 1px solid #e2e8f0; font-weight: 700; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    
+    .transcript-table { width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 20px; }
+    .transcript-table th { background: #f8fafc; color: #64748b; font-weight: 700; text-transform: uppercase; font-size: 0.7rem; padding: 12px 20px; border-bottom: 2px solid #f1f5f9; }
+    .transcript-table td { padding: 14px 20px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    .transcript-table tr:hover td { background: #fcfdfe; }
+    
+    .subject-name { color: #334155; font-weight: 600; font-size: 0.95rem; }
+    .subject-code-pill { font-size: 0.65rem; background: #eff6ff; color: #3b82f6; padding: 2px 8px; border-radius: 0; margin-right: 10px; font-weight: 700; border: 1px solid #dbeafe; }
+    
+    .mark-cell { text-align: center; font-weight: 800; font-size: 1.1rem; color: #0f172a; }
+    .mark-empty { color: #cbd5e1; font-weight: 400; }
+    
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; margin-top: 0; background: #fff; padding: 0; border-top: 1px solid #f1f5f9; border-radius: 0; }
+    .summary-item { display: flex; flex-direction: column; align-items: center; padding: 15px; border-right: 1px solid #f1f5f9; }
+    .summary-item:last-child { border-right: none; }
+    .summary-label { font-size: 0.65rem; color: #64748b; font-weight: 700; text-transform: uppercase; margin-bottom: 5px; }
+    .summary-val { font-size: 1.25rem; font-weight: 800; }
+    .summary-rank { font-size: 0.75rem; font-weight: 600; color: #ef4444; }
 
-    <div class="table-responsive">
-        <table class="table table-bordered table-sm table-striped">
-            <thead class="">
-                <tr>
-                    <th class="text-left pl-3" style="min-width: 250px">Subject (Code - Name)</th>
-                    @foreach (var semester in semesters)
-                    {
-                        <th>@semester.Name</th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var subject in subjects)
-                {
-                    <tr>
-                        <td class="pl-3">
-                            <span class="text-muted font-size-sm">@subject.Code</span> - @subject.Name
-                        </td>
-                        @foreach (var semester in semesters)
-                        {
-                            var grade = Model.StudentGrades.FirstOrDefault(g =>
-                            g.SubjectId == subject.Id && g.SemesterId == semester.Id && !g.IsDeleted);
+    @@media print {
+        body { background: white; }
+        .transcript-wrapper { box-shadow: none; border: none; padding: 0; }
+        .btn-print-hide { display: none !important; }
+        .academic-year-card { break-inside: avoid; border-bottom: 1px solid #eee; padding-bottom: 40px; }
+    }
+</style>
 
-                            <td class="text-center font-weight-semibold">
-                                @(grade?.Mark.ToString() ?? "-")
-                            </td>
-                        }
-                    </tr>
-                }
-            </tbody>
-          
-            <tfoot class="bg-light">
-                <tr class="font-weight-bold">
-                    <td class="text-right pr-3">Semester Average</td>
-                    @foreach (var semester in semesters)
-                    {
-                        var semSum = Model.StudentSemesterMarks.FirstOrDefault(x => x.SemesterId == semester.Id && !x.IsDeleted);
-                        <td class="text-center text-primary">@(semSum?.Average.ToString("0.00") ?? "0.00")</td>
-                    }
-                </tr>
-                <tr class="font-weight-bold">
-                    <td class="text-right pr-3">Semester Rank</td>
-                    @foreach (var semester in semesters)
-                    {
-                        var semSum = Model.StudentSemesterMarks.FirstOrDefault(x => x.SemesterId == semester.Id && !x.IsDeleted);
-                        <td class="text-center text-danger">#@(semSum?.RankOfClass ?? 0)</td>
-                    }
-                </tr>
-            </tfoot>
-        </table>
-    </div>
-
-    @if (yearlySummary != null)
-    {
-        <div class="">
-            <div class="row no-gutters text-center">
-                <div class="col-4 py-2 border-right border-white-alpha-10">
-                    <div class="font-size-xs text-uppercase opacity-60">Yearly Total</div>
-                    <div class="h5 mb-0 font-weight-black">@yearlySummary.TotalMark</div>
-                </div>
-                <div class="col-4 py-2 border-right border-white-alpha-10">
-                    <div class="font-size-xs text-uppercase opacity-60">Yearly Average</div>
-                    <div class="h5 mb-0 font-weight-black">@yearlySummary.Average.ToString("0.00")</div>
-                </div>
-                <div class="col-4 py-2">
-                    <div class="font-size-xs text-uppercase opacity-60">Annual Rank</div>
-                    <div class="h5 mb-0 font-weight-black text-warning">#@yearlySummary.RankOfClass</div>
+<div class="container py-4">
+    <div class="transcript-wrapper position-relative">
+        <i class="icon-graduation official-seal"></i>
+        
+        <div class="transcript-header d-flex justify-content-between align-items-end">
+            <div>
+                <h1 class="mb-1 font-weight-black text-dark" style="letter-spacing: -1px;">Academic Transcript</h1>
+                <div class="d-flex align-items-center">
+                    <div class="mr-4">
+                        <span class="text-muted d-block small font-weight-bold uppercase">Student Name</span>
+                        <span class="h5 mb-0 font-weight-bold">@Model.FullName</span>
+                    </div>
+                    <div>
+                        <span class="text-muted d-block small font-weight-bold uppercase">Student ID Number</span>
+                        <span class="h5 mb-0 font-weight-bold text-primary">@Model.IdNumber</span>
+                    </div>
                 </div>
             </div>
+            <div class="btn-print-hide">
+                <button class="btn btn-dark px-4 font-weight-bold shadow-sm" onclick="window.print()">
+                    <i class="icon-printer mr-2"></i> Print Official Copy
+                </button>
+            </div>
         </div>
-    }
+
+        @if (!history.Any())
+        {
+            <div class="text-center py-5">
+                <i class="icon-file-empty icon-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No academic records found for this student.</h5>
+            </div>
+        }
+
+        @foreach (var entry in history)
+        {
+            if (entry.Batch == null) continue;
+            var subjects = subjectsAll.Where(s => s.GradeLevelId == entry.Batch.GradeLevelId).ToList();
+            var yearlySummary = entry.StudentYearMarks?.FirstOrDefault(x => !x.IsDeleted);
+
+            <div class="academic-year-card">
+                <div class="year-header">
+                    <span class="grade-title">@(entry.Batch.GradeLevel?.Name ?? "Grade Not Specified")</span>
+                    <span class="year-badge">@(entry.Batch.AcademicYear?.Name ?? "Year N/A")</span>
+                    <span class="text-muted ml-auto small font-weight-semibold">
+                        <i class="icon-location4 mr-1"></i> @(entry.Batch.Steam?.Name ?? "General") Stream
+                    </span>
+                </div>
+
+                <table class="transcript-table">
+                    <thead>
+                        <tr>
+                            <th class="text-left">Subject Course</th>
+                            @foreach (var sem in semesters)
+                            {
+                                <th class="text-center">@sem.Name</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var sub in subjects)
+                        {
+                            var hasGradesInAnySem = entry.StudentGrades.Any(g => g.SubjectId == sub.Id && !g.IsDeleted);
+                            if (!hasGradesInAnySem && subjects.Count > 15) continue; 
+
+                            <tr>
+                                <td>
+                                    <span class="subject-code-pill">@sub.Code</span>
+                                    <span class="subject-name">@sub.Name</span>
+                                </td>
+                                @foreach (var sem in semesters)
+                                {
+                                    var grade = entry.StudentGrades.FirstOrDefault(g => g.SubjectId == sub.Id && g.SemesterId == sem.Id && !g.IsDeleted);
+                                    <td class="mark-cell @(grade == null ? "mark-empty" : "")">
+                                        @(grade?.Mark.ToString() ?? "—")
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <div class="summary-grid">
+                    @foreach (var sem in semesters)
+                    {
+                        var semSum = entry.StudentSemesterMarks.FirstOrDefault(x => x.SemesterId == sem.Id && !x.IsDeleted);
+                        <div class="summary-item">
+                            <span class="summary-label">@sem.Name Average</span>
+                            <span class="summary-val text-primary">@(semSum?.Average.ToString("0.00") ?? "0.00")</span>
+                            <span class="summary-rank">Rank: @(semSum != null ? "#" + semSum.RankOfClass : "N/A")</span>
+                        </div>
+                    }
+                    @if (yearlySummary != null)
+                    {
+                        <div class="summary-item" style="background: #fdfdfe; border-right: none;">
+                            <span class="summary-label text-dark">Annual Final Score</span>
+                            <span class="summary-val text-primary">@yearlySummary.Average.ToString("0.00")</span>
+                            <span class="summary-rank font-weight-bold">Annual Rank: #@yearlySummary.RankOfClass</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        
+        <div class="mt-5 text-center btn-print-hide">
+            <p class="text-muted font-size-xs mb-0">End of Official Academic Record</p>
+            <div style="width: 100px; height: 2px; background: #e2e8f0; margin: 10px auto;"></div>
+        </div>
+    </div>
 </div>
