@@ -1,0 +1,142 @@
+@model List<AIMS.Models.Material>
+@{
+    ViewData["Title"] = "Share Course Materials";
+    var allocations = ViewBag.Allocations as List<AIMS.Models.InstructorAllocation> ?? new();
+    var subjects = ViewBag.Subjects as List<AIMS.Models.Subject> ?? new();
+    int? allocationId = ViewBag.AllocationId;
+    int? subjectId = ViewBag.SubjectId;
+}
+
+<div class="card border-0 shadow-sm" style="border-radius: 12px;">
+    @Html.AntiForgeryToken()
+    <div class="card-header bg-white border-0 py-3 d-flex flex-wrap justify-content-between align-items-center">
+        <div>
+            <h5 class="card-title font-weight-bold mb-0">
+                <i class="icon-folder-upload mr-2 text-primary"></i>Course Materials
+            </h5>
+            <small class="text-muted">Share files with students for your allocated subjects</small>
+        </div>
+        <a href="@Url.Action("Create", new { allocationId })" class="btn btn-primary rounded-pill px-4 font-weight-bold">
+            <i class="icon-upload mr-1"></i> Upload Material
+        </a>
+    </div>
+
+    <div class="card-body border-bottom bg-light py-3">
+        <form method="get" class="form-inline flex-wrap gap-2">
+            <label class="mr-2 font-weight-semibold text-muted">Filter:</label>
+            <select name="subjectId" class="form-control form-control-sm mr-2 mb-2" style="width:200px;" onchange="this.form.submit()">
+                <option value="">All Subjects</option>
+                @foreach (var sub in subjects)
+                {
+                    <option value="@sub.Id" selected="@(subjectId == sub.Id)">@sub.Name</option>
+                }
+            </select>
+            <select name="allocationId" class="form-control form-control-sm mr-2 mb-2" style="width:280px;" onchange="this.form.submit()">
+                <option value="">All Allocations</option>
+                @foreach (var a in allocations)
+                {
+                    <option value="@a.Id" selected="@(allocationId == a.Id)">
+                        @a.Subject?.Name — @a.Section?.Section (@a.Semester?.Name)
+                    </option>
+                }
+            </select>
+            @if (subjectId.HasValue || allocationId.HasValue)
+            {
+                <a href="@Url.Action("Index")" class="btn btn-light btn-sm mb-2">Clear</a>
+            }
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="bg-light">
+                <tr>
+                    <th>Title</th>
+                    <th>Type</th>
+                    <th>File</th>
+                    <th>Shared On</th>
+                    <th class="text-center" style="width:120px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-5">
+                            No materials uploaded yet. Click <strong>Upload Material</strong> to share with your students.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        var file = item.MaterialsFiles?.FirstOrDefault();
+                        var subject = subjects.FirstOrDefault(s => s.Id == item.SubjectId);
+                        <tr>
+                            <td>
+                                <div class="font-weight-bold text-dark">@item.Title</div>
+                                <div class="text-muted small">@(subject?.Name ?? "Subject")</div>
+                                @if (!string.IsNullOrWhiteSpace(item.Description))
+                                {
+                                    <div class="text-muted font-size-xs mt-1">@item.Description</div>
+                                }
+                            </td>
+                            <td><span class="badge badge-info badge-pill">@(item.MaterialType?.Name ?? "—")</span></td>
+                            <td>
+                                @if (file != null)
+                                {
+                                    <a href="@Url.Action("Download", new { id = file.Id })" class="text-primary font-weight-semibold small">
+                                        <i class="icon-download4 mr-1"></i>@file.Name
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">No file</span>
+                                }
+                            </td>
+                            <td>@item.CreatedDate.ToString("dd MMM yyyy, hh:mm tt")</td>
+                            <td class="text-center">
+                                <div class="list-icons">
+                                    <div class="dropdown">
+                                        <a href="#" class="list-icons-item" data-toggle="dropdown"><i class="icon-menu9"></i></a>
+                                        <div class="dropdown-menu dropdown-menu-right">
+                                            <a href="@Url.Action("Edit", new { id = item.Id })" class="dropdown-item"><i class="icon-pencil mr-2"></i>Edit</a>
+                                            @if (file != null)
+                                            {
+                                                <a href="@Url.Action("Download", new { id = file.Id })" class="dropdown-item"><i class="icon-download4 mr-2"></i>Download</a>
+                                            }
+                                            <div class="dropdown-divider"></div>
+                                            <a href="javascript:void(0)" onclick="deleteMaterial(@item.Id)" class="dropdown-item text-danger"><i class="icon-trash mr-2"></i>Remove</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function deleteMaterial(id) {
+            if (!confirm('Remove this material? Students will no longer be able to download it.')) return;
+            $.ajax({
+                url: '@Url.Action("Delete", "Materials")',
+                type: 'POST',
+                data: {
+                    id: id,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function(res) {
+                    if (res.success) location.reload();
+                    else alert(res.message || 'Could not remove material.');
+                },
+                error: function() { alert('Request failed.'); }
+            });
+        }
+    </script>
+}

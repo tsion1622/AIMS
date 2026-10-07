@@ -375,30 +375,41 @@ namespace AIMS.Controllers
             int allocationId = id ?? HttpContext.Session.GetInt32("InstructorAllocationId") ?? 0;
 
             if (allocationId == 0)
-                return RedirectToAction("Active");
+                return RedirectToAction("ApprovalList");
 
-            var allocation = await _context.InstructorAllocations
-                .Include(a => a.Batch).ThenInclude(b => b.StudentBatches)
-                    .ThenInclude(sb => sb.Student)
+            var currentAllocation = await _context.InstructorAllocations
+                .Include(a => a.Batch).ThenInclude(b => b.StudentBatches).ThenInclude(sb => sb.Student)
                 .Include(a => a.Subject)
-                .Include(a => a.Assessments.Where(a => !a.IsDeleted && a.IsActive))
-                    .ThenInclude(a => a.AssessmentResults)
+                .Include(a => a.Section)
+                .Include(a => a.Semester)
                 .FirstOrDefaultAsync(a => a.Id == allocationId);
 
-            if (allocation == null)
+            if (currentAllocation == null)
             {
                 TempData["Error"] = "Allocation not found!";
-                return RedirectToAction("Active");
+                return RedirectToAction("ApprovalList");
             }
 
             HttpContext.Session.SetInt32("InstructorAllocationId", allocationId);
 
-            var assessments = allocation.Assessments
-                                    .Where(a => !a.IsDeleted && a.IsActive)
-                                    .OrderBy(a => a.Id)
-                                    .ToList();
+            // Get all allocations for the same context (Batch, Section, Subject, Semester)
+            var allAllocationsInChain = await _context.InstructorAllocations
+                .Where(x => x.BatchId == currentAllocation.BatchId && 
+                            x.SectionId == currentAllocation.SectionId && 
+                            x.SubjectId == currentAllocation.SubjectId && 
+                            x.SemesterId == currentAllocation.SemesterId &&
+                            !x.IsDeleted)
+                .Select(x => x.Id)
+                .ToListAsync();
 
-            var studentIds = allocation.Batch.StudentBatches.Where(s => s.SectionId == allocation.SectionId)
+            var assessments = await _context.Assessments
+                .Include(a => a.AssessmentResults)
+                .Include(a => a.Allocation).ThenInclude(al => al.User)
+                .Where(a => allAllocationsInChain.Contains(a.AllocationId) && !a.IsDeleted)
+                .OrderBy(a => a.AllocationId).ThenBy(a => a.Id)
+                .ToListAsync();
+
+            var studentIds = currentAllocation.Batch.StudentBatches.Where(s => s.SectionId == currentAllocation.SectionId)
                 .Select(sb => sb.Id).ToList();
             var assessmentIds = assessments.Select(a => a.Id).ToList();
             var existingGrades = await _context.AssessmentResults
@@ -410,21 +421,13 @@ namespace AIMS.Controllers
             var submission = await _context.GradeSubmissions
                 .FirstOrDefaultAsync(gs => gs.InstructionAllocationId == allocationId && !gs.IsDeleted);
 
-            
-            int approvalStatus = submission?.ApprovalStatusId ?? 1; 
+            int approvalStatus = submission?.ApprovalStatusId ?? 1;
 
             ViewBag.Assessment = assessments;
             ViewBag.ExistingGrades = existingGrades;
-            ViewBag.ApprovalStatus = approvalStatus; 
+            ViewBag.ApprovalStatus = approvalStatus;
 
-            ViewBag.AssessmentTypeId = new SelectList(_context.AssessmentTypes.Where(x => x.IsActive), "Id", "Name");
-            ViewBag.AssessmentTypes = new SelectList(
-                _context.AssessmentTypes.Where(a => !a.IsDeleted && a.IsActive),
-                "Id",
-                "Name"
-            );
-
-            return View(allocation);
+            return View(currentAllocation);
         }
 
         [HttpPost]
@@ -461,7 +464,21 @@ namespace AIMS.Controllers
             }
 
             var students = allocation.Batch.StudentBatches.ToList();
-            var assessments = allocation.Assessments.Where(a => !a.IsDeleted).ToList();
+            
+            // Get all allocations for the same context (Batch, Section, Subject, Semester)
+            var allAllocationsInChain = await _context.InstructorAllocations
+                .Where(x => x.BatchId == allocation.BatchId && 
+                            x.SectionId == allocation.SectionId && 
+                            x.SubjectId == allocation.SubjectId && 
+                            x.SemesterId == allocation.SemesterId &&
+                            !x.IsDeleted)
+                .Select(x => x.Id)
+                .ToListAsync();
+
+            var assessments = await _context.Assessments
+                .Include(a => a.AssessmentResults)
+                .Where(a => allAllocationsInChain.Contains(a.AllocationId) && !a.IsDeleted && a.IsActive)
+                .ToListAsync();
 
            
             if (submission.ApprovalStatusId == 3) 

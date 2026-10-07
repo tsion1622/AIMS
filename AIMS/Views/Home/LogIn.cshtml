@@ -1,4 +1,4 @@
-﻿@model AIMS.LoginViewModel
+@model AIMS.LoginViewModel
 @using AIMS.ViewModels
 @using Insya.Localization;
 @using Microsoft.Extensions.Options
@@ -601,6 +601,12 @@
                 </div>
 
                 <button type="submit" class="cta">Authorize & Sign In</button>
+
+                <div class="text-center mt-3">
+                    <a class="link-gold" href="@Url.Action("LogIn", "StudentPortal")">
+                        <i class="icon-graduation2 mr-1"></i> Student Portal Login
+                    </a>
+                </div>
 
                 <div class="disclaimer">
                     <i class="fas fa-shield-alt" style="margin-right: 5px;"></i> 

@@ -1,0 +1,80 @@
+@model IEnumerable<AIMS.Models.ClassSchedule>
+@{
+    var allocations = ViewBag.Allocations as List<AIMS.Models.InstructorAllocation>;
+    bool canManage = ViewBag.CanManage as bool? ?? false;
+    bool showSection = ViewBag.ShowSection as bool? ?? false;
+    string[] days = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
+}
+
+<div class="row">
+    @for (int d = 1; d <= 7; d++)
+    {
+        var dayClasses = Model.Where(x => x.DayOfWeek == d).OrderBy(x => x.StartTime).ToList();
+        var isWeekend = (d == 6 || d == 7);
+
+        <div class="col-md-6 col-lg-4 col-xl-3 mb-3">
+            <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; @(isWeekend ? "opacity: 0.92;" : "")">
+                <div class="card-header border-0 py-2 px-3" style="border-radius: 12px 12px 0 0; background-color: @(isWeekend ? "#eef2f5" : "#4e73df"); color: @(isWeekend ? "#475569" : "white");">
+                    <h6 class="mb-0 font-weight-bold text-center">@days[d - 1]</h6>
+                </div>
+                <div class="card-body p-2" style="background-color: #f8f9fc; min-height: 120px;">
+                    @if (!dayClasses.Any())
+                    {
+                        <div class="text-center py-3">
+                            <span class="text-muted small">No classes</span>
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var cls in dayClasses)
+                        {
+                            var alloc = allocations?.FirstOrDefault(a => a.SubjectId == cls.SubjectId);
+                            string instructorName = alloc?.User != null
+                                ? $"{alloc.User.FirstName} {alloc.User.LastName}".Trim()
+                                : null;
+
+                            <div class="card shadow-none mb-2" style="border-radius: 8px; border: 1px solid #e3e6f0; border-left: 3px solid #4e73df !important;">
+                                <div class="card-body p-2 position-relative">
+                                    @if (canManage)
+                                    {
+                                        <button type="button" class="close text-danger position-absolute" style="top: 2px; right: 5px; font-size: 1rem; opacity: 0.7;"
+                                                onclick="deleteClass(@cls.Id, '@cls.Subject?.Name')" title="Remove">
+                                            &times;
+                                        </button>
+                                    }
+
+                                    <div class="font-weight-bold text-slate-800" style="font-size: 0.82rem; padding-right: @(canManage ? "15px" : "0");">
+                                        @cls.Subject?.Name
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(cls.Subject?.Code))
+                                    {
+                                        <div class="text-muted" style="font-size: 0.65rem;">@cls.Subject.Code</div>
+                                    }
+
+                                    <div class="text-primary font-weight-bold mt-1" style="font-size: 0.72rem;">
+                                        <i class="icon-clock2 mr-1"></i>@cls.StartTime.ToString(@"hh\:mm") – @cls.EndTime.ToString(@"hh\:mm")
+                                    </div>
+
+                                    <div class="text-muted mt-1" style="font-size: 0.68rem;">
+                                        @if (showSection && cls.Section != null)
+                                        {
+                                            <div class="mb-1"><i class="icon-users mr-1"></i>Section @cls.Section.Section</div>
+                                        }
+                                        @if (!string.IsNullOrEmpty(instructorName))
+                                        {
+                                            <div class="mb-1"><i class="icon-user mr-1"></i>@instructorName</div>
+                                        }
+                                        @if (!string.IsNullOrEmpty(cls.Room))
+                                        {
+                                            <div><i class="icon-location4 mr-1"></i>@cls.Room</div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

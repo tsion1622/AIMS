@@ -1,0 +1,95 @@
+@using Microsoft.Extensions.Options
+@using AIMS.ViewModels
+@inject IOptions<AppConfig> AppConfig
+@inject IHtmlHelper Html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    @await Html.PartialAsync("Components/_Header")
+    <style>
+        .student-portal-nav {
+            background: linear-gradient(135deg, #072241 0%, #0a1f33 100%);
+            min-height: 100vh;
+        }
+        .student-sidebar {
+            background: rgba(255,255,255,0.03);
+            border-right: 1px solid rgba(255,255,255,0.08);
+            min-width: 260px;
+        }
+        .student-sidebar .nav-link {
+            color: rgba(255,255,255,0.85);
+            border-radius: 8px;
+            margin-bottom: 4px;
+            padding: 10px 16px;
+        }
+        .student-sidebar .nav-link:hover,
+        .student-sidebar .nav-link.active {
+            background: rgba(197,160,89,0.15);
+            color: #D4AF37;
+        }
+        .student-content {
+            background: #f4f6f9;
+            min-height: 100vh;
+        }
+        .student-topbar {
+            background: #fff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 16px 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="d-flex student-portal-nav">
+        <aside class="student-sidebar p-3 d-none d-md-block">
+            <div class="text-center mb-4 pt-2">
+                <div class="rounded-circle bg-white text-dark d-inline-flex align-items-center justify-content-center" style="width:64px;height:64px;">
+                    <i class="icon-graduation2 icon-2x"></i>
+                </div>
+                <h6 class="text-white font-weight-bold mt-3 mb-0">Student Portal</h6>
+                <small class="text-muted">@(Context.Session.GetString("StudentName") ?? "Student")</small>
+            </div>
+            <nav class="nav flex-column">
+                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")" href="@Url.Action("Index", "StudentPortal")">
+                    <i class="icon-home4 mr-2"></i> My Dashboard
+                </a>
+                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Grades" ? "active" : "")" href="@Url.Action("Grades", "StudentPortal")">
+                    <i class="icon-book mr-2"></i> My Grades
+                </a>
+                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "MySchedule" ? "active" : "")" href="@Url.Action("MySchedule", "StudentPortal")">
+                    <i class="icon-calendar3 mr-2"></i> My Schedule
+                </a>
+                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Materials" ? "active" : "")" href="@Url.Action("Materials", "StudentPortal")">
+                    <i class="icon-folder-open mr-2"></i> Course Materials
+                </a>
+                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Trainings" ? "active" : "")" href="@Url.Action("Trainings", "StudentPortal")">
+                    <i class="icon-graduation mr-2"></i> Trainings
+                </a>
+                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "ChangePassword" ? "active" : "")" href="@Url.Action("ChangePassword", "StudentPortal")">
+                    <i class="icon-key mr-2"></i> Change Password
+                </a>
+                <a class="nav-link text-danger" href="@Url.Action("Logout", "StudentPortal")">
+                    <i class="icon-switch2 mr-2"></i> Sign Out
+                </a>
+            </nav>
+        </aside>
+        <div class="flex-grow-1 student-content">
+            <div class="student-topbar d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-0 font-weight-bold text-dark">@ViewData["Title"]</h5>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted font-size-sm d-none d-md-inline">@(Context.Session.GetString("StudentName"))</span>
+                    <a href="@Url.Action("Logout", "StudentPortal")" class="btn btn-sm btn-outline-danger rounded-pill ml-2">
+                        <i class="icon-switch2"></i> Sign Out
+                    </a>
+                </div>
+            </div>
+            <div class="p-4">
+                @await Html.PartialAsync("Components/_Alerts")
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

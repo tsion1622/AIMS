@@ -1,41 +1,94 @@
-﻿@model AIMS.Models.Assessment
+@model AIMS.Models.Assessment
 @{
-    ViewData["Title"] = "Create - Assessment";
+    ViewData["Title"] = "Create Assessment";
 }
+
+<style>
+    .card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        overflow: hidden;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    .card-header {
+        background-color: #fff;
+        border-bottom: 1px solid #f1f5f9;
+        padding: 1.25rem 1.5rem;
+    }
+    .form-label {
+        font-weight: 700;
+        color: #475569;
+        font-size: 0.85rem;
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.025em;
+    }
+    .form-control {
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        padding: 0.75rem 1rem;
+        transition: all 0.2s;
+    }
+    .form-control:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+    }
+    .card-footer {
+        background-color: #f8fafc;
+        border-top: 1px solid #f1f5f9;
+        padding: 1.25rem 1.5rem;
+    }
+</style>
+
 <form asp-action="Create">
     <div class="card">
-    <div class="card-header bg-light header-elements-inline py-2">
-        <h5 class="card-title">@ViewData["Title"]</h5>
-        <div class="header-elements">
-            <partial name="Controls/_Common" />
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0 font-weight-bold text-slate-800">
+                <i class="icon-plus22 mr-2 text-primary"></i> @ViewData["Title"]
+            </h5>
+            <div class="header-elements">
+                <partial name="Controls/_Common" />
+            </div>
         </div>
-    </div>
-    <div class="card-body">
-        <div class="row">
-            <div class="col-md-12">
-                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                <div class="mb-3">
-                    <label asp-for="Name" class="form-label"></label>
-                    <input asp-for="Name" class="form-control" autocomplete="off" />
-                    <span asp-validation-for="Name" class="text-danger"></span>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="AssessmentTypeId" class="form-label"></label>
-                    <select asp-for="AssessmentTypeId" class="form-control select" asp-items="ViewBag.AssessmentTypeId"><option value="">---Select---</option></select>
-                </div>
-                
-                <div class="mb-3">
-                    <label asp-for="Weight" class="form-label"></label>
-                    <input asp-for="Weight" class="form-control" autocomplete="off" />
-                    <span asp-validation-for="Weight" class="text-danger"></span>
-                </div>
+        <div class="card-body p-4">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger border-0 shadow-none"></div>
+            
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="mb-4">
+                        <label asp-for="Name" class="form-label">Assessment Name</label>
+                        <input asp-for="Name" class="form-control" autocomplete="off" placeholder="e.g. Mid Term Exam" />
+                        <span asp-validation-for="Name" class="text-danger small mt-1 d-block"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="AssessmentTypeId" class="form-label">Assessment Type</label>
+                        <select asp-for="AssessmentTypeId" class="form-control select" asp-items="ViewBag.AssessmentTypeId">
+                            <option value="">---Select Type---</option>
+                        </select>
+                        <span asp-validation-for="AssessmentTypeId" class="text-danger small mt-1 d-block"></span>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label asp-for="Weight" class="form-label">Weight (%)</label>
+                        <input asp-for="Weight" class="form-control" type="number" min="0" max="100" autocomplete="off" />
+                        <span asp-validation-for="Weight" class="text-danger small mt-1 d-block"></span>
+                        <small class="text-muted">Relative weight of this assessment (0-100%).</small>
+                    </div>
                 </div>
             </div>
-        <input type="hidden" asp-for="IsActive" value="True" />
+            <input type="hidden" asp-for="IsActive" value="True" />
         </div>
-        <div class="card-footer pt-2 pb-2"></div>
+        <div class="card-footer">
+            <div class="text-muted small">
+                <i class="icon-info22 mr-1"></i> Ensure total weight for all assessments in this allocation does not exceed 100%.
+            </div>
+        </div>
     </div>
 </form>
+
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
     @{await Html.RenderPartialAsync("js/_select2");}

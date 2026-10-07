@@ -14,7 +14,7 @@
         .Where(a => !a.IsDeleted && a.IsActive)
         .OrderBy(a => a.Id);
 
-    var totalWeight = Assessments.Sum(a => a.Weight);
+    var totalWeight = assessments.Where(a => a.IsActive).Sum(a => a.Weight);
 }
 
 <div class="card border-0 shadow-sm" style="border-radius: 0;">
@@ -70,49 +70,63 @@
 
                         @foreach (var type in assessments)
                         {
-                            <th class="text-center">
+                            <th class="text-center" style="min-width: 120px;">
+                                <div class="d-flex flex-column align-items-center">
+                                    <div class="small text-muted font-weight-bold mb-1" style="font-size: 0.65rem;">
+                                        <i class="icon-user mr-1"></i> @type.Allocation?.User?.FirstName @type.Allocation?.User?.LastName
+                                    </div>
+                                    
+                                    <div class="d-flex justify-content-center align-items-center w-100">
+                                        <span class="mr-2 @(!type.IsActive ? "text-muted text-strikethrough" : "")">
+                                            @type.Name
+                                            <span class="badge badge-pill bg-secondary ml-1">@type.Weight</span>
+                                        </span>
 
-                                <div class="d-flex justify-content-center align-items-center">
-
-                                    <span class="mr-2">
-                                        @type.Name
-                                        <span class="badge badge-pill bg-secondary ml-1">@type.Weight</span>
-                                    </span>
-
-                                    @if (!isApproved)
-                                    {
-                                        <div class="list-icons float-right">
+                                        <div class="list-icons">
                                             <div class="list-icons-item dropdown">
-                                                <a href="#" class="list-icons-item dropdown-toggle caret-0"
-                                                   data-toggle="dropdown">
+                                                <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown">
                                                     <i class="icon-more2"></i> 
                                                 </a>
 
-                                                <div class="dropdown-menu dropdown-menu-right">
+                                                <div class="dropdown-menu dropdown-menu-right shadow-lg border-0">
+                                                    @if (!isApproved)
+                                                    {
+                                                        <button type="button" class="dropdown-item editAssessmentBtn" data-id="@type.Id">
+                                                            <i class="icon-pencil"></i> @Localization.Get("Edit")
+                                                        </button>
+                                                        
+                                                        <div class="dropdown-divider"></div>
 
-                                                    <button type="button"
-                                                            class="dropdown-item editAssessmentBtn"
-                                                            data-id="@type.Id">
-                                                        <i class="icon-pencil"></i>
-                                                        @Localization.Get("Edit")
-                                                    </button>
-
-                                                    <div class="dropdown-divider"></div>
-
-                                                    <button type="button"
-                                                            class="dropdown-item  removeAssessmentBtn"
-                                                            data-id="@type.Id">
-                                                        <i class="icon-trash"></i>
-                                                        @Localization.Get("Delete")
-                                                    </button>
-
+                                                        <button type="button" class="dropdown-item removeAssessmentBtn" data-id="@type.Id">
+                                                            <i class="icon-trash"></i> @Localization.Get("Delete")
+                                                        </button>
+                                                        
+                                                        <div class="dropdown-divider"></div>
+                                                    }
+                                                    
+                                                    @if (type.AllocationId != (int)ViewBag.CurrentAllocationId)
+                                                    {
+                                                        <button type="button" class="dropdown-item toggle-exclusion" data-id="@type.Id" data-exclude="@(type.IsActive.ToString().ToLower())">
+                                                            @if (!type.IsActive)
+                                                            {
+                                                                <i class="icon-plus-circle2 text-success"></i> <span>Include in Results</span>
+                                                            }
+                                                            else
+                                                            {
+                                                                <i class="icon-minus-circle2 text-danger"></i> <span>Exclude from Results</span>
+                                                            }
+                                                        </button>
+                                                    }
                                                 </div>
                                             </div>
                                         </div>
+                                    </div>
+                                    
+                                    @if (!type.IsActive)
+                                    {
+                                        <span class="badge bg-danger-400 mt-1" style="font-size: 0.5rem;">EXCLUDED</span>
                                     }
-
                                 </div>
-
                             </th>
                         }
 
@@ -137,19 +151,19 @@
                             {
                                 var grade = existingGrades.FirstOrDefault(g => g.StudentBatchId == sb.Id && g.AssessmentId == type.Id);
 
-                                <td class="text-center">
+                                 <td class="text-center @(!type.IsActive ? "bg-light" : "")">
                                     <input type="text"
-                                           class="form-control form-control-sm text-center mark-input font-weight-bold"
+                                           class="form-control form-control-sm text-center mark-input font-weight-bold @(!type.IsActive ? "text-muted" : "")"
                                            style="border-radius: 0;"
                                            name="marks[@sb.Id][@type.Id]"
                                            value="@(grade?.Score.HasValue == true ? grade.Score.ToString() : "")"
                                            data-max="@type.Weight"
-                                           @(isApproved ? "disabled" : "") />
+                                           @((isApproved || !type.IsActive) ? "disabled" : "") />
                                 </td>
                             }
 
                             <td class="text-center bg-light font-weight-black text-primary">
-                                @assessments.Sum(a => a.AssessmentResults.FirstOrDefault(r => r.StudentBatchId == sb.Id)?.Score ?? 0)
+                                @assessments.Where(a => a.IsActive).Sum(a => a.AssessmentResults.FirstOrDefault(r => r.StudentBatchId == sb.Id)?.Score ?? 0)
                             </td>
                         </tr>
                     }
@@ -405,6 +419,37 @@
             });
         });
 
+            });
+        });
+
+        $(function() {
+            $('.toggle-exclusion').on('click', function() {
+                const id = $(this).data('id');
+                const exclude = $(this).data('exclude');
+                
+                if (!confirm(`Are you sure you want to ${exclude ? 'exclude' : 'include'} this assessment from final calculations?`)) return;
+
+                $.ajax({
+                    url: '/Allocations/ToggleAssessmentExclusion',
+                    type: 'POST',
+                    data: { 
+                        assessmentId: id, 
+                        exclude: exclude,
+                        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function(res) {
+                        if (res.success) {
+                            location.reload();
+                        } else {
+                            alert(res.message);
+                        }
+                    },
+                    error: function() {
+                        alert("Error updating assessment status.");
+                    }
+                });
+            });
+        });
                 
        </script>
 }

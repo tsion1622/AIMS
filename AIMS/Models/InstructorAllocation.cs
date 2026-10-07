@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
@@ -43,6 +43,7 @@ public partial class InstructorAllocation
     [DisplayName("Is Deleted")]
     public bool IsDeleted { get; set; }
 
+
     [ForeignKey("ActionBy")]
     [InverseProperty("InstructorAllocationActionByNavigations")]
     public virtual Employee ActionByNavigation { get; set; }
@@ -78,4 +79,7 @@ public partial class InstructorAllocation
     [ForeignKey("UserId")]
     [InverseProperty("InstructorAllocationUsers")]
     public virtual Employee User { get; set; }
+
+    [InverseProperty("InstructorAllocation")]
+    public virtual ICollection<StudentAttendance> StudentAttendances { get; set; } = new List<StudentAttendance>();
 }

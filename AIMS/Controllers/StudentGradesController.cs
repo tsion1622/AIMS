@@ -67,44 +67,62 @@ namespace AIMS.Controllers
                 return View(new List<StudentBatch>());
             }
 
-            var studentBatches = _context.StudentBatches
-                .Include(x => x.StudentGrades.Where(s => s.SemesterId == semesterId))
-                .Include(x => x.StudentSemesterMarks.Where(s => s.SemesterId == semesterId))
-                .Include(x => x.Student).ThenInclude(x => x.Sex)
-                .Where(x => x.BatchId == batchId);
-
-            if (sectionId != 0)
-            {
-                studentBatches = studentBatches.Where(x => x.SectionId == sectionId);
-            }
-
             var batch = _context.Batches.FirstOrDefault(x => x.Id == batchId);
-            var subjects = batch != null 
-                ? _context.Subjects.Where(x => x.GradeLevelId == batch.GradeLevelId).ToList() 
+            var subjects = batch != null
+                ? _context.Subjects.Where(x => x.GradeLevelId == batch.GradeLevelId && !x.IsDeleted && x.IsActive).ToList()
                 : new List<Subject>();
 
-            ViewBag.Subjects = subjects;
-            ViewBag.Semesters = semesters; 
-            ViewBag.SemesterId = semesterId;
+            var allStudentBatches = _context.StudentBatches
+                .Include(x => x.StudentGrades.Where(g => !g.IsDeleted))
+                .Include(x => x.Student).ThenInclude(x => x.Sex)
+                .Where(x => x.BatchId == batchId && !x.IsDeleted && x.IsActive)
+                .ToList();
 
-            return View(studentBatches.ToList());
+            var rankings = GradeCalculator.CalculateBatchRankings(allStudentBatches, subjects, semesters);
+
+            var studentBatches = allStudentBatches.AsEnumerable();
+            if (sectionId != 0)
+                studentBatches = studentBatches.Where(x => x.SectionId == sectionId);
+
+            ViewBag.Subjects = subjects;
+            ViewBag.Semesters = semesters;
+            ViewBag.SemesterId = semesterId;
+            ViewBag.Rankings = rankings;
+            ViewBag.ShowClassRank = sectionId != 0;
+
+            return View(studentBatches.OrderByDescending(sb =>
+            {
+                var sem = rankings[sb.Id].SemesterSummaries.FirstOrDefault(s => s.SemesterId == semesterId);
+                return sem?.Average ?? 0;
+            }).ToList());
         }
 
         public IActionResult StudentDetails(int studentBatchId)
         {
             var studentBatch = _context.StudentBatches
                 .Include(x => x.Student)
-                .Include(x => x.StudentGrades)
-                .Include(x => x.StudentSemesterMarks)
-                .Include(x => x.StudentYearMarks)
+                .Include(x => x.StudentGrades.Where(g => !g.IsDeleted))
                 .FirstOrDefault(x => x.Id == studentBatchId);
 
-           
-            var semesters = _context.Semesters.Where(x => x.IsActive).ToList();
+            if (studentBatch == null)
+                return NotFound();
 
+            var semesters = _context.Semesters.Where(x => x.IsActive).OrderBy(x => x.Id).ToList();
             var batch = _context.Batches.FirstOrDefault(x => x.Id == studentBatch.BatchId);
-            ViewBag.Subjects = _context.Subjects.Where(x => x.GradeLevelId == batch.GradeLevelId).ToList();
-            ViewBag.Semesters = semesters; 
+            var subjects = batch != null
+                ? _context.Subjects.Where(x => x.GradeLevelId == batch.GradeLevelId && !x.IsDeleted && x.IsActive).ToList()
+                : new List<Subject>();
+
+            var peers = _context.StudentBatches
+                .Include(sb => sb.StudentGrades.Where(g => !g.IsDeleted))
+                .Where(sb => sb.BatchId == studentBatch.BatchId && !sb.IsDeleted && sb.IsActive)
+                .ToList();
+
+            var rankings = GradeCalculator.CalculateBatchRankings(peers, subjects, semesters);
+
+            ViewBag.Subjects = subjects;
+            ViewBag.Semesters = semesters;
+            ViewBag.Summary = rankings.GetValueOrDefault(studentBatchId);
 
             return PartialView("_StudentDetailsModal", studentBatch);
         }
@@ -113,7 +131,6 @@ namespace AIMS.Controllers
             var session = _httpContext.HttpContext.Session;
 
             int batchId = session.GetInt32("BatchId") ?? 0;
-            int sectionId = session.GetInt32("SectionId") ?? 0;
             int actionBy = _currentUser.GetActionBy();
 
             if (semesterId == null || semesterId == 0)
@@ -122,65 +139,69 @@ namespace AIMS.Controllers
                 return RedirectToAction("Index");
             }
 
-           
             var batch = _context.Batches.FirstOrDefault(x => x.Id == batchId);
+            if (batch == null)
+            {
+                TempData["Error"] = "Batch not found!";
+                return RedirectToAction("Index");
+            }
+
+            var semesters = _context.Semesters.Where(x => x.IsActive).OrderBy(x => x.Id).ToList();
             var subjects = _context.Subjects
-                .Where(x => x.GradeLevelId == batch.GradeLevelId)
+                .Where(x => x.GradeLevelId == batch.GradeLevelId && !x.IsDeleted && x.IsActive)
                 .ToList();
-            int subjectCount = subjects.Count;
 
             var studentBatches = _context.StudentBatches
-                .Include(x => x.StudentGrades)
-                .Include(x => x.Student)
+                .Include(x => x.StudentGrades.Where(g => !g.IsDeleted))
                 .Where(x => x.BatchId == batchId && x.IsActive && !x.IsDeleted)
                 .ToList();
 
-            if (sectionId != 0)
-                studentBatches = studentBatches.Where(x => x.SectionId == sectionId).ToList();
+            var rankings = GradeCalculator.CalculateBatchRankings(studentBatches, subjects, semesters);
+            var passStatus = _context.AcademicStatuses.FirstOrDefault(s => s.IsPass && !s.IsDeleted);
+            var failStatus = _context.AcademicStatuses.FirstOrDefault(s => s.IsFail && !s.IsDeleted);
 
-            var processed = studentBatches
-                .Select(sb => new
-                {
-                    SB = sb.Id,
-                    Total = sb.StudentGrades.Where(g =>g.SemesterId==semesterId && !g.IsDeleted ).Sum(g => g.Mark),
-                    Average = subjectCount == 0
-                             ? 0
-                             : sb.StudentGrades.Where(g =>g.SemesterId == semesterId && !g.IsDeleted).Sum(g => g.Mark) / subjectCount
-                })
-                .OrderByDescending(x => x.Average)
-                .ToList();
-
-            int rankCounter = 1;
-            double prevAvg = -1;
-            int displayRank = 1;
-
-            foreach (var item in processed)
+            foreach (var sb in studentBatches)
             {
-                if (item.Average != prevAvg)
-                    displayRank = rankCounter;
-
-                prevAvg = item.Average;
+                var summary = rankings[sb.Id];
+                var semSummary = summary.SemesterSummaries.First(s => s.SemesterId == semesterId);
 
                 SaveSemMark(
-                    studentBatchId: item.SB,
+                    studentBatchId: sb.Id,
                     semesterId: semesterId.Value,
-                    total: item.Total,
-                    average: item.Average,
-                    rank: displayRank,
-                    actionBy: actionBy
-                );
+                    total: semSummary.TotalMark,
+                    average: semSummary.Average,
+                    rankOfClass: semSummary.RankOfClass,
+                    rankOfBatch: semSummary.RankOfBatch,
+                    academicStatusId: semSummary.Average >= GradeCalculator.PassingAverage
+                        ? passStatus?.Id ?? 1
+                        : failStatus?.Id ?? 1,
+                    actionBy: actionBy);
 
-                rankCounter++;
+                SaveYearMark(
+                    studentBatchId: sb.Id,
+                    summary: summary,
+                    academicStatusId: summary.IsComplete
+                        ? (summary.IsFailed ? failStatus?.Id ?? 1 : passStatus?.Id ?? 1)
+                        : passStatus?.Id ?? 1,
+                    actionBy: actionBy);
             }
 
-            TempData["Success"] = "Semester marks processed successfully!";
-            return RedirectToAction("Index");
+            TempData["Success"] = "Semester marks and ranks processed successfully!";
+            return RedirectToAction("Index", new { semesterId });
         }
 
-        private void SaveSemMark(int studentBatchId, int semesterId, double total, double average, int rank, int actionBy)
+        private void SaveSemMark(
+            int studentBatchId,
+            int semesterId,
+            double total,
+            double average,
+            int rankOfClass,
+            int rankOfBatch,
+            int academicStatusId,
+            int actionBy)
         {
             var semMark = _context.StudentSemesterMarks
-                .FirstOrDefault(x => x.StudentBatchId == studentBatchId && x.SemesterId == semesterId);
+                .FirstOrDefault(x => x.StudentBatchId == studentBatchId && x.SemesterId == semesterId && !x.IsDeleted);
 
             if (semMark == null)
             {
@@ -190,9 +211,9 @@ namespace AIMS.Controllers
                     SemesterId = semesterId,
                     TotalMark = total,
                     Average = average,
-                    RankOfClass = rank,
-                    RankOfBatch = rank,
-                    AcademicStatusId = 1,
+                    RankOfClass = rankOfClass,
+                    RankOfBatch = rankOfBatch,
+                    AcademicStatusId = academicStatusId,
                     ActionBy = actionBy,
                     IsActive = true,
                     IsDeleted = false
@@ -204,36 +225,36 @@ namespace AIMS.Controllers
             {
                 semMark.TotalMark = total;
                 semMark.Average = average;
-                semMark.RankOfClass = rank;
-                semMark.RankOfBatch = rank;
+                semMark.RankOfClass = rankOfClass;
+                semMark.RankOfBatch = rankOfBatch;
+                semMark.AcademicStatusId = academicStatusId;
                 semMark.ActionBy = actionBy;
                 semMark.IsActive = true;
                 semMark.IsDeleted = false;
             }
 
             _context.SaveChanges();
+        }
 
-
-            var allSemesters = _context.StudentSemesterMarks
-                .Where(x => x.StudentBatchId == studentBatchId && !x.IsDeleted)
-                .ToList();
-
-            double yearTotal = allSemesters.Sum(x => x.TotalMark);
-            double yearAvg = allSemesters.Count == 0
-                            ? 0
-                            : allSemesters.Sum(x => x.Average) / allSemesters.Count;
-
+        private void SaveYearMark(
+            int studentBatchId,
+            GradeCalculator.BatchGradeSummary summary,
+            int academicStatusId,
+            int actionBy)
+        {
             var yearMark = _context.StudentYearMarks
-                .FirstOrDefault(x => x.StudentBatchId == studentBatchId);
+                .FirstOrDefault(x => x.StudentBatchId == studentBatchId && !x.IsDeleted);
 
             if (yearMark == null)
             {
                 yearMark = new StudentYearMark
                 {
                     StudentBatchId = studentBatchId,
-                    TotalMark = yearTotal,
-                    Average = yearAvg,
-                    AcademicStatusId = 1,
+                    TotalMark = summary.YearTotalMark,
+                    Average = summary.YearAverage,
+                    RankOfClass = summary.YearRankOfClass,
+                    RankOfBatch = summary.YearRankOfBatch,
+                    AcademicStatusId = academicStatusId,
                     ActionBy = actionBy,
                     IsActive = true,
                     IsDeleted = false
@@ -243,10 +264,12 @@ namespace AIMS.Controllers
             }
             else
             {
-                yearMark.TotalMark = yearTotal;
-                yearMark.Average = yearAvg;
+                yearMark.TotalMark = summary.YearTotalMark;
+                yearMark.Average = summary.YearAverage;
+                yearMark.RankOfClass = summary.YearRankOfClass;
+                yearMark.RankOfBatch = summary.YearRankOfBatch;
+                yearMark.AcademicStatusId = academicStatusId;
                 yearMark.ActionBy = actionBy;
-                
             }
 
             _context.SaveChanges();

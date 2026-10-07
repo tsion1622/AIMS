@@ -1,4 +1,4 @@
-﻿@using Insya.Localization;
+@using Insya.Localization;
 @using Microsoft.Extensions.Options
 @using AIMS.ViewModels
 @inject IOptions<AppConfig> AppConfig
@@ -340,16 +340,20 @@
                         <div style="text-align: center; font-size: 0.7rem; color: #94a3b8;">
                             <i class="fas fa-user-tie" style="display:block; font-size: 1.2rem; margin-bottom: 8px;"></i> STAFF
                         </div>
-                        <div style="text-align: center; font-size: 0.7rem; color: var(--gold);">
+                        <a href="@Url.Action("LogIn", "StudentPortal")" style="text-align: center; font-size: 0.7rem; color: var(--gold); text-decoration: none;">
                             <i class="fas fa-user-graduate" style="display:block; font-size: 1.2rem; margin-bottom: 8px;"></i> STUDENT
-                        </div>
+                        </a>
                         <div style="text-align: center; font-size: 0.7rem; color: #94a3b8;">
                             <i class="fas fa-users-rectangle" style="display:block; font-size: 1.2rem; margin-bottom: 8px;"></i> PARENT
                         </div>
                     </div>
                    
                     <a href="@Url.Action("LogIn", "Home")" class="btn-gold" style="padding: 16px; font-weight: 800; font-size: 0.9rem;">
-                        ACCESS DASHBOARD
+                        <i class="fas fa-user-tie mr-2"></i> STAFF LOGIN
+                    </a>
+
+                    <a href="@Url.Action("LogIn", "StudentPortal")" class="btn-gold" style="padding: 16px; font-weight: 800; font-size: 0.9rem; margin-top: 12px; background: transparent; border: 2px solid var(--gold); color: var(--gold);">
+                        <i class="fas fa-user-graduate mr-2"></i> STUDENT LOGIN
                     </a>
 
                     <div style="margin-top: 25px; text-align: center;">

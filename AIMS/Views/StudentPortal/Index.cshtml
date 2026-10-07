@@ -1,0 +1,163 @@
+@model AIMS.Models.Student
+@{
+    ViewData["Title"] = "My Dashboard";
+    Layout = "_StudentLayout";
+    var account = ViewBag.Account as AIMS.Models.StudentAccount;
+    var batches = ViewBag.Batches as List<AIMS.Models.StudentBatch> ?? new();
+    var latestSummary = ViewBag.LatestGradeSummary as AIMS.Utilities.GradeCalculator.BatchGradeSummary;
+}
+
+<div class="row">
+    <div class="col-lg-4 mb-4">
+        <div class="card border-0 shadow-sm h-100" style="border-radius: 16px;">
+            <div class="card-body text-center p-4">
+                @{
+                    var avatar = Model.Sex?.Name == "Female" ? "/content/img/female.png" : "/content/img/male.jpg";
+                }
+                <img src="@avatar" class="rounded-circle mb-3" style="width:100px;height:100px;object-fit:cover;border:4px solid #eef2ff;" alt="Profile" />
+                <h4 class="font-weight-bold mb-1">@Model.FirstName @Model.MiddleName @Model.LastName</h4>
+                <p class="text-muted mb-2">ID: @Model.IdNumber</p>
+                @if (account != null)
+                {
+                    <span class="badge badge-success badge-pill px-3 py-2">Portal Active</span>
+                }
+            </div>
+            <div class="card-footer bg-light border-0">
+                <div class="row text-center">
+                    <div class="col-6 border-right">
+                        <small class="text-muted d-block text-uppercase">Username</small>
+                        <strong class="text-primary">@(account?.UserName)</strong>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted d-block text-uppercase">Last Login</small>
+                        <strong>@(account?.LastLogon?.ToString("dd MMM yyyy") ?? "First login")</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8 mb-4">
+        <div class="card border-0 shadow-sm h-100" style="border-radius: 16px;">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h5 class="font-weight-bold mb-0"><i class="icon-books mr-2 text-primary"></i>Academic Summary</h5>
+            </div>
+            <div class="card-body px-4 pb-4">
+                @if (latestSummary?.HasAnyGrades == true)
+                {
+                    <div class="row mb-4">
+                        <div class="col-md-4 mb-3">
+                            <div class="p-3 bg-light rounded text-center">
+                                <small class="text-muted text-uppercase font-weight-bold">Annual Average</small>
+                                <h3 class="font-weight-bold text-primary mb-0">@latestSummary.YearAverage.ToString("0.00")</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="p-3 bg-light rounded text-center">
+                                <small class="text-muted text-uppercase font-weight-bold">Annual Total</small>
+                                <h3 class="font-weight-bold text-dark mb-0">@latestSummary.YearTotalMark.ToString("0.00")</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="p-3 bg-light rounded text-center">
+                                <small class="text-muted text-uppercase font-weight-bold">Status</small>
+                                @{
+                                    var statusClass = !latestSummary.IsComplete
+                                        ? "text-warning"
+                                        : (latestSummary.IsFailed ? "text-danger" : "text-success");
+                                }
+                                <h5 class="font-weight-bold @statusClass mb-0">@latestSummary.StatusName</h5>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-light border mb-4">No semester marks recorded yet.</div>
+                }
+
+                <h6 class="font-weight-bold text-muted text-uppercase mb-3">My Enrollments</h6>
+                @if (batches.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Batch</th>
+                                    <th>Section</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var sb in batches)
+                                {
+                                    <tr>
+                                        <td>
+                                            <strong>@(sb.Batch?.GradeLevel?.Name ?? "Grade")</strong>
+                                            <div class="text-muted small">@(sb.Batch?.AcademicYear?.Name)</div>
+                                        </td>
+                                        <td>@(sb.Section?.Section ?? "—")</td>
+                                        <td><span class="badge badge-info">@(sb.StudentStatuse?.Name ?? "Active")</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted">No batch enrollment found.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-3 mb-3">
+        <a href="@Url.Action("MySchedule", "StudentPortal")" class="card border-0 shadow-sm text-decoration-none h-100" style="border-radius: 14px;">
+            <div class="card-body p-4">
+                <i class="icon-calendar3 icon-2x text-success mb-3"></i>
+                <h5 class="font-weight-bold text-dark">My Class Schedule</h5>
+                <p class="text-muted mb-0 small">See which day, time, and room your classes are.</p>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3 mb-3">
+        <a href="@Url.Action("Grades", "StudentPortal")" class="card border-0 shadow-sm text-decoration-none h-100" style="border-radius: 14px;">
+            <div class="card-body p-4">
+                <i class="icon-book icon-2x text-primary mb-3"></i>
+                <h5 class="font-weight-bold text-dark">View My Grades</h5>
+                <p class="text-muted mb-0 small">See subject marks and semester results.</p>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3 mb-3">
+        <a href="@Url.Action("Materials", "StudentPortal")" class="card border-0 shadow-sm text-decoration-none h-100" style="border-radius: 14px;">
+            <div class="card-body p-4">
+                <i class="icon-folder-open icon-2x text-info mb-3"></i>
+                <h5 class="font-weight-bold text-dark">Course Materials</h5>
+                <p class="text-muted mb-0 small">Download files shared by instructors.</p>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3 mb-3">
+        <a href="@Url.Action("ChangePassword", "StudentPortal")" class="card border-0 shadow-sm text-decoration-none h-100" style="border-radius: 14px;">
+            <div class="card-body p-4">
+                <i class="icon-key icon-2x text-warning mb-3"></i>
+                <h5 class="font-weight-bold text-dark">Change Password</h5>
+                <p class="text-muted mb-0 small">Update your portal login password.</p>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card border-0 shadow-sm h-100 bg-primary text-white" style="border-radius: 14px;">
+            <div class="card-body p-4">
+                <i class="icon-mail-read icon-2x mb-3"></i>
+                <h5 class="font-weight-bold">Contact Info</h5>
+                <p class="mb-1 small opacity-75">@(account?.Email ?? "No email on file")</p>
+                <p class="mb-0 small opacity-75">@(account?.MobileNumber)</p>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
@@ -44,4 +44,11 @@ public partial class StudentAttendance
     [ForeignKey("StudentBatchId")]
     [InverseProperty("StudentAttendances")]
     public virtual StudentBatch StudentBatch { get; set; }
+
+    [DisplayName("Instructor Allocation")]
+    public int? InstructorAllocationId { get; set; }
+
+    [ForeignKey("InstructorAllocationId")]
+    [InverseProperty("StudentAttendances")]
+    public virtual InstructorAllocation InstructorAllocation { get; set; }
 }

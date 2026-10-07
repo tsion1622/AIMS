@@ -1,0 +1,368 @@
+@{
+    ViewData["Title"] = "Student Account Directory";
+    Context.Items["ShowBatchSelector"] = true;
+}
+
+<style>
+    /* Stats & Custom Styling */
+    .stats-card {
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        border: none;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #fff;
+    }
+    .stats-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    .stats-icon {
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+    }
+    .bg-soft-primary { background-color: #eef2ff; color: #4f46e5; }
+
+    .student-avatar {
+        width: 42px;
+        height: 42px;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .badge-status {
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-weight: 700;
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .filter-bar {
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 15px 20px;
+    }
+
+    /* Loading Spinner */
+    .loader-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.7);
+        z-index: 9999;
+        display: none;
+        align-items: center;
+        justify-content: center;
+    }
+</style>
+
+<!-- Loading Spinner Overlay -->
+<div class="loader-overlay" id="loadingOverlay">
+    <div class="text-center">
+        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
+        <h5 class="mt-3 font-weight-bold text-dark">Processing...</h5>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0" style="border-radius: 12px; overflow: hidden;">
+    <div class="card-header bg-white header-elements-inline py-3">
+        <h5 class="card-title font-weight-bold">
+            <i class="icon-shield-notice mr-2 text-primary"></i>Student Accounts Management
+        </h5>
+        <div class="header-elements">
+            <div class="d-flex align-items-center gap-2">
+                <partial name="Controls/_Common" />
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar d-flex flex-wrap gap-3 align-items-center">
+        <div class="d-flex align-items-center mr-3">
+            <label class="mb-0 mr-2 font-weight-semibold text-muted">Sex:</label>
+            <select id="sexFilter" class="form-control form-control-sm rounded-pill px-3 custom-select" style="width: 140px;" asp-items="ViewBag.Sexes">
+                <option value="">All Genders</option>
+            </select>
+        </div>
+        <button class="btn btn-light btn-sm rounded-pill" onclick="resetFilters()">
+            <i class="icon-reset mr-1"></i> Reset
+        </button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table datatable-student table-hover student-table">
+            <thead class="bg-light">
+                <tr>
+                    <th style="width: 60px;">Profile</th>
+                    <th>Student Name</th>
+                    <th>ID Number</th>
+                    <th>Account Status</th>
+                    <th>Portal Username / Email</th>
+                    <th class="text-center nosort" style="width: 150px;">Portal Actions</th>
+                </tr>
+            </thead>
+        </table>
+    </div>
+</div>
+
+<!-- Credentials Display Modal -->
+<div class="modal fade" id="credentialsModal" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header bg-success text-white py-3">
+                <h5 class="modal-title font-weight-bold"><i class="icon-key mr-2"></i>Account Access</h5>
+            </div>
+            <div class="modal-body text-center p-4">
+                <div class="mb-3 text-success">
+                    <i class="icon-checkmark-circle2 icon-3x"></i>
+                </div>
+                <h6 class="font-weight-bold text-dark mb-3">Portal Credentials Generated</h6>
+                
+                <div class="card bg-light p-3 border-0 mb-3" style="border-radius: 8px;">
+                    <div class="mb-2">
+                        <small class="text-uppercase text-muted font-weight-bold font-size-xs">Username</small>
+                        <h5 class="font-weight-bold text-primary mb-0" id="displayUsername">username</h5>
+                    </div>
+                    <div>
+                        <small class="text-uppercase text-muted font-weight-bold font-size-xs">Generated Password</small>
+                        <h4 class="font-weight-bold text-danger mb-0" id="displayPassword" style="letter-spacing: 2px;">123456</h4>
+                    </div>
+                </div>
+                <p class="text-muted font-size-sm mb-0">These credentials have been saved to the <strong>Student Messages</strong> log.</p>
+            </div>
+            <div class="modal-footer justify-content-center border-0 pb-3">
+                <button type="button" class="btn btn-success rounded-pill px-4" data-dismiss="modal">Close & Acknowledge</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Credentials Modal -->
+<div class="modal fade" id="viewPasswordModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header bg-dark text-white py-3">
+                <h5 class="modal-title font-weight-bold"><i class="icon-eye mr-2"></i>Sent Credentials</h5>
+                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="text-center mb-3">
+                    <i class="icon-mail-read icon-3x text-dark opacity-50"></i>
+                </div>
+                <div class="form-group mb-3">
+                    <label class="font-weight-semibold text-muted font-size-xs text-uppercase">Log Date</label>
+                    <div class="font-weight-bold text-dark font-size-base" id="logDate">N/A</div>
+                </div>
+                <div class="form-group mb-3">
+                    <label class="font-weight-semibold text-muted font-size-xs text-uppercase">Subject</label>
+                    <div class="font-weight-bold text-dark font-size-base" id="logSubject">N/A</div>
+                </div>
+                <div class="form-group mb-0">
+                    <label class="font-weight-semibold text-muted font-size-xs text-uppercase">Message Details</label>
+                    <div class="p-3 bg-light rounded text-dark font-size-sm" id="logBody" style="white-space: pre-wrap; word-break: break-word; font-family: monospace;">
+                        Message
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-center border-0 pb-3">
+                <button type="button" class="btn btn-dark rounded-pill px-4" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="js/_datatables" />
+
+    <script>
+        const table = $('.datatable-student').DataTable({
+            autoWidth: false,
+            processing: true,
+            serverSide: true,
+            dom: '<"datatable-header"fl><"datatable-scroll"t><"datatable-footer"ip>',
+            language: {
+                search: '<span class="mr-2">Filter:</span> _INPUT_',
+                searchPlaceholder: 'Type to search students...',
+                lengthMenu: '<span class="mr-2">Show:</span> _MENU_',
+                paginate: { 'first': 'First', 'last': 'Last', 'next': '&rarr;', 'previous': '&larr;' }
+            },
+            ajax: {
+                url: '@Url.Action("GetStudents")',
+                type: "POST",
+                data: function(d) {
+                    d.sexId = $('#sexFilter').val();
+                }
+            },
+            columnDefs: [{ orderable: false, targets: [0, 3, 4, 5] }],
+            columns: [
+                {
+                    data: null,
+                    render: function(data, type, row) {
+                        const defaultAvatar = row.sex === 'Female' ? '/content/img/female.png' : '/content/img/male.jpg';
+                        return `<img src="${defaultAvatar}" class="student-avatar">`;
+                    }
+                },
+                {
+                    data: "fullName",
+                    render: function(data, type, row) {
+                        return `<div>
+                                    <div class="font-weight-bold text-dark font-size-base">${data}</div>
+                                    <div class="text-muted font-size-xs">ID Number: ${row.idNumber}</div>
+                                </div>`;
+                    }
+                },
+                { data: "idNumber" },
+                {
+                    data: null,
+                    render: function(data, type, row) {
+                        if (!row.hasAccount) {
+                            return `<span class="badge badge-light text-muted badge-status">No Account</span>`;
+                        } else if (row.isActiveAccount) {
+                            return `<span class="badge bg-success-400 badge-status">Active</span>`;
+                        } else {
+                            return `<span class="badge bg-danger-400 badge-status">Blocked</span>`;
+                        }
+                    }
+                },
+                {
+                    data: null,
+                    render: function(data, type, row) {
+                        if (!row.hasAccount) return `<span class="text-muted font-size-sm">No Credentials Created</span>`;
+                        return `<div>
+                                    <div class="font-weight-bold text-primary font-size-sm">${row.userName}</div>
+                                    <div class="text-muted font-size-xs">${row.email || 'No email registered'}</div>
+                                </div>`;
+                    }
+                },
+                {
+                    data: null,
+                    className: "text-center",
+                    render: function(data, type, row) {
+                        if (!row.hasAccount) {
+                            return `<button class="btn btn-sm btn-primary rounded-pill px-3 font-weight-bold" onclick="createAccount(${row.id})">
+                                        <i class="icon-user-plus mr-1"></i> Create Account
+                                    </button>`;
+                        }
+
+                        let blockLabel = row.isActiveAccount ? "Block Account" : "Activate Account";
+                        let blockIcon = row.isActiveAccount ? "icon-lock2" : "icon-unlocked2";
+                        let blockClass = row.isActiveAccount ? "text-danger" : "text-success";
+
+                        return `<div class="list-icons">
+                                    <div class="dropdown">
+                                        <a href="#" class="list-icons-item" data-toggle="dropdown"><i class="icon-menu9"></i></a>
+                                        <div class="dropdown-menu dropdown-menu-right">
+                                            <a href="javascript:void(0)" onclick="toggleBlock(${row.id})" class="dropdown-item ${blockClass} font-weight-semibold"><i class="${blockIcon} mr-2"></i>${blockLabel}</a>
+                                            <a href="javascript:void(0)" onclick="resendPassword(${row.id})" class="dropdown-item font-weight-semibold text-primary"><i class="icon-key mr-2"></i>Reset & Send Password</a>
+                                            <div class="dropdown-divider"></div>
+                                            <a href="javascript:void(0)" onclick="viewPassword(${row.id})" class="dropdown-item font-weight-semibold text-muted"><i class="icon-eye mr-2"></i>View Sent Credentials</a>
+                                        </div>
+                                    </div>
+                                </div>`;
+                    }
+                }
+            ]
+        });
+
+        $('#sexFilter').change(function() { table.draw(); });
+        
+        function resetFilters() { 
+            $('#sexFilter').val('').trigger('change'); 
+        }
+
+        // --- Account AJAX Operations ---
+
+        function showLoader() { $('#loadingOverlay').css('display', 'flex'); }
+        function hideLoader() { $('#loadingOverlay').css('display', 'none'); }
+
+        function createAccount(studentId) {
+            if (!confirm("Are you sure you want to generate portal credentials for this student?")) return;
+            showLoader();
+            $.post('@Url.Action("CreateAccount")', { studentId: studentId }, function(res) {
+                hideLoader();
+                if (res.success) {
+                    $('#displayUsername').text(res.username);
+                    $('#displayPassword').text(res.password);
+                    $('#credentialsModal').modal('show');
+                    table.draw(false);
+                } else {
+                    alert("Failure: " + res.message);
+                }
+            }).fail(function() {
+                hideLoader();
+                alert("Communication error occurred.");
+            });
+        }
+
+        function toggleBlock(studentId) {
+            if (!confirm("Are you sure you want to toggle account access status?")) return;
+            showLoader();
+            $.post('@Url.Action("ToggleBlock")', { studentId: studentId }, function(res) {
+                hideLoader();
+                if (res.success) {
+                    alert(res.message);
+                    table.draw(false);
+                } else {
+                    alert("Failure: " + res.message);
+                }
+            }).fail(function() {
+                hideLoader();
+                alert("Communication error occurred.");
+            });
+        }
+
+        function resendPassword(studentId) {
+            if (!confirm("This will reset the current password and generate a new random 6-digit password. Proceed?")) return;
+            showLoader();
+            $.post('@Url.Action("ResendPassword")', { studentId: studentId }, function(res) {
+                hideLoader();
+                if (res.success) {
+                    // Fetch details to show credentials
+                    showLoader();
+                    $.post('@Url.Action("GetStudents")', function(d) {
+                        hideLoader();
+                        // Find this student username from table data cache
+                        let studentObj = table.rows().data().toArray().find(r => r.id === studentId);
+                        let username = studentObj ? studentObj.userName : "N/A";
+                        
+                        $('#displayUsername').text(username);
+                        $('#displayPassword').text(res.password);
+                        $('#credentialsModal').modal('show');
+                        table.draw(false);
+                    });
+                } else {
+                    alert("Failure: " + res.message);
+                }
+            }).fail(function() {
+                hideLoader();
+                alert("Communication error occurred.");
+            });
+        }
+
+        function viewPassword(studentId) {
+            showLoader();
+            $.get('@Url.Action("ViewSentPassword")', { studentId: studentId }, function(res) {
+                hideLoader();
+                if (res.success) {
+                    $('#logDate').text(res.createdDate);
+                    $('#logSubject').text(res.subject);
+                    $('#logBody').text(res.messageBody);
+                    $('#viewPasswordModal').modal('show');
+                } else {
+                    alert(res.message);
+                }
+            }).fail(function() {
+                hideLoader();
+                alert("Communication error occurred.");
+            });
+        }
+    </script>
+}

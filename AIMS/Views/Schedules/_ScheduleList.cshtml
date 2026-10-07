@@ -1,0 +1,76 @@
+@model IEnumerable<AIMS.Models.Schedule>
+
+@if (!Model.Any())
+{
+    <div class="text-center py-5 text-muted">
+        <i class="far fa-calendar-times mb-3" style="font-size: 3rem; color: #cbd5e1;"></i>
+        <p class="m-0 font-weight-bold">No sessions scheduled for this category.</p>
+        <p class="text-xs m-0">Create a new entry using the button above.</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Date & Time</th>
+                    <th>Course / Subject</th>
+                    <th>Instructor</th>
+                    <th>Type</th>
+                    <th>Room / Venue</th>
+                    <th>Remarks</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    string badgeClass = s.ScheduleType switch
+                    {
+                        "Midterm Exam" => "badge-midterm",
+                        "Final Exam" => "badge-final",
+                        "Regular Class" => "badge-class",
+                        "Make-up Class" => "badge-makeup",
+                        "Lab Session" => "badge-lab",
+                        _ => "badge-quiz"
+                    };
+
+                    string timeRange = $"{DateTime.Today.Add(s.StartTime):hh:mm tt} - {DateTime.Today.Add(s.EndTime):hh:mm tt}";
+
+                    <tr class="schedule-row">
+                        <td>
+                            <div class="font-weight-bold text-dark">@s.ScheduleDate.ToString("MMM dd, yyyy")</div>
+                            <div class="text-xs text-muted"><i class="far fa-clock me-1"></i>@timeRange</div>
+                        </td>
+                        <td>
+                            <div class="font-weight-bold" style="color: #071726;">@(s.Subject?.Name ?? "N/A")</div>
+                            <div class="text-xs text-muted">Code: @(s.Subject?.Code ?? "N/A")</div>
+                        </td>
+                        <td>
+                            <div class="font-weight-bold">@(s.Instructor != null ? $"{s.Instructor.FirstName} {s.Instructor.LastName}" : "N/A")</div>
+                            <div class="text-xs text-muted">ID: @(s.Instructor?.RecordNumber ?? "N/A")</div>
+                        </td>
+                        <td>
+                            <span class="schedule-badge @badgeClass">@s.ScheduleType</span>
+                        </td>
+                        <td>
+                            <div class="font-weight-bold"><i class="fas fa-map-marker-alt text-muted me-1"></i>@s.Room</div>
+                        </td>
+                        <td style="max-width: 200px;">
+                            <span class="text-xs text-muted text-truncate d-inline-block w-100" title="@s.Remarks">@s.Remarks</span>
+                        </td>
+                        <td class="text-end">
+                            <button type="button" class="action-btn btn-edit-sec" onclick="openEditModal(@s.Id)" title="Modify Schedule">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button type="button" class="action-btn btn-delete-sec" onclick="deleteSchedule(@s.Id)" title="Remove Schedule">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

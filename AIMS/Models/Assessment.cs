@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
@@ -34,6 +34,7 @@ public partial class Assessment
     [ScaffoldColumn(false)]
     [DisplayName("Is Deleted")]
     public bool IsDeleted { get; set; }
+
 
     [ForeignKey("AllocationId")]
     [InverseProperty("Assessments")]

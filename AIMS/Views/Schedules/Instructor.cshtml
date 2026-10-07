@@ -1,0 +1,248 @@
+@model IEnumerable<AIMS.Models.Schedule>
+@{
+    ViewBag.Title = "AIMS | My Schedule";
+}
+
+<!-- Premium Fonts & Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+    body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background-color: #f4f6f9;
+    }
+
+    .main-header {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 800;
+        background: linear-gradient(135deg, #071726 0%, #113c60 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(7, 23, 38, 0.15);
+        margin-bottom: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .glass-card {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.7);
+        border-radius: 16px;
+        box-shadow: 0 8px 32px rgba(31, 38, 135, 0.05);
+    }
+
+    .custom-select {
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        padding: 10px 15px;
+        font-weight: 600;
+        color: #4a5568;
+        background-color: white;
+    }
+
+    /* Timings & Cards */
+    .schedule-card {
+        border-radius: 16px;
+        background-color: white;
+        border: 1px solid #f1f5f9;
+        box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .schedule-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px -3px rgba(0,0,0,0.1);
+    }
+
+    .border-indicator {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 6px;
+    }
+
+    .border-midterm { background-color: #ea580c; }
+    .border-final { background-color: #e11d48; }
+    .border-class { background-color: #16a34a; }
+    .border-makeup { background-color: #0891b2; }
+    .border-lab { background-color: #9333ea; }
+    .border-quiz { background-color: #2563eb; }
+
+    /* Schedule Type Badges */
+    .badge-midterm { background-color: #fff7ed; color: #ea580c; border: 1px solid #ffedd5; }
+    .badge-final { background-color: #fff1f2; color: #e11d48; border: 1px solid #ffe4e6; }
+    .badge-class { background-color: #f0fdf4; color: #16a34a; border: 1px solid #dcfce7; }
+    .badge-makeup { background-color: #ecfeff; color: #0891b2; border: 1px solid #cffafe; }
+    .badge-lab { background-color: #faf5ff; color: #9333ea; border: 1px solid #f3e8ff; }
+    .badge-quiz { background-color: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
+
+    .schedule-badge {
+        padding: 4px 10px;
+        border-radius: 30px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .time-slot {
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 10px 15px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        color: #0f172a;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .venue-badge {
+        background-color: #f1f5f9;
+        border-radius: 6px;
+        padding: 6px 12px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        color: #475569;
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="main-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1 class="m-0" style="font-size: 2.2rem; letter-spacing: -0.5px;">My Academic Schedule</h1>
+            <p class="m-0 text-white-50 mt-1">Personalized view of your exams, quizzes, classes, and lab sessions.</p>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            <button class="btn btn-light" onclick="window.print()" style="border-radius: 10px; font-weight:600;">
+                <i class="fas fa-print me-2"></i>Print Schedule
+            </button>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card glass-card border-0 mb-4">
+        <div class="card-body p-4">
+            <form method="get" action="@Url.Action("Instructor")" class="row align-items-center g-3">
+                <div class="col-md-8">
+                    <h5 class="card-title m-0 font-weight-bold" style="color:#071726;"><i class="far fa-calendar-check me-2 text-warning"></i>Weekly Schedule Calendar</h5>
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    @Html.DropDownList("semesterId", (SelectList)ViewBag.Semesters, "--- All Semesters ---", new { @class = "form-select custom-select flex-grow-1", id = "filterSemester", onchange = "this.form.submit()" })
+                    <button type="submit" class="btn btn-dark px-3" style="border-radius: 10px;"><i class="fas fa-search"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Schedule Sessions List -->
+    @if (!Model.Any())
+    {
+        <div class="card glass-card border-0 py-5">
+            <div class="text-center py-5 text-muted">
+                <i class="far fa-calendar-times mb-3" style="font-size: 4rem; color: #cbd5e1;"></i>
+                <h4 class="font-weight-bold">No Scheduled Sessions</h4>
+                <p class="text-muted m-0">You don't have any classes, labs, or exams allocated for the selected semester.</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Grouped by Date -->
+        var groupedByDate = Model.GroupBy(s => s.ScheduleDate).OrderBy(g => g.Key);
+
+        <div class="row">
+            <div class="col-lg-8 mx-auto">
+                <div class="timeline">
+                    @foreach (var dateGroup in groupedByDate)
+                    {
+                        <div class="mb-4">
+                            <!-- Date Indicator -->
+                            <div class="d-flex align-items-center mb-3">
+                                <h5 class="m-0 font-weight-bold text-dark" style="font-family: 'Outfit'; font-size: 1.25rem;">
+                                    <i class="far fa-calendar text-warning me-2"></i>@dateGroup.Key.ToString("dddd, MMMM dd, yyyy")
+                                </h5>
+                                <div class="flex-grow-1 ms-3" style="height: 1px; background-color: #cbd5e1; opacity: 0.5;"></div>
+                            </div>
+
+                            <!-- Sessions on this date -->
+                            <div class="d-flex flex-column gap-3">
+                                @foreach (var s in dateGroup)
+                                {
+                                    string borderClass = s.ScheduleType switch
+                                    {
+                                        "Midterm Exam" => "border-midterm",
+                                        "Final Exam" => "border-final",
+                                        "Regular Class" => "border-class",
+                                        "Make-up Class" => "border-makeup",
+                                        "Lab Session" => "border-lab",
+                                        _ => "border-quiz"
+                                    };
+
+                                    string badgeClass = s.ScheduleType switch
+                                    {
+                                        "Midterm Exam" => "badge-midterm",
+                                        "Final Exam" => "badge-final",
+                                        "Regular Class" => "badge-class",
+                                        "Make-up Class" => "badge-makeup",
+                                        "Lab Session" => "badge-lab",
+                                        _ => "badge-quiz"
+                                    };
+
+                                    string timeRange = $"{DateTime.Today.Add(s.StartTime):hh:mm tt} - {DateTime.Today.Add(s.EndTime):hh:mm tt}";
+
+                                    <div class="card schedule-card">
+                                        <!-- Side Color Strip -->
+                                        <div class="border-indicator @borderClass"></div>
+
+                                        <div class="card-body p-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+                                            <div class="d-flex flex-column gap-2">
+                                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                    <span class="schedule-badge @badgeClass">@s.ScheduleType</span>
+                                                    <span class="text-xs text-muted font-weight-bold">@s.Semester.Name</span>
+                                                </div>
+
+                                                <h4 class="m-0 font-weight-bold text-dark" style="font-size: 1.35rem;">
+                                                    @(s.Subject?.Name ?? "N/A")
+                                                </h4>
+
+                                                <div class="text-sm text-muted">
+                                                    <span class="me-3"><strong class="text-dark">Batch:</strong> @(s.Batch?.GradeLevel?.Name) (@(s.Batch?.AcademicYear?.Name))</span>
+                                                    <span><strong class="text-dark">Section:</strong> @(s.Section?.Section)</span>
+                                                </div>
+                                            </div>
+
+                                            <div class="d-flex flex-column align-items-md-end gap-2">
+                                                <div class="time-slot">
+                                                    <i class="far fa-clock text-warning"></i>
+                                                    @timeRange
+                                                </div>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="venue-badge"><i class="fas fa-map-marker-alt me-1 text-muted"></i>@s.Room</span>
+                                                </div>
+                                                @if (!string.IsNullOrEmpty(s.Remarks))
+                                                {
+                                                    <small class="text-muted text-xs text-md-end style-italic" style="max-width: 250px;">
+                                                        * @s.Remarks
+                                                    </small>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

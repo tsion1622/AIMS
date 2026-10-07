@@ -1,80 +1,83 @@
-﻿@model AIMS.Models.Batch
-        @{
-        ViewData["Title"] = "Batch - Delete";
-        }
-<div class="alert alert-danger">
-    <span class="fw-semibold">Deleting!</span> Are you sure you want to delete this?
-    <i class="ph-x-circle float-end ms-2"></i>
+@model AIMS.Models.Batch
+@{
+    ViewData["Title"] = "Delete Batch";
+}
+
+<style>
+    .card {
+        border: none;
+        border-radius: 10px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        margin-bottom: 1.5rem;
+    }
+    .detail-table th {
+        width: 35%;
+        background-color: #f8fafc;
+        color: #64748b;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 700;
+        padding-left: 1.25rem !important;
+    }
+    .detail-table td {
+        font-weight: 600;
+        color: #1e293b;
+        padding-left: 1.25rem !important;
+    }
+</style>
+
+<div class="alert alert-danger border-0 shadow-sm mb-3 d-flex align-items-center">
+    <i class="icon-warning22 mr-3 opacity-75" style="font-size: 1.5rem;"></i>
+    <div>
+        <span class="font-weight-bold">Confirm Deletion!</span> Are you sure you want to permanently remove this batch?
+    </div>
 </div>
+
 <div class="card">
-    <div class="card-header bg-light header-elements-inline py-2">
-        <h5 class="card-title">@ViewData["Title"]</h5>
+    <div class="card-header bg-white header-elements-inline py-2">
+        <h6 class="card-title font-weight-bold mb-0 text-danger">
+            <i class="icon-trash mr-2"></i> @ViewData["Title"]
+        </h6>
         <div class="header-elements">
             <partial name="Controls/_Common" />
         </div>
     </div>
     <div class="card-body p-0">
-        <div class="row">
-            <div class="col-md-6">
-                <table class="table table-xs">
+        <div class="row no-gutters">
+            <div class="col-md-12">
+                <table class="table table-xs detail-table mb-0">
                     <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.NumberOfSections)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.NumberOfSections)
-                        </th>
+                        <th>@Html.DisplayNameFor(model => model.AcademicYear)</th>
+                        <td>@Html.DisplayFor(model => model.AcademicYear.Name)</td>
                     </tr>
                     <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.IsActive)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.IsActive)
-                        </th>
+                        <th>@Html.DisplayNameFor(model => model.GradeLevel)</th>
+                        <td>@Html.DisplayFor(model => model.GradeLevel.Name)</td>
                     </tr>
                     <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.AcademicYear)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.AcademicYear.Name)
-                        </th>
+                        <th>@Html.DisplayNameFor(model => model.Steam)</th>
+                        <td>@(Model.Steam != null ? Model.Steam.Name : "N/A")</td>
                     </tr>
                     <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.AdmissionType)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.AdmissionType.Name)
-                        </th>
+                        <th>@Html.DisplayNameFor(model => model.Branch)</th>
+                        <td>@Html.DisplayFor(model => model.Branch.Name)</td>
                     </tr>
                     <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.Branch)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.Branch.Name)
-                        </th>
-                    </tr>
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.GradeLevel)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.GradeLevel.Name)
-                        </th>
-                    </tr>
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.Steam)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.Steam.Name)
-                        </th>
+                        <th>@Html.DisplayNameFor(model => model.NumberOfSections)</th>
+                        <td>@Html.DisplayFor(model => model.NumberOfSections) Sections</td>
                     </tr>
                 </table>
             </div>
         </div>
     </div>
+    <div class="card-footer bg-white d-flex justify-content-end py-2">
+        <form asp-action="Delete">
+            <input type="hidden" asp-for="Id" />
+            <button type="submit" class="btn btn-danger btn-sm font-weight-bold px-3">
+                <i class="icon-trash mr-2"></i> Delete Batch Permanently
+            </button>
+        </form>
+    </div>
 </div>
+

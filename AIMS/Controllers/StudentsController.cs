@@ -1,5 +1,6 @@
 using AIMS.Models;
 using AIMS.Utilities;
+using AIMS.ViewModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -70,19 +71,66 @@ namespace AIMS.Controllers
                 return RedirectToAction("Details", new { id = id });
             }
 
-            var semesters = _context.Semesters.Where(x => x.IsActive).ToList();
-            ViewBag.Semesters = semesters;
-
-            // Pre-fetch subjects for all grade levels involved
+            var semesters = _context.Semesters.Where(x => x.IsActive).OrderBy(x => x.Id).ToList();
             var gradeLevelIds = student.StudentBatches.Select(sb => sb.Batch.GradeLevelId).Distinct().ToList();
             var subjects = _context.Subjects
-                .Where(s => gradeLevelIds.Contains(s.GradeLevelId))
+                .Where(s => gradeLevelIds.Contains(s.GradeLevelId) && !s.IsDeleted && s.IsActive)
                 .ToList();
+
+            var batchSummaries = BuildBatchSummaries(student.StudentBatches, subjects, semesters);
+            ViewBag.Semesters = semesters;
             ViewBag.Subjects = subjects;
+            ViewBag.BatchSummaries = batchSummaries;
 
             _config.changeMenuType((int)menuTypes.Student, student.Id.ToString(), student.FullName, "", "Code");
 
             return View(student);
+        }
+
+        private Dictionary<int, GradeCalculator.BatchGradeSummary> BuildBatchSummaries(
+            IEnumerable<StudentBatch> batches,
+            IEnumerable<Subject> subjects,
+            IEnumerable<Semester> semesters)
+        {
+            var batchGroups = batches
+                .Where(sb => !sb.IsDeleted && sb.Batch != null)
+                .GroupBy(sb => sb.BatchId);
+
+            var summaries = new Dictionary<int, GradeCalculator.BatchGradeSummary>();
+
+            foreach (var group in batchGroups)
+            {
+                var gradeSubjects = subjects
+                    .Where(s => s.GradeLevelId == group.First().Batch!.GradeLevelId)
+                    .ToList();
+
+                var groupRankings = GradeCalculator.CalculateBatchRankings(group, gradeSubjects, semesters);
+                foreach (var pair in groupRankings)
+                    summaries[pair.Key] = pair.Value;
+            }
+
+            return summaries;
+        }
+
+        private GradeCalculator.BatchGradeSummary? GetBatchGradeSummary(int studentBatchId, int? batchId = null)
+        {
+            var studentBatch = _context.StudentBatches
+                .Include(sb => sb.Batch)
+                .Include(sb => sb.StudentGrades.Where(g => !g.IsDeleted))
+                .FirstOrDefault(sb => sb.Id == studentBatchId && !sb.IsDeleted);
+
+            if (studentBatch?.Batch == null)
+                return null;
+
+            if (batchId.HasValue && studentBatch.BatchId != batchId.Value)
+                return null;
+
+            var semesters = _context.Semesters.Where(s => s.IsActive).OrderBy(s => s.Id).ToList();
+            var subjects = _context.Subjects
+                .Where(s => s.GradeLevelId == studentBatch.Batch.GradeLevelId && !s.IsDeleted && s.IsActive)
+                .ToList();
+
+            return GradeCalculator.CalculateBatchSummary(studentBatch, subjects, semesters);
         }
 
         [HttpPost]
@@ -135,11 +183,46 @@ namespace AIMS.Controllers
                     .FirstOrDefault();
             }
 
-            var data = query
+            var list = query
                 .OrderBy(x => x.Student.FirstName)
                 .Skip(start)
                 .Take(length)
-                .Select(sb => new
+                .ToList();
+
+            var semesters = _context.Semesters.Where(s => s.IsActive).OrderBy(s => s.Id).ToList();
+            var gradeSubjects = currentBatchInfo != null
+                ? _context.Subjects
+                    .Where(s => s.GradeLevelId == currentBatchInfo.GradeLevelId && !s.IsDeleted && s.IsActive)
+                    .ToList()
+                : new List<Subject>();
+
+            var data = list.Select(sb =>
+            {
+                var grades = _context.StudentGrades
+                    .Where(g => g.StudentBatchId == sb.Id && !g.IsDeleted)
+                    .ToList();
+
+                var summary = GradeCalculator.CalculateBatchSummary(
+                    new StudentBatch { Id = sb.Id, StudentGrades = grades },
+                    gradeSubjects,
+                    semesters);
+
+                bool isFailed = summary.IsFailed;
+                string statusName = summary.StatusName;
+                double average = summary.YearAverage;
+                bool canRegister = summary.IsComplete;
+
+                int targetGradeId = !summary.IsComplete
+                    ? 0
+                    : isFailed ? (currentBatchInfo?.GradeLevelId ?? 0) : nextGradeId;
+
+                bool isRegisteredNext = targetGradeId > 0 && _context.StudentBatches.Any(nextSb => 
+                    nextSb.StudentId == sb.StudentId && 
+                    nextSb.Id != sb.Id &&
+                    _context.Batches.Any(b => b.Id == nextSb.BatchId && b.GradeLevelId == targetGradeId) && 
+                    !nextSb.IsDeleted);
+
+                return new
                 {
                     sb.Student.Id,
                     sb.Student.IdNumber,
@@ -147,10 +230,14 @@ namespace AIMS.Controllers
                     Sex = sb.Student.Sex != null ? sb.Student.Sex.Name : "N/A",
                     DateOfBirth = sb.Student.DateOfBirth,
                     Status = sb.StudentStatuse != null ? sb.StudentStatuse.Name : "N/A",
-                    ImageUrl = _context.StudentImages.Where(i => i.StudentId == sb.StudentId && i.IsProfileImage && !i.IsDeleted).Select(i => i.ImageUrl).FirstOrDefault() ?? (sb.Student.Sex.Name == "Female" ? "/content/img/female.png" : "/content/img/male.jpg"),
-                    IsRegisteredNext = nextGradeId > 0 && _context.StudentBatches.Any(nextSb => nextSb.StudentId == sb.StudentId && _context.Batches.Any(b => b.Id == nextSb.BatchId && b.GradeLevelId == nextGradeId) && !nextSb.IsDeleted)
-                })
-                .ToList();
+                    ImageUrl = _context.StudentImages.Where(i => i.StudentId == sb.StudentId && i.IsProfileImage && !i.IsDeleted).Select(i => i.ImageUrl).FirstOrDefault() ?? (sb.Student.Sex?.Name == "Female" ? "/content/img/female.png" : "/content/img/male.jpg"),
+                    Average = Math.Round(average, 2),
+                    AcademicStatus = statusName,
+                    IsFailed = isFailed,
+                    CanRegister = canRegister,
+                    IsRegisteredNext = isRegisteredNext
+                };
+            }).ToList();
 
             return Ok(new
             {
@@ -776,6 +863,7 @@ namespace AIMS.Controllers
             if (student == null)
                 return Json(new { success = false, message = "Student not found." });
 
+            int sessionBatchId = HttpContext.Session.GetInt32("BatchId") ?? 0;
             var currentBatch = _context.StudentBatches
                 .Include(sb => sb.Batch)
                     .ThenInclude(b => b.GradeLevel)
@@ -783,40 +871,88 @@ namespace AIMS.Controllers
                     .ThenInclude(b => b.AcademicYear)
                 .Include(sb => sb.Batch)
                     .ThenInclude(b => b.Steam)
-                .FirstOrDefault(sb => sb.StudentId == studentId && !sb.IsDeleted);
+                .FirstOrDefault(sb => sb.StudentId == studentId && sb.BatchId == sessionBatchId && !sb.IsDeleted)
+                ?? _context.StudentBatches
+                    .Include(sb => sb.Batch)
+                        .ThenInclude(b => b.GradeLevel)
+                    .Include(sb => sb.Batch)
+                        .ThenInclude(b => b.AcademicYear)
+                    .Include(sb => sb.Batch)
+                        .ThenInclude(b => b.Steam)
+                    .Where(sb => sb.StudentId == studentId && !sb.IsDeleted)
+                    .OrderByDescending(sb => sb.Id)
+                    .FirstOrDefault();
 
             if (currentBatch == null)
                 return Json(new { success = false, message = "Student batch not found." });
 
+            var summary = GetBatchGradeSummary(currentBatch.Id, currentBatch.BatchId);
+            bool isFailed = summary?.IsFailed ?? false;
+            bool canRegister = summary?.IsComplete ?? false;
+            string statusName = summary?.StatusName ?? "Pending";
+            double studentAverage = summary?.YearAverage ?? 0.0;
+
+            if (!canRegister)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = summary?.HasAnyGrades == true
+                        ? "Student grades are incomplete. All subjects must be recorded for every semester before registration."
+                        : "Student has no recorded grades yet. Registration is not allowed."
+                });
+            }
+
             var nextGrade = _context.GradeLevels
                 .FirstOrDefault(g => g.PreviousGradeLevelId == currentBatch.Batch.GradeLevelId && g.IsActive);
 
-            if (nextGrade == null)
-                return Json(new { success = false, message = "Next grade not found." });
+            var targetGrade = isFailed ? currentBatch.Batch.GradeLevel : nextGrade;
+            if (targetGrade == null)
+                return Json(new { success = false, message = "Target grade level not found." });
 
-            var streams = _context.Streams
-     .Where(s => _context.Batches.Any(/*b => b.GradeLevelId == nextGrade.Id && b.SteamId == s.Id &&*/ ))
-     .OrderBy(s => s.Name)
-     .Select(s => new { id = s.Id, name = s.Name })
-     .ToList();
+            var targetBatches = _context.Batches
+                .Where(b => b.GradeLevelId == targetGrade.Id && !b.IsDeleted)
+                .Include(b => b.Steam)
+                .Include(b => b.AcademicYear)
+                .Include(b => b.GradeLevel)
+                .Include(b => b.BatchSections)
+                .ToList();
 
-            var studentBatchIdsInNextGrade = _context.Batches
-                .Where(b => b.GradeLevelId == nextGrade.Id && !b.IsDeleted)
-                .Select(b => b.Id)
+            var batches = targetBatches.Select(b => new
+            {
+                b.Id,
+                GradeLevel = b.GradeLevel.Name,
+                Stream = b.Steam.Name,
+                AcademicYear = b.AcademicYear.Name
+            }).ToList();
+
+            var sections = targetBatches
+                .SelectMany(b => b.BatchSections
+                    .Where(s => !s.IsDeleted && s.IsActive)
+                    .Select(s => new
+                    {
+                        s.Id,
+                        s.Section,
+                        BatchId = b.Id
+                    }))
                 .ToList();
 
             var alreadyRegistered = _context.StudentBatches
                 .Any(sb => sb.StudentId == studentId &&
                            !sb.IsDeleted &&
-                           studentBatchIdsInNextGrade.Contains(sb.BatchId));
+                           sb.Id != currentBatch.Id &&
+                           _context.Batches.Any(b => b.Id == sb.BatchId && b.GradeLevelId == targetGrade.Id));
 
             return Json(new
             {
                 success = true,
-                gradeName = nextGrade.Name,
-                academicYear = currentBatch.Batch.AcademicYear?.Name ?? "",
-                streams,
-                alreadyRegistered
+                isFailed = isFailed,
+                statusName = statusName,
+                average = Math.Round(studentAverage, 2),
+                gradeName = targetGrade.Name,
+                batches = batches,
+                sections = sections,
+                alreadyRegistered = alreadyRegistered
             });
         }
 
@@ -826,9 +962,49 @@ namespace AIMS.Controllers
         {
             var batch = _context.Batches
                 .Include(b => b.BatchSections)
+                .Include(b => b.GradeLevel)
                 .FirstOrDefault(b => b.Id == batchId && !b.IsDeleted);
 
-           
+            if (batch == null)
+                return Json(new { success = false, message = "Target batch not found." });
+
+            int sessionBatchId = HttpContext.Session.GetInt32("BatchId") ?? 0;
+            var currentBatch = _context.StudentBatches
+                .Include(sb => sb.Batch)
+                .FirstOrDefault(sb => sb.StudentId == studentId && sb.BatchId == sessionBatchId && !sb.IsDeleted)
+                ?? _context.StudentBatches
+                    .Include(sb => sb.Batch)
+                    .Where(sb => sb.StudentId == studentId && !sb.IsDeleted)
+                    .OrderByDescending(sb => sb.Id)
+                    .FirstOrDefault();
+
+            if (currentBatch?.Batch == null)
+                return Json(new { success = false, message = "Current student batch not found." });
+
+            var summary = GetBatchGradeSummary(currentBatch.Id, currentBatch.BatchId);
+            if (summary == null || !summary.HasAnyGrades)
+                return Json(new { success = false, message = "Student has no recorded grades yet. Registration is not allowed." });
+
+            if (!summary.IsComplete)
+                return Json(new { success = false, message = "Student grades are incomplete. All subjects must be recorded for every semester before registration." });
+
+            var nextGrade = _context.GradeLevels
+                .FirstOrDefault(g => g.PreviousGradeLevelId == currentBatch.Batch.GradeLevelId && g.IsActive);
+
+            if (summary.IsFailed)
+            {
+                if (batch.GradeLevelId != currentBatch.Batch.GradeLevelId)
+                    return Json(new { success = false, message = "Student failed (average below 50) and must repeat the same grade. Promotion to the next class is not allowed." });
+            }
+            else if (nextGrade == null)
+            {
+                return Json(new { success = false, message = "No next grade level is configured for promotion." });
+            }
+            else if (batch.GradeLevelId != nextGrade.Id)
+            {
+                return Json(new { success = false, message = "Passed students can only be registered to the next grade level." });
+            }
+
             var section = batch.BatchSections.FirstOrDefault(s => s.Id == sectionId && s.IsActive && !s.IsDeleted);
             if (section == null)
                 return Json(new { success = false, message = "Section not found or inactive." });
@@ -845,6 +1021,15 @@ namespace AIMS.Controllers
 
             if (exists)
                 return Json(new { success = false, message = "Student already registered in this batch and section." });
+
+            var alreadyInGradeLevel = _context.StudentBatches.Any(sb =>
+                sb.StudentId == studentId &&
+                !sb.IsDeleted &&
+                sb.Id != currentBatch.Id &&
+                _context.Batches.Any(b => b.Id == sb.BatchId && b.GradeLevelId == batch.GradeLevelId));
+
+            if (alreadyInGradeLevel)
+                return Json(new { success = false, message = "Student is already registered in this grade level. Duplicate registration is not allowed." });
 
             _context.StudentBatches.Add(new StudentBatch
             {

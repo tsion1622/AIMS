@@ -9,31 +9,33 @@
 @{
     bool isApproved = ViewBag.IsApproved != null && (bool)ViewBag.IsApproved;
 }
-<div class="card border-0 shadow-sm" style="border-radius: 0;">
-    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center" style="border-radius: 0;">
-        <h5 class="card-title mb-0 font-weight-bold text-dark">
+
+
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 font-weight-bold text-slate-800">
             <i class="icon-clipboard3 mr-2 text-primary"></i> @ViewData["Title"]
         </h5>
         <div class="header-elements">
             @if (!isApproved)
             {
                 <button type="button"
-                        class="btn btn-primary font-weight-bold shadow-sm"
-                        style="border-radius: 0;"
+                        class="btn btn-primary font-weight-bold"
                         data-toggle="modal" data-target="#createAssessmentModal">
                     <i class="icon-plus3 mr-1"></i> @Localization.Get("Create Assessment")
                 </button>
             }
             else
             {
-                <span class="badge badge-flat border-info text-info-800 font-weight-bold p-2" style="border-radius: 0;">
+                <span class="badge badge-flat border-info text-info-800 font-weight-bold p-2">
                     <i class="icon-lock2 mr-1"></i> @Localization.Get("Approved – Editing Disabled")
                 </span>
             }
         </div>
     </div>
     <div class="card-body p-0">
-        <table class="table datatable-init no-footer table-xs table-hover mb-0" style="border-radius: 0;">
+        <table class="table datatable-init no-footer table-hover mb-0">
             <thead>
                 <tr>
                     <th>Id</th>
@@ -49,8 +51,8 @@
 					<th>
 						@Html.DisplayNameFor(model => model.IsActive)
 					</th>
-                    <th class="p-0 nosort text-center" style="width: 53px;">
-                        <i class="icon-menu-open2"></i>
+                    <th class="p-0 nosort text-center" style="width: 80px;">
+                        Actions
                     </th>
                 </tr>
             </thead>
@@ -61,23 +63,23 @@
 
 <div class="modal fade" id="createAssessmentModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 0;">
+        <div class="modal-content">
             <form id="createAssessmentForm">
                 <input type="hidden" id="AllocationId" value="@ViewBag.AllocationId" />
                 @Html.AntiForgeryToken()
-                <div class="modal-header bg-primary py-2" style="border-radius: 0;">
-                    <h5 class="modal-title font-weight-bold text-white">
-                        <i class="icon-plus22 mr-2"></i> @Localization.Get("Create Assessment")
+                <div class="modal-header">
+                    <h5 class="modal-title font-weight-bold text-slate-800">
+                        <i class="icon-plus22 mr-2 text-primary"></i> @Localization.Get("Create Assessment")
                     </h5>
-                    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="mb-3">
-                        <label class="form-label">@Localization.Get("Assessment Name")</label>
-                        <input type="text" class="form-control" name="Name" required />
+                        <label class="form-label font-weight-semibold text-slate-700">@Localization.Get("Assessment Name")</label>
+                        <input type="text" class="form-control" name="Name" placeholder="e.g. Mid Term Exam" required />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">@Localization.Get("Assessment Type")</label>
+                        <label class="form-label font-weight-semibold text-slate-700">@Localization.Get("Assessment Type")</label>
                         <select class="form-control" name="AssessmentTypeId" required>
                             <option value="">---Select---</option>
                          
@@ -89,13 +91,14 @@
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">@Localization.Get("Weight")</label>
+                        <label class="form-label font-weight-semibold text-slate-700">@Localization.Get("Weight") (%)</label>
                         <input type="number" class="form-control" name="Weight" min="0" max="100" required />
+                        <small class="text-muted">Maximum weight allowed is 100%.</small>
                     </div>
                 </div>
-                <div class="modal-footer bg-light border-top-0 py-2" style="border-radius: 0;">
+                <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-link text-muted font-weight-bold" data-dismiss="modal">@Localization.Get("Cancel")</button>
-                    <button type="submit" class="btn btn-primary font-weight-bold px-4" style="border-radius: 0;">@Localization.Get("Save Assessment")</button>
+                    <button type="submit" class="btn btn-primary font-weight-bold px-4">@Localization.Get("Save Assessment")</button>
                 </div>
             </form>
         </div>
@@ -105,26 +108,26 @@
 
 <div class="modal fade" id="editAssessmentModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 0;">
+        <div class="modal-content">
             <form id="editAssessmentForm" method="post">
                 @Html.AntiForgeryToken()
-                <div class="modal-header bg-dark py-2" style="border-radius: 0;">
-                    <h5 class="modal-title font-weight-bold text-white">
-                        <i class="icon-pencil7 mr-2"></i> @Localization.Get("Edit Assessment")
+                <div class="modal-header">
+                    <h5 class="modal-title font-weight-bold text-slate-800">
+                        <i class="icon-pencil7 mr-2 text-primary"></i> @Localization.Get("Edit Assessment")
                     </h5>
-                    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
                 </div>
                 <div class="modal-body p-4">
 
                     <input type="hidden" name="Id" />
 
                     <div class="mb-3">
-                        <label class="form-label">Assessment Name</label>
+                        <label class="form-label font-weight-semibold text-slate-700">Assessment Name</label>
                         <input type="text" name="Name" class="form-control" required />
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Assessment Type</label>
+                        <label class="form-label font-weight-semibold text-slate-700">Assessment Type</label>
                         <select name="AssessmentTypeId" class="form-control">
                             <option value="">---Select---</option>
                            
@@ -138,22 +141,23 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Weight (%)</label>
+                        <label class="form-label font-weight-semibold text-slate-700">Weight (%)</label>
                         <input type="number" name="Weight" class="form-control" min="1" max="100" required />
                     </div>
 
-                    <div class="alert alert-info">
+                    <div class="alert alert-info border-0 shadow-none bg-blue-50 text-blue-800">
+                        <i class="icon-info22 mr-2"></i>
                         Other assessments total weight:
                         <strong class="other-weight">0</strong>%
                         <br />
-                        New total must not exceed <strong>100%</strong>.
+                        <small>New total must not exceed <strong>100%</strong>.</small>
                     </div>
 
                 </div>
 
-                <div class="modal-footer bg-light border-top-0 py-2" style="border-radius: 0;">
+                <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-link text-muted font-weight-bold" data-dismiss="modal">@Localization.Get("Cancel")</button>
-                    <button type="submit" class="btn btn-dark font-weight-bold px-4" style="border-radius: 0;">@Localization.Get("Update Assessment")</button>
+                    <button type="submit" class="btn btn-primary font-weight-bold px-4">@Localization.Get("Update Assessment")</button>
                 </div>
             </form>
         </div>
@@ -162,76 +166,104 @@
 
 
 @section Scripts {
+    <link href="~/content/css/aims.css" rel="stylesheet" />
 	<partial name="js/_datatables" />
 	<script>
 		$('.datatable-init').DataTable({
 			buttons: {
-			dom: {
-				button: {
-					className: 'btn btn-light'
-				}
-			},
-			buttons: [
-				{ extend: 'copy' },
-				{ extend: 'csv' },
-				{ extend: 'excel' },
-				{ extend: 'pdf' },
-				{ extend: 'print' }
-			]
-		},
+                dom: {
+                    button: {
+                        className: 'btn btn-light btn-sm font-weight-semibold'
+                    }
+                },
+                buttons: [
+                    { extend: 'copy', text: '<i class="icon-copy3 mr-1"></i> Copy' },
+                    { extend: 'csv', text: '<i class="icon-file-spreadsheet mr-1"></i> CSV' },
+                    { extend: 'excel', text: '<i class="icon-file-excel mr-1"></i> Excel' },
+                    { extend: 'pdf', text: '<i class="icon-file-pdf mr-1"></i> PDF' },
+                    { extend: 'print', text: '<i class="icon-printer mr-1"></i> Print' }
+                ]
+            },
 			"processing": true,
 			"serverSide": true,
 			"filter": true,
 			"ajax": {
 				"url": '@Url.Action("GetAssessments")',
 				"type": "POST",
-				"datatype": "json"
-			,global: false}, "columnDefs": [{
-				"targets": [0],
-				"visible": false,
-				"searchable": false
-			}, {
-				"aTargets": ['nosort'],
-				"orderable": false,
-				"searchable": false
-			}],
+				"datatype": "json",
+                "global": false
+            }, 
+            "columnDefs": [
+                {
+                    "targets": [0],
+                    "visible": false,
+                    "searchable": false
+                }, 
+                {
+                    "aTargets": ['nosort'],
+                    "orderable": false,
+                    "searchable": false
+                }
+            ],
 			"columns": [
 				{ "data": "id", "name": "Id", "autoWidth": true },
 				{
 					"data": "name", "name": "Name", "autoWidth": true,
 					"render": function (data, type, row, meta) {
-						return `<a href="/Assessments/Details/${row.id}" class="text-info-800">${row.name}</a>`;
+						return `<a href="/Assessments/Details/${row.id}" class="assessment-name">${row.name}</a>`;
 					}
 				},
-				{ "data": "assessmentType", "name": "AssessmentType", "autoWidth": true },
-				
-				{ "data": "weight", "name": "Weight", "autoWidth": true },
-				{ "data": "isActive", "name": "IsActive", "autoWidth": true },
-                
-				
-					{
-						"render": function (data, type, row, meta) {
-							return`<div class="list-icons">
-								<div class="list-icons-item dropdown">
-									<a href = "#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
-									<div class="dropdown-menu dropdown-menu-right">
-										<a href = "/Assessments/Details/${row.id}" class="dropdown-item"><i class="icon-list3"></i>View Details</a>
-										<div class="dropdown-divider"></div>
-                                                <a href="#" class="dropdown-item editAssessmentBtn" data-id="${row.id}">
-                                                    <i class="icon-pencil7"></i>Edit
-                                                </a>
-
-                                        <a href = "/Assessments/Delete/${row.id}" class="dropdown-item"><i class="icon-cross2"></i>Remove</a>
-									</div>
+				{ 
+                    "data": "assessmentType", 
+                    "name": "AssessmentType", 
+                    "autoWidth": true,
+                    "render": function(data) {
+                        return `<span class="font-weight-semibold text-slate-600">${data}</span>`;
+                    }
+                },
+				{ 
+                    "data": "weight", 
+                    "name": "Weight", 
+                    "autoWidth": true,
+                    "render": function(data) {
+                        return `<span class="weight-badge">${data}%</span>`;
+                    }
+                },
+				{ 
+                    "data": "isActive", 
+                    "name": "IsActive", 
+                    "autoWidth": true,
+                    "render": function(data) {
+                        let status = data === true || data === "True" || data === "Active" ? "Active" : "Inactive";
+                        let badgeClass = status === "Active" ? "status-badge-active" : "status-badge-inactive";
+                        return `<span class="${badgeClass}">${status}</span>`;
+                    }
+                },
+				{
+					"render": function (data, type, row, meta) {
+						return `<div class="list-icons text-center">
+							<div class="list-icons-item dropdown">
+								<a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
+								<div class="dropdown-menu dropdown-menu-right shadow-lg border-0">
+									<a href="/Assessments/Details/${row.id}" class="dropdown-item"><i class="icon-list3 mr-2 text-info"></i> View Details</a>
+									<div class="dropdown-divider"></div>
+                                    <a href="#" class="dropdown-item editAssessmentBtn" data-id="${row.id}">
+                                        <i class="icon-pencil7 mr-2 text-primary"></i> Edit
+                                    </a>
+                                    <a href="#" class="dropdown-item removeAssessmentBtn text-danger" data-id="${row.id}">
+                                        <i class="icon-trash mr-2"></i> Remove
+                                    </a>
 								</div>
-							</div>`;
-						}
+							</div>
+						</div>`;
 					}
-				]
-			});
+				}
+			]
+		});
+
         $(document).ready(function () {
              $('#createAssessmentForm').on('submit', function (e) {
-                     e.preventDefault();
+                 e.preventDefault();
                  var form = $(this);
                  var data = form.serialize();
                  var allocationId = $('#AllocationId').val();
@@ -242,96 +274,80 @@
                      data: data + '&allocationId=' + allocationId,
                      success: function (res) {
                          if (res.success) {
-                             alert(res.message);
+                             popSuccess(res.message);
                              location.reload();
                          } else {
-                             alert(res.message);
+                             popError(res.message);
                          }
                      },
                      error: function () {
-                         alert("An error occurred while creating assessment.");
+                         popError("An error occurred while creating assessment.");
                      }
                  });
              });
          });
 
-                  $(function () {
-
+         $(function () {
              $(document).on('click', '.editAssessmentBtn', function () {
-
                  const id = $(this).data('id');
                  if (!id) {
-                     alert("Invalid assessment ID");
+                     popError("Invalid assessment ID");
                      return;
                  }
 
                  $.get('/Assessments/GetAssessmentById', { id: id })
                      .done(function (res) {
-
                          if (!res || !res.success) {
-                             alert(res?.message || "Failed to load data");
+                             popError(res?.message || "Failed to load data");
                              return;
                          }
 
                          const d = res.data;
-
                          $("#editAssessmentModal input[name='Id']").val(d.id);
                          $("#editAssessmentModal input[name='Name']").val(d.name);
                          $("#editAssessmentModal select[name='AssessmentTypeId']").val(d.assessmentTypeId);
                          $("#editAssessmentModal input[name='Weight']").val(d.weight);
-
                          $("#editAssessmentModal .other-weight").text(d.otherWeights);
 
-                         let modal = new bootstrap.Modal(document.getElementById("editAssessmentModal"));
+                         const modal = new bootstrap.Modal(document.getElementById("editAssessmentModal"));
                          modal.show();
                      })
                      .fail(function (xhr) {
                          console.error(xhr);
-                         alert("Error loading assessment.");
+                         popError("Error loading assessment.");
                      });
              });
 
-
              $('#editAssessmentForm').on('submit', function (e) {
                  e.preventDefault();
-
                  const form = $(this);
-                 const originalWeight = parseFloat($("#editAssessmentModal input[name='Weight']").data("old-weight"));
-                 const newWeight = parseFloat($("#editAssessmentModal input[name='Weight']").val());
-
                  $.ajax({
                      url: '/Assessments/EditFromModal',
                      type: 'POST',
                      data: form.serialize(),
                      success: function (res) {
                          if (res && res.success) {
-
                              if (res.recalculated === true) {
-                                 alert("Marks recalculated based on new weight.");
+                                 popSuccess("Marks recalculated based on new weight.");
                              }
-
-                             alert(res.message);
+                             popSuccess(res.message);
                              location.reload();
                          } else {
-                             alert(res?.message || "Update failed");
+                             popError(res?.message || "Update failed");
                          }
                      },
                      error: function (xhr) {
                          console.error(xhr);
-                         alert("Server error: " + (xhr.responseText || xhr.statusText));
+                         popError("Server error: " + (xhr.responseText || xhr.statusText));
                      }
                  });
              });
-
          });
 
-         
-         
-         
          $(function(){
              $(document).on('click', '.removeAssessmentBtn', function(){
                  var id = $(this).data('id');
-                 if(!id) return alert('Invalid assessment id');
+                 if(!id) return popError('Invalid assessment id');
 
                  if(!confirm('Are you sure you want to remove this assessment?')) return;
 
@@ -344,21 +360,18 @@
                      },
                      success: function(res){
                          if(res && res.success){
-                             alert(res.message);
+                             popSuccess(res.message);
                              location.reload();
                          } else {
-                             alert(res.message || 'Failed to remove assessment.');
+                             popError(res.message || 'Failed to remove assessment.');
                          }
                      },
                      error: function(xhr){
                          console.error(xhr);
-                         alert('Server error while removing assessment.');
+                         popError('Server error while removing assessment.');
                      }
                  });
              });
          });
-                                        
-                                        
- </script>
+  </script>
 }
-

@@ -1,0 +1,97 @@
+@model List<AIMS.Models.Material>
+@{
+    ViewData["Title"] = "Course Materials";
+    Layout = "_StudentLayout";
+    var subjects = ViewBag.Subjects as List<AIMS.Models.Subject> ?? new();
+    int? subjectId = ViewBag.SubjectId;
+    var student = ViewBag.Student as AIMS.Models.Student;
+}
+
+<div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+    <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center">
+        <div>
+            <h5 class="font-weight-bold mb-1"><i class="icon-folder-open mr-2 text-primary"></i>My Course Materials</h5>
+            <p class="text-muted mb-0 small">Download notes, assignments, and resources shared by your instructors.</p>
+        </div>
+        <form method="get" class="d-flex align-items-center mt-3 mt-md-0">
+            <label class="mb-0 mr-2 font-weight-semibold text-muted">Subject:</label>
+            <select name="subjectId" class="form-control form-control-sm" style="width:220px;" onchange="this.form.submit()">
+                <option value="">All My Subjects</option>
+                @foreach (var sub in subjects)
+                {
+                    <option value="@sub.Id" selected="@(subjectId == sub.Id)">@sub.Name</option>
+                }
+            </select>
+        </form>
+    </div>
+</div>
+
+@if (!subjects.Any())
+{
+    <div class="alert alert-light border shadow-sm" style="border-radius: 12px;">
+        No registered subjects found for your enrollment yet.
+    </div>
+}
+else if (!Model.Any())
+{
+    <div class="alert alert-info shadow-sm" style="border-radius: 12px;">
+        No materials have been shared for the selected subject yet. Check back later.
+    </div>
+}
+else
+{
+    <div class="row">
+        @foreach (var material in Model)
+        {
+            var file = material.MaterialsFiles?.FirstOrDefault();
+            <div class="col-lg-6 mb-4">
+                <div class="card border-0 shadow-sm h-100" style="border-radius: 14px;">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge badge-primary badge-pill px-3">@(material.MaterialType?.Name ?? "Material")</span>
+                            <small class="text-muted">@material.CreatedDate.ToString("dd MMM yyyy")</small>
+                        </div>
+                        <h5 class="font-weight-bold text-dark mb-2">@material.Title</h5>
+                        @{
+                            var matSubject = subjects.FirstOrDefault(s => s.Id == material.SubjectId);
+                        }
+                        @if (matSubject != null && !subjectId.HasValue)
+                        {
+                            <span class="badge badge-light border mb-2">@matSubject.Name</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(material.Description))
+                        {
+                            <p class="text-muted small mb-3">@material.Description</p>
+                        }
+                        @if (file != null)
+                        {
+                            <div class="d-flex align-items-center justify-content-between bg-light rounded p-3">
+                                <div class="d-flex align-items-center">
+                                    <i class="icon-file-text2 icon-2x text-primary mr-3"></i>
+                                    <div>
+                                        <div class="font-weight-semibold text-dark small">@file.Name</div>
+                                        <div class="text-muted font-size-xs">
+                                            @(file.FileType?.Name ?? "File") · @FormatFileSize(file.Size)
+                                        </div>
+                                    </div>
+                                </div>
+                                <a href="@Url.Action("DownloadMaterial", new { id = file.Id })" class="btn btn-sm btn-primary rounded-pill px-3">
+                                    <i class="icon-download4 mr-1"></i> Download
+                                </a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@functions {
+    string FormatFileSize(long bytes)
+    {
+        if (bytes < 1024) return $"{bytes} B";
+        if (bytes < 1024 * 1024) return $"{bytes / 1024.0:0.#} KB";
+        return $"{bytes / (1024.0 * 1024.0):0.#} MB";
+    }
+}

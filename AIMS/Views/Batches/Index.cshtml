@@ -1,10 +1,81 @@
-﻿@model IEnumerable<AIMS.Models.Batch>
+@model IEnumerable<AIMS.Models.Batch>
 @{
-	ViewData["Title"] = "List of Batch";
+	ViewData["Title"] = "Batch Management";
 }
+
+<style>
+    .card {
+        border: none;
+        border-radius: 10px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        margin-bottom: 1.5rem;
+    }
+    .table thead th {
+        background-color: #f8fafc;
+        text-transform: uppercase;
+        font-size: 0.7rem;
+        letter-spacing: 0.6px;
+        font-weight: 800;
+        color: #64748b;
+        padding: 0.75rem 1.25rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .batch-name {
+        font-weight: 700;
+        color: #2c3e50;
+        font-size: 0.9rem;
+    }
+    .badge-active {
+        background-color: #dcfce7;
+        color: #166534;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 0.65rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+    }
+    .badge-active::before {
+        content: '';
+        width: 5px;
+        height: 5px;
+        background: #22c55e;
+        border-radius: 50%;
+        margin-right: 5px;
+    }
+    .badge-inactive {
+        background-color: #fee2e2;
+        color: #991b1b;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 0.65rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+    }
+    .badge-inactive::before {
+        content: '';
+        width: 5px;
+        height: 5px;
+        background: #ef4444;
+        border-radius: 50%;
+        margin-right: 5px;
+    }
+    .info-label {
+        font-size: 0.7rem;
+        color: #7f8c8d;
+        background: #f8fafc;
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-weight: 600;
+    }
+</style>
+
 <div class="card">
-    <div class="card-header bg-light header-elements-inline py-2">
-        <h5 class="card-title">@ViewData["Title"]</h5>
+    <div class="card-header bg-white header-elements-inline py-2">
+        <h6 class="card-title font-weight-bold mb-0">
+            <i class="icon-stack2 mr-2 text-primary"></i> @ViewData["Title"]
+        </h6>
         <div class="header-elements">
             <partial name="Controls/_Common" />
         </div>
@@ -30,84 +101,117 @@
 						@Html.DisplayNameFor(model => model.AdmissionType)
 					</th>
 					<th>
-						@Html.DisplayNameFor(model => model.NumberOfSections)
+						Sections
 					</th>
 					<th>
-						@Html.DisplayNameFor(model => model.IsActive)
+						Status
 					</th>
-                    <th class="p-0 nosort text-center" style="width: 53px;">
-                        <i class="icon-menu-open2"></i>
+                    <th class="p-0 nosort text-center" style="width: 80px;">
+                        Actions
                     </th>
                 </tr>
             </thead>
         </table>
     </div>
 </div>
+
 @section Scripts {
 	<partial name="js/_datatables" />
 	<script>
 		$('.datatable-init').DataTable({
 			buttons: {
-			dom: {
-				button: {
-					className: 'btn btn-light'
-				}
+				dom: {
+					button: {
+						className: 'btn btn-light btn-sm'
+					}
+				},
+				buttons: [
+					{ extend: 'copy' },
+					{ extend: 'csv' },
+					{ extend: 'excel' },
+					{ extend: 'pdf' },
+					{ extend: 'print' }
+				]
 			},
-			buttons: [
-				{ extend: 'copy' },
-				{ extend: 'csv' },
-				{ extend: 'excel' },
-				{ extend: 'pdf' },
-				{ extend: 'print' }
-			]
-		},
 			"processing": true,
 			"serverSide": true,
 			"filter": true,
 			"ajax": {
 				"url": '@Url.Action("GetBatchList")',
 				"type": "POST",
-				"datatype": "json"
-			,global: false}, "columnDefs": [{
-				"targets": [0],
-				"visible": false,
-				"searchable": false
-			}, {
-				"aTargets": ['nosort'],
-				"orderable": false,
-				"searchable": false
-			}],
+				"datatype": "json",
+				"global": false
+			},
+			"columnDefs": [
+				{ "targets": [0], "visible": false, "searchable": false },
+				{ "aTargets": ['nosort'], "orderable": false, "searchable": false }
+			],
 			"columns": [
-				{ "data": "id", "name": "Id", "autoWidth": true },
+				{ "data": "id", "name": "Id" },
 				{
-                    "data": "academicYear", "name": "AcademicYear", "autoWidth": true,
-					"render": function (data, type, row, meta) {
-						return `<a href="/Batches/Details/${row.id}" class="text-info-800">${row.academicYear}</a>`;
+                    "data": "academicYear", 
+					"name": "AcademicYear",
+					"render": function (data, type, row) {
+						return `<a href="/Batches/Details/${row.id}" class="batch-name text-primary-800">${data}</a>`;
 					}
 				},
-				{ "data": "gradeLevel", "name": "GradeLevel", "autoWidth": true },
-				{ "data": "steam", "name": "Steam", "autoWidth": true },
-				{ "data": "branch", "name": "Branch", "autoWidth": true },
-				{ "data": "admissionType", "name": "AdmissionType", "autoWidth": true },
-				{ "data": "numberOfSections", "name": "NumberOfSections", "autoWidth": true },
-				{ "data": "isActive", "name": "IsActive", "autoWidth": true },
+				{ 
+					"data": "gradeLevel", 
+					"name": "GradeLevel",
+					"render": function(data) {
+						return `<span class="font-weight-semibold text-slate-700">${data}</span>`;
+					}
+				},
+				{ 
+					"data": "steam", 
+					"name": "Steam",
+					"render": function(data) {
+						return data ? `<span class="badge badge-flat border-grey-300 text-grey-800">${data}</span>` : '<span class="text-muted">N/A</span>';
+					}
+				},
+				{ "data": "branch", "name": "Branch" },
+				{ 
+					"data": "admissionType", 
+					"name": "AdmissionType",
+					"render": function(data) {
+						return `<span class="info-label">${data}</span>`;
+					}
+				},
+				{ 
+					"data": "numberOfSections", 
+					"name": "NumberOfSections",
+					"render": function(data) {
+						return `<div class="text-center font-weight-bold text-slate-800">${data}</div>`;
+					}
+				},
+				{ 
+					"data": "isActive", 
+					"name": "IsActive",
+					"render": function(data) {
+						let statusText = data === "Active" || data === true || data === "True" ? "Active" : "Inactive";
+						let badgeClass = statusText === "Active" ? "badge-active" : "badge-inactive";
+						return `<span class="${badgeClass}">${statusText}</span>`;
+					}
+				},
 				{
-					"render": function (data, type, row, meta) {
-						return`<div class="list-icons">
+					"render": function (data, type, row) {
+						return `<div class="list-icons text-center">
 							<div class="list-icons-item dropdown">
-								<a href = "#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
-								<div class="dropdown-menu dropdown-menu-right">
-									<a href = "/Batches/Details/${row.id}" class="dropdown-item"><i class="icon-list3"></i>View Details</a>
+								<a href="#" class="list-icons-item dropdown-toggle caret-0 btn btn-light btn-icon btn-sm rounded-circle" data-toggle="dropdown">
+									<i class="icon-menu9"></i>
+								</a>
+								<div class="dropdown-menu dropdown-menu-right shadow-lg border-0">
+									<a href="/Batches/Details/${row.id}" class="dropdown-item"><i class="icon-eye mr-2 text-info"></i> View Details</a>
 									<div class="dropdown-divider"></div>
-									<a href = "/Batches/Edit/${row.id}" class="dropdown-item"><i class="icon-pencil7"></i>Edit</a>
-									<a href = "/Batches/Delete/${row.id}" class="dropdown-item"><i class="icon-cross2"></i>Remove</a>
+									<a href="/Batches/Edit/${row.id}" class="dropdown-item"><i class="icon-pencil7 mr-2 text-primary"></i> Edit</a>
+									<a href="/Batches/Delete/${row.id}" class="dropdown-item text-danger"><i class="icon-trash mr-2"></i> Remove</a>
 								</div>
 							</div>
 						</div>`;
 					}
 				}
-				]
-			});
+			]
+		});
 	</script>
 }
 

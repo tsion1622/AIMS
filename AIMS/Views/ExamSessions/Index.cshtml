@@ -1,0 +1,334 @@
+@using Insya.Localization;
+@model IEnumerable<AIMS.Models.ExamSession>
+
+@{
+    Context.Items["ShowBatchSelector"] = true;
+    ViewBag.Title = Localization.Get("Exam Sessions");
+    ViewBag.PageDescription = Localization.Get("Manage exam sessions");
+
+    var allSemesters = ViewBag.AllSemesters as List<AIMS.Models.Semester>;
+    var batchId = ViewBag.BatchId as int? ?? 0;
+    var activeSemesterId = ViewBag.ActiveSemesterId as int?;
+}
+
+<div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
+    <div class="card-body p-3 d-flex justify-content-between align-items-center">
+        <div>
+            <h4 class="font-weight-black text-slate-900 mb-1" style="letter-spacing: -0.02em;">Exam Sessions</h4>
+            <div class="d-flex align-items-center">
+                <span class="badge badge-info mr-2">Batch: @batchId</span>
+                <p class="text-muted small mb-0 font-weight-semibold">Create and manage exam sessions (Midterm, Final, Quiz, etc.)</p>
+            </div>
+        </div>
+        <button class="btn btn-primary btn-sm shadow-sm font-weight-bold" style="border-radius: 8px;" data-toggle="modal" data-target="#createExamSessionModal">
+            <i class="icon-plus3 mr-1"></i> New Exam Session
+        </button>
+    </div>
+</div>
+
+@if (allSemesters == null || !allSemesters.Any())
+{
+    <div class="card p-4 text-center border-dashed">
+        <p class="text-muted mb-0">No semesters defined for this academic period.</p>
+    </div>
+}
+else
+{
+    <!-- Semester Filter Tabs -->
+    <div class="mb-4 px-1">
+        <label class="font-weight-bold text-slate-600 small text-uppercase mb-2">Filter by Semester</label>
+        <div class="d-flex flex-wrap" style="gap: 0.5rem;">
+            <a href="@Url.Action("Index", new { semesterId = 0 })" class="btn btn-sm @(activeSemesterId == null ? "btn-primary" : "btn-light text-muted bg-white border") font-weight-bold" style="border-radius: 8px;">
+                All Semesters
+            </a>
+            @foreach (var sem in allSemesters)
+            {
+                var isActive = activeSemesterId == sem.Id;
+                var btnClass = isActive ? "btn-primary" : "btn-light text-muted bg-white border";
+                <a href="@Url.Action("Index", new { semesterId = sem.Id })" class="btn btn-sm @btnClass font-weight-bold" style="border-radius: 8px;">
+                    @sem.Name
+                </a>
+            }
+        </div>
+    </div>
+
+    <!-- Exam Sessions List -->
+    @if (!Model.Any())
+    {
+        <div class="card border-0 shadow-sm p-4 text-center" style="border-radius: 12px;">
+            <i class="icon-calendar52 d-block mb-2" style="font-size: 2rem; color: #ccc;"></i>
+            <p class="text-muted mb-0">No exam sessions found for this selection. Click "New Exam Session" to create one.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var session in Model)
+            {
+                var allocationCount = session.ExaminerAllocations?.Count ?? 0;
+                var statusClass = session.IsActive ? "badge-success" : "badge-secondary";
+                var statusText = session.IsActive ? "Active" : "Inactive";
+
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; border-left: 4px solid #4e73df !important;">
+                        <div class="card-body p-3">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="font-weight-black text-slate-800 mb-0" style="font-size: 1rem;">@session.Name</h5>
+                                <span class="badge @statusClass badge-pill" style="font-size: 0.65rem;">@statusText</span>
+                            </div>
+
+                            <div class="mb-2">
+                                <span class="badge badge-light text-muted font-weight-bold" style="font-size: 0.7rem;">
+                                    <i class="icon-calendar52 mr-1"></i>@session.Semester?.Name
+                                </span>
+                            </div>
+
+                            @if (session.StartDate.HasValue || session.EndDate.HasValue)
+                            {
+                                <p class="text-muted small mb-1">
+                                    <i class="icon-clock2 mr-1"></i>
+                                    @(session.StartDate?.ToString("MMM dd, yyyy") ?? "—") → @(session.EndDate?.ToString("MMM dd, yyyy") ?? "—")
+                                </p>
+                            }
+
+                            @if (!string.IsNullOrEmpty(session.Description))
+                            {
+                                <p class="text-muted small mb-2" style="font-size: 0.75rem;">@session.Description</p>
+                            }
+
+                            <div class="d-flex justify-content-between align-items-center mt-2 pt-2" style="border-top: 1px solid #f0f0f0;">
+                                <span class="small text-muted font-weight-bold">
+                                    <i class="icon-users mr-1"></i>@allocationCount examiner(s)
+                                </span>
+                                <div>
+                                    <a href="@Url.Action("Index", "ExaminerAllocations", new { examSessionId = session.Id })"
+                                       class="btn btn-outline-primary btn-sm font-weight-bold" style="border-radius: 6px; font-size: 0.7rem;">
+                                        <i class="icon-users mr-1"></i> Manage Examiners
+                                    </a>
+                                    <div class="dropdown d-inline-block ml-1">
+                                        <a href="#" class="btn btn-light btn-sm" data-toggle="dropdown" style="border-radius: 6px; font-size: 0.7rem;">
+                                            <i class="icon-more"></i>
+                                        </a>
+                                        <div class="dropdown-menu dropdown-menu-right shadow-sm border-0">
+                                            <a href="#" class="dropdown-item py-1" onclick="editExamSession(@session.Id)">
+                                                <i class="icon-pencil7 mr-2"></i> Edit
+                                            </a>
+                                            <div class="dropdown-divider"></div>
+                                            <a href="#" class="dropdown-item py-1 text-danger" onclick="deleteExamSession(@session.Id, '@session.Name')">
+                                                <i class="icon-trash mr-2"></i> Delete
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+<!-- Modal: Create Exam Session -->
+<div class="modal fade" id="createExamSessionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-2xl" style="border-radius: 16px;">
+            <form id="createExamSessionForm" method="POST" action="@Url.Action("Create")">
+                @Html.AntiForgeryToken()
+
+                <div class="modal-header bg-light border-0 py-2 px-3" style="border-radius: 16px 16px 0 0;">
+                    <h6 class="modal-title font-weight-black text-slate-800">New Exam Session</h6>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Session Name *</label>
+                        <input type="text" name="Name" class="form-control" placeholder="e.g. Midterm Exam, Final Exam, Quiz 1" required maxlength="50" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Semester *</label>
+                        <select class="form-control" name="SemesterId" required asp-items="ViewBag.Semesters">
+                            <option value="">--- Select Semester ---</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Start Date</label>
+                            <input type="date" name="StartDate" class="form-control" />
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label font-weight-bold text-slate-600 small text-uppercase">End Date</label>
+                            <input type="date" name="EndDate" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="mb-1">
+                        <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Description</label>
+                        <textarea name="Description" class="form-control" rows="2" maxlength="250" placeholder="Optional notes..."></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-0 p-3 pt-0">
+                    <button type="button" class="btn btn-link text-muted font-weight-bold btn-sm" data-dismiss="modal">Cancel</button>
+                    <button type="submit" id="btnCreateSession" class="btn btn-primary font-weight-black px-3 shadow-sm btn-sm" style="border-radius: 8px;">Create Session</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Edit Exam Session -->
+<div class="modal fade" id="editExamSessionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-2xl" style="border-radius: 16px;">
+            <form id="editExamSessionForm" method="POST" action="@Url.Action("Edit")">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" id="editSessionId" />
+
+                <div class="modal-header bg-light border-0 py-2 px-3" style="border-radius: 16px 16px 0 0;">
+                    <h6 class="modal-title font-weight-black text-slate-800">Edit Exam Session</h6>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Session Name *</label>
+                        <input type="text" name="Name" id="editSessionName" class="form-control" required maxlength="50" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Semester *</label>
+                        <select class="form-control" name="SemesterId" id="editSessionSemester" required asp-items="ViewBag.Semesters">
+                            <option value="">--- Select Semester ---</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Start Date</label>
+                            <input type="date" name="StartDate" id="editSessionStartDate" class="form-control" />
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label font-weight-bold text-slate-600 small text-uppercase">End Date</label>
+                            <input type="date" name="EndDate" id="editSessionEndDate" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="mb-1">
+                        <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Description</label>
+                        <textarea name="Description" id="editSessionDescription" class="form-control" rows="2" maxlength="250"></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-0 p-3 pt-0">
+                    <button type="button" class="btn btn-link text-muted font-weight-bold btn-sm" data-dismiss="modal">Cancel</button>
+                    <button type="submit" id="btnEditSession" class="btn btn-primary font-weight-black px-3 shadow-sm btn-sm" style="border-radius: 8px;">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <link href="~/content/css/aims.css" rel="stylesheet" />
+
+    <script>
+        // Create Exam Session (AJAX)
+        $('#createExamSessionForm').on('submit', function (e) {
+            e.preventDefault();
+            var form = $(this);
+            var btn = $('#btnCreateSession');
+            btn.prop('disabled', true).html('<i class="icon-spinner2 spinner mr-1"></i> Creating...');
+
+            $.ajax({
+                url: form.attr('action'),
+                type: 'POST',
+                data: form.serialize(),
+                success: function (res) {
+                    if (res.success) {
+                        popSuccess(res.message);
+                        setTimeout(function () { window.location.reload(); }, 500);
+                    } else {
+                        popError(res.message);
+                        btn.prop('disabled', false).text('Create Session');
+                    }
+                },
+                error: function () {
+                    popError("An error occurred. Please try again.");
+                    btn.prop('disabled', false).text('Create Session');
+                }
+            });
+            return false;
+        });
+
+        // Edit Exam Session — Load data
+        function editExamSession(id) {
+            $.get('@Url.Action("GetExamSession")', { id: id }, function (res) {
+                if (res.success) {
+                    $('#editSessionId').val(res.id);
+                    $('#editSessionName').val(res.name);
+                    $('#editSessionSemester').val(res.semesterId);
+                    $('#editSessionStartDate').val(res.startDate);
+                    $('#editSessionEndDate').val(res.endDate);
+                    $('#editSessionDescription').val(res.description);
+                    $('#editExamSessionModal').modal('show');
+                } else {
+                    popError(res.message);
+                }
+            });
+        }
+
+        // Edit Exam Session (AJAX)
+        $('#editExamSessionForm').on('submit', function (e) {
+            e.preventDefault();
+            var form = $(this);
+            var btn = $('#btnEditSession');
+            btn.prop('disabled', true).html('<i class="icon-spinner2 spinner mr-1"></i> Saving...');
+
+            $.ajax({
+                url: form.attr('action'),
+                type: 'POST',
+                data: form.serialize(),
+                success: function (res) {
+                    if (res.success) {
+                        popSuccess(res.message);
+                        setTimeout(function () { window.location.reload(); }, 500);
+                    } else {
+                        popError(res.message);
+                        btn.prop('disabled', false).text('Save Changes');
+                    }
+                },
+                error: function () {
+                    popError("An error occurred. Please try again.");
+                    btn.prop('disabled', false).text('Save Changes');
+                }
+            });
+            return false;
+        });
+
+        // Delete Exam Session
+        function deleteExamSession(id, name) {
+            if (!confirm('Are you sure you want to delete "' + name + '"?')) return;
+
+            $.ajax({
+                url: '@Url.Action("Delete")',
+                type: 'POST',
+                data: { id: id, __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').first().val() },
+                success: function (res) {
+                    if (res.success) {
+                        popSuccess(res.message);
+                        setTimeout(function () { window.location.reload(); }, 500);
+                    } else {
+                        popError(res.message);
+                    }
+                },
+                error: function () {
+                    popError("An error occurred.");
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,336 @@
+@using Insya.Localization;
+@model IEnumerable<AIMS.Models.ExaminerAllocation>
+
+@{
+    Context.Items["ShowBatchSelector"] = true;
+    var examSession = ViewBag.ExamSession as AIMS.Models.ExamSession;
+    ViewBag.Title = Localization.Get("Examiner Allocations");
+    ViewBag.PageDescription = Localization.Get("Manage examiner allocations for exam session");
+}
+
+<!-- Header -->
+<div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
+    <div class="card-body p-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <a href="@Url.Action("Index", "ExamSessions", new { semesterId = examSession?.SemesterId })" class="text-muted small font-weight-bold mb-1 d-block">
+                    <i class="icon-arrow-left8 mr-1"></i> Back to Exam Sessions
+                </a>
+                <h4 class="font-weight-black text-slate-900 mb-1" style="letter-spacing: -0.02em;">
+                    @(examSession?.Name ?? "Exam Session")
+                </h4>
+                <div class="d-flex align-items-center flex-wrap" style="gap: 0.5rem;">
+                    <span class="badge badge-info font-weight-bold" style="font-size: 0.7rem;">
+                        <i class="icon-calendar52 mr-1"></i>@examSession?.Semester?.Name
+                    </span>
+                    @if (examSession?.Batch != null)
+                    {
+                        <span class="badge badge-light text-muted font-weight-bold" style="font-size: 0.7rem;">
+                            @examSession.Batch.GradeLevel?.Name - @examSession.Batch.AcademicYear?.Name
+                        </span>
+                    }
+                    @if (examSession?.StartDate.HasValue == true)
+                    {
+                        <span class="text-muted small font-weight-semibold">
+                            @examSession.StartDate?.ToString("MMM dd") → @(examSession.EndDate?.ToString("MMM dd, yyyy") ?? "—")
+                        </span>
+                    }
+                </div>
+            </div>
+            <button class="btn btn-primary btn-sm shadow-sm font-weight-bold" style="border-radius: 8px;" data-toggle="modal" data-target="#createAllocationModal">
+                <i class="icon-plus3 mr-1"></i> Add Examiner
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Allocations Table -->
+<div class="card border-0 shadow-sm" style="border-radius: 12px;">
+    <div class="card-body p-0">
+        @if (!Model.Any())
+        {
+            <div class="p-4 text-center">
+                <i class="icon-users d-block mb-2" style="font-size: 2rem; color: #ccc;"></i>
+                <p class="text-muted mb-0">No examiners allocated yet. Click "Add Examiner" to allocate.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="font-weight-bold text-slate-600 small text-uppercase border-0 py-2 px-3">Subject</th>
+                            <th class="font-weight-bold text-slate-600 small text-uppercase border-0 py-2 px-3">Section</th>
+                            <th class="font-weight-bold text-slate-600 small text-uppercase border-0 py-2 px-3">Examiner</th>
+                            <th class="font-weight-bold text-slate-600 small text-uppercase border-0 py-2 px-3">Exam Date</th>
+                            <th class="font-weight-bold text-slate-600 small text-uppercase border-0 py-2 px-3">Time</th>
+                            <th class="font-weight-bold text-slate-600 small text-uppercase border-0 py-2 px-3">Room</th>
+                            <th class="font-weight-bold text-slate-600 small text-uppercase border-0 py-2 px-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="py-2 px-3">
+                                    <span class="font-weight-bold text-slate-800">@item.Subject?.Name</span>
+                                </td>
+                                <td class="py-2 px-3">
+                                    <span class="badge badge-light font-weight-bold">@item.Section?.Section</span>
+                                </td>
+                                <td class="py-2 px-3">
+                                    <span class="font-weight-semibold">@item.Examiner?.FirstName @item.Examiner?.MiddleName @item.Examiner?.LastName</span>
+                                </td>
+                                <td class="py-2 px-3 text-muted small">
+                                    @(item.ExamDate?.ToString("MMM dd, yyyy") ?? "—")
+                                </td>
+                                <td class="py-2 px-3 text-muted small">
+                                    @if (item.StartTime.HasValue && item.EndTime.HasValue)
+                                    {
+                                        @item.StartTime.Value.ToString(@"hh\:mm") <text> - </text> @item.EndTime.Value.ToString(@"hh\:mm")
+                                    }
+                                    else
+                                    {
+                                        <text>—</text>
+                                    }
+                                </td>
+                                <td class="py-2 px-3 text-muted small">
+                                    @(item.Room ?? "—")
+                                </td>
+                                <td class="py-2 px-3 text-right">
+                                    <button class="btn btn-outline-danger btn-sm font-weight-bold" style="border-radius: 6px; font-size: 0.7rem;"
+                                            onclick="deleteAllocation(@item.Id, '@item.Subject?.Name')">
+                                        <i class="icon-trash mr-1"></i> Remove
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="p-2 px-3 bg-light text-muted small font-weight-bold" style="border-radius: 0 0 12px 12px;">
+                Total: @Model.Count() examiner allocation(s)
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Modal: Add Examiner Allocation -->
+<div class="modal fade" id="createAllocationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-2xl" style="border-radius: 16px;">
+            <form id="createAllocationForm" method="POST" action="@Url.Action("Create")">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ExamSessionId" value="@examSession?.Id" />
+
+                <div class="modal-header bg-light border-0 py-2 px-3" style="border-radius: 16px 16px 0 0;">
+                    <div>
+                        <h6 class="modal-title font-weight-black text-slate-800">Add Examiner</h6>
+                        <span class="badge badge-primary badge-pill font-weight-bold" style="font-size: 0.6rem;">@examSession?.Name</span>
+                    </div>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+
+                <div class="modal-body p-3">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Subject *</label>
+                            <select class="form-control select-search" name="SubjectId" required asp-items="ViewBag.Subjects">
+                                <option value="">--- Select Subject ---</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Section *</label>
+                            <select class="form-control select-search" name="SectionId" required asp-items="ViewBag.Sections">
+                                <option value="">--- Select Section ---</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Examiner *</label>
+                            <div class="input-group">
+                                <select class="form-control select-search" name="ExaminerId" required asp-items="ViewBag.Examiners">
+                                    <option value="">--- Select Examiner ---</option>
+                                </select>
+                                <div class="input-group-append">
+                                    <button type="button" class="btn btn-light" data-toggle="modal" data-target="#addExternalExaminerModal" title="Add External Examiner">
+                                        <i class="icon-plus3"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Exam Date</label>
+                            <input type="date" name="ExamDate" class="form-control" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Start Time</label>
+                            <input type="time" name="StartTime" class="form-control" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label font-weight-bold text-slate-600 small text-uppercase">End Time</label>
+                            <input type="time" name="EndTime" class="form-control" />
+                        </div>
+                        <div class="col-md-2 mb-3">
+                            <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Room</label>
+                            <input type="text" name="Room" class="form-control" maxlength="100" placeholder="e.g. A101" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-0 p-3 pt-0">
+                    <button type="button" class="btn btn-link text-muted font-weight-bold btn-sm" data-dismiss="modal">Cancel</button>
+                    <button type="submit" id="btnCreateAllocation" class="btn btn-primary font-weight-black px-3 shadow-sm btn-sm" style="border-radius: 8px;">Save Allocation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add External Examiner -->
+<div class="modal fade" id="addExternalExaminerModal" tabindex="-1" aria-hidden="true" style="z-index: 1060;">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-2xl" style="border-radius: 16px;">
+            <form id="addExternalExaminerForm" method="POST" action="@Url.Action("CreateExternalExaminer")">
+                @Html.AntiForgeryToken()
+                <div class="modal-header bg-light border-0 py-2 px-3" style="border-radius: 16px 16px 0 0;">
+                    <h6 class="modal-title font-weight-black text-slate-800">Add External Examiner</h6>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label font-weight-bold text-slate-600 small text-uppercase">First Name *</label>
+                            <input type="text" name="firstName" class="form-control" required />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Last Name *</label>
+                            <input type="text" name="lastName" class="form-control" required />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Email</label>
+                            <input type="email" name="email" class="form-control" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Phone</label>
+                            <input type="text" name="mobileNumber" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label font-weight-bold text-slate-600 small text-uppercase">Password (For Login) *</label>
+                            <input type="password" name="password" class="form-control" required />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 p-3 pt-0">
+                    <button type="button" class="btn btn-link text-muted font-weight-bold btn-sm" data-dismiss="modal">Cancel</button>
+                    <button type="submit" id="btnCreateExternal" class="btn btn-primary font-weight-black px-3 shadow-sm btn-sm" style="border-radius: 8px;">Save Examiner</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <link href="~/content/css/aims.css" rel="stylesheet" />
+
+    <script>
+        $(document).ready(function () {
+            if ($.fn.select2) {
+                $('.select-search').select2({
+                    dropdownParent: $('#createAllocationModal')
+                });
+            }
+        });
+
+        // Create Allocation (AJAX)
+        $('#createAllocationForm').on('submit', function (e) {
+            e.preventDefault();
+            var form = $(this);
+            var btn = $('#btnCreateAllocation');
+            btn.prop('disabled', true).html('<i class="icon-spinner2 spinner mr-1"></i> Saving...');
+
+            $.ajax({
+                url: form.attr('action'),
+                type: 'POST',
+                data: form.serialize(),
+                success: function (res) {
+                    if (res.success) {
+                        popSuccess(res.message);
+                        setTimeout(function () { window.location.reload(); }, 500);
+                    } else {
+                        popError(res.message);
+                        btn.prop('disabled', false).text('Save Allocation');
+                    }
+                },
+                error: function () {
+                    popError("An error occurred. Please try again.");
+                    btn.prop('disabled', false).text('Save Allocation');
+                }
+            });
+            return false;
+        });
+
+        // Create External Examiner (AJAX)
+        $('#addExternalExaminerForm').on('submit', function (e) {
+            e.preventDefault();
+            var form = $(this);
+            var btn = $('#btnCreateExternal');
+            btn.prop('disabled', true).html('<i class="icon-spinner2 spinner mr-1"></i> Saving...');
+
+            $.ajax({
+                url: form.attr('action'),
+                type: 'POST',
+                data: form.serialize(),
+                success: function (res) {
+                    if (res.success) {
+                        popSuccess(res.message);
+                        // Add to dropdown and select
+                        var newOption = new Option(res.fullName, res.employeeId, true, true);
+                        $('select[name="ExaminerId"]').append(newOption).trigger('change');
+                        
+                        $('#addExternalExaminerModal').modal('hide');
+                        form[0].reset();
+                        btn.prop('disabled', false).text('Save Examiner');
+                    } else {
+                        popError(res.message);
+                        btn.prop('disabled', false).text('Save Examiner');
+                    }
+                },
+                error: function () {
+                    popError("An error occurred. Please try again.");
+                    btn.prop('disabled', false).text('Save Examiner');
+                }
+            });
+            return false;
+        });
+
+        // Delete Allocation
+        function deleteAllocation(id, subjectName) {
+            if (!confirm('Remove examiner allocation for "' + subjectName + '"?')) return;
+
+            $.ajax({
+                url: '@Url.Action("Delete")',
+                type: 'POST',
+                data: { id: id, __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').first().val() },
+                success: function (res) {
+                    if (res.success) {
+                        popSuccess(res.message);
+                        setTimeout(function () { window.location.reload(); }, 500);
+                    } else {
+                        popError(res.message);
+                    }
+                },
+                error: function () {
+                    popError("An error occurred.");
+                }
+            });
+        }
+    </script>
+}

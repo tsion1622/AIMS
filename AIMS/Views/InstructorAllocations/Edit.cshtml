@@ -1,58 +1,108 @@
-﻿@model AIMS.Models.InstructorAllocation
+@model AIMS.Models.InstructorAllocation
+@using Insya.Localization;
+
 @{
-    ViewData["Title"] = "Edit - InstructorAllocation";
+    ViewData["Title"] = "Edit Assignment";
 }
 
+
+<div class="mb-4 d-flex align-items-center">
+    <a href="@Url.Action("Index")" class="btn-back-modern mr-3">
+        <i class="icon-arrow-left8 mr-1"></i> Back to List
+    </a>
+    <h4 class="font-weight-black text-slate-900 mb-0">Edit Teaching Assignment</h4>
+</div>
+
 <form asp-action="Edit">
-    <div class="card">
-        <div class="card-header bg-light header-elements-inline py-2">
-            <h5 class="card-title">@ViewData["Title"]</h5>
+    <div class="card-edit-modern">
+        <div class="card-header-modern">
+            <h5 class="mb-0 font-weight-bold text-slate-800">
+                <i class="icon-pencil7 mr-2 text-primary"></i> Assignment Details
+            </h5>
             <div class="header-elements">
                 <partial name="Controls/_Common" />
             </div>
         </div>
-        <div class="card-body">
+
+        <div class="card-body p-4">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger border-0 shadow-none mb-4"></div>
+            
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="BatchId" />
+            <input type="hidden" asp-for="ActionBy" />
+            <input type="hidden" asp-for="AllocatedDate" />
+
+            <div class="form-section-title">
+                <i class="icon-stack2"></i> Assignment Configuration
+            </div>
+
             <div class="row">
-                <div class="col-md-12">
-                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                    <input type="hidden" asp-for="Id" />
-                    <input type="hidden" asp-for="BatchId" />
-                    <input type="hidden" asp-for="ActionBy" />
-                    <input type="hidden" asp-for="AllocatedDate" />
-                   
-                    <div class="form-group">
-                        <label asp-for="SectionId" class="form-label"></label>
-                        <select asp-for="SectionId" class="form-control select" asp-items="ViewBag.SectionId"><option value="">---Select---</option></select>
-                        <span asp-validation-for="SectionId" class="text-danger"></span>
-                    </div>
-                    <div class="form-group">
-                        <label asp-for="SubjectId" class="form-label"></label>
-                        <select asp-for="SubjectId" class="form-control select" asp-items="ViewBag.SubjectId"><option value="">---Select---</option></select>
-                        <span asp-validation-for="SubjectId" class="text-danger"></span>
-                    </div>
-                    <div class="form-group">
-                        <label asp-for="UserId" class="form-label"></label>
-                        <select asp-for="UserId" class="form-control select" asp-items="ViewBag.UserId"><option value="">---Select---</option></select>
-                        <span asp-validation-for="UserId" class="text-danger"></span>
-                    </div>
-                    <div class="form-group">
-                        <label asp-for="SemesterId" class="form-label"></label>
-                        <select asp-for="SemesterId" class="form-control select" asp-items="ViewBag.SemesterId"><option value="">---Select---</option></select>
-                        <span asp-validation-for="SemesterId" class="text-danger"></span>
-                    </div>
-                   
-                    <div class="mb-3 form-check">
-                        <label class="form-check-label">
-                            <input class="form-check-input" asp-for="IsActive" /> @Html.DisplayNameFor(model => model.IsActive)
-                        </label>
-                    </div>
+                <div class="col-md-6 mb-4">
+                    <label asp-for="SemesterId" class="form-label-modern">Semester Context</label>
+                    <select asp-for="SemesterId" class="form-control-modern form-control select" asp-items="ViewBag.SemesterId">
+                        <option value="">---Select Semester---</option>
+                    </select>
+                    <span asp-validation-for="SemesterId" class="text-danger small mt-1 d-block"></span>
+                </div>
+
+                <div class="col-md-6 mb-4">
+                    <label asp-for="SubjectId" class="form-label-modern">Subject Name</label>
+                    <select asp-for="SubjectId" class="form-control-modern form-control select" asp-items="ViewBag.SubjectId">
+                        <option value="">---Select Subject---</option>
+                    </select>
+                    <span asp-validation-for="SubjectId" class="text-danger small mt-1 d-block"></span>
+                </div>
+
+                <div class="col-md-6 mb-4">
+                    <label asp-for="UserId" class="form-label-modern">Assigned Instructor</label>
+                    <select asp-for="UserId" class="form-control-modern form-control select" asp-items="ViewBag.UserId">
+                        <option value="">---Select Instructor---</option>
+                    </select>
+                    <span asp-validation-for="UserId" class="text-danger small mt-1 d-block"></span>
+                </div>
+
+                <div class="col-md-6 mb-4">
+                    <label asp-for="SectionId" class="form-label-modern">Target Section</label>
+                    <select asp-for="SectionId" class="form-control-modern form-control select" asp-items="ViewBag.SectionId">
+                        <option value="">---Select Section---</option>
+                    </select>
+                    <span asp-validation-for="SectionId" class="text-danger small mt-1 d-block"></span>
                 </div>
             </div>
+
+            <div class="form-section-title mt-2">
+                <i class="icon-toggle"></i> Status & Visibility
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="status-toggle-card mb-4">
+                        <div>
+                            <div class="font-weight-bold text-slate-700">Assignment Status</div>
+                            <div class="text-muted small">Determine if this instructor is currently teaching this subject.</div>
+                        </div>
+                        <div class="custom-control custom-switch custom-control-right">
+                            <input type="checkbox" class="custom-control-input" asp-for="IsActive" id="IsActiveSwitch">
+                            <label class="custom-control-label font-weight-bold" for="IsActiveSwitch">Active</label>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
         </div>
-        <div class="card-footer pt-2 pb-2"></div>
+
+        <div class="card-footer bg-white border-top-0 p-4 text-right">
+            <button type="submit" class="btn-save-modern">
+                <i class="icon-floppy-disk mr-2"></i> Update Assignment
+            </button>
+        </div>
     </div>
 </form>
+
 @section Scripts {
+
+    <link href="~/content/css/aims.css" rel="stylesheet" />
+
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
     @{await Html.RenderPartialAsync("js/_select2");}
 }

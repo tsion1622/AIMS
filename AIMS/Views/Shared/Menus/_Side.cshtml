@@ -1,4 +1,4 @@
-﻿@using Insya.Localization
+@using Insya.Localization
 @using System.Text.Json;
 @using System.Linq;
 @using AIMS.Utilities;
@@ -49,6 +49,20 @@
     </li>
 
 }
+@* 
+<li class="nav-item-header"><div class="text-uppercase font-size-xs line-height-xs">Academic Schedules</div> <i class="icon-menu" title="Schedules"></i></li>
+<li class="nav-item">
+    <a href="@Url.Action("DepartmentHead", "Schedules")" class="nav-link">
+        <i class="icon-calendar5 text-warning"></i>
+        <span class="menu-text">Manage Schedules</span>
+    </a>
+</li>
+<li class="nav-item">
+    <a href="@Url.Action("Instructor", "Schedules")" class="nav-link">
+        <i class="icon-calendar text-info"></i>
+        <span class="menu-text">My Schedule</span>
+    </a>
+</li> *@
 
 @functions {
     private List<AIMS.Models.MenuCategory> GetMenuCategories(int menuTypeId)

@@ -1,4 +1,4 @@
-﻿using AIMS.Models;
+using AIMS.Models;
 using AIMS.Utilities;
 using DocumentFormat.OpenXml.Spreadsheet;
 using Microsoft.AspNetCore.Http;
@@ -91,34 +91,114 @@ namespace AIMS.Controllers
         //    }
         //}
 
-        public IActionResult Index(int? page)
+        public IActionResult Index(int? semesterId)
         {
-            int pageSize = 10;
-            int pageNumber = page ?? 1;
             var _session = _httpContext.HttpContext.Session;
             int batchId = _session.GetInt32("BatchId") ?? 0;
 
-            var allocations = _context.InstructorAllocations
-               
-                .Where(x=>x.BatchId==batchId)
+            if (batchId == 0)
+            {
+                TempData["Info"] = "Please select a batch first.";
+            }
+
+            // All semesters for tabs and modals
+            var allSemesters = _context.Semesters.Where(x => !x.IsDeleted).OrderBy(x => x.Name).ToList();
+            ViewBag.AllSemesters = allSemesters;
+
+            if (!semesterId.HasValue && allSemesters.Any())
+            {
+                semesterId = allSemesters.First().Id; // Default to first semester on initial load
+            }
+            
+            ViewBag.ActiveSemesterId = semesterId == 0 ? (int?)null : semesterId;
+
+            var allocationsQuery = _context.InstructorAllocations
+                .Where(x => x.BatchId == batchId && !x.IsDeleted);
+
+            if (semesterId != 0 && semesterId.HasValue)
+            {
+                allocationsQuery = allocationsQuery.Where(x => x.SemesterId == semesterId.Value);
+            }
+
+            var allocations = allocationsQuery
                 .Include(a => a.Subject)
                 .Include(a => a.Semester)
-                .Include(a => a.Batch).ThenInclude(b => b.BatchSections)
+                .Include(a => a.Section)
                 .Include(a => a.User)
-                .Where(a => !a.IsDeleted)
-                .AsEnumerable()
-                .OrderBy(a => a.Subject?.Name ?? string.Empty)
-                .ThenBy(a => a.Semester?.Name ?? string.Empty)
-                .ThenBy(a => a.Batch?.BatchSections.FirstOrDefault()?.Section ?? string.Empty)
-                .Skip((pageNumber - 1) * pageSize)
-                .Take(pageSize)
+                .OrderBy(a => a.Subject != null ? a.Subject.Name : "")
                 .ToList();
 
-            ViewBag.PageNumber = pageNumber;
-            ViewBag.PageSize = pageSize;
-            ViewBag.TotalRecords = _context.InstructorAllocations.Count(a => !a.IsDeleted);
+            // Data for Create Modal
+            var batch = _context.Batches.FirstOrDefault(x => x.Id == batchId);
+            ViewBag.Semesters = new SelectList(allSemesters, "Id", "Name");
+            
+            var employees = _context.Employees
+                .Where(x => !x.IsDeleted)
+                .Select(s => new
+                {
+                    s.Id,
+                    FullName = s.FirstName + " " + (s.MiddleName ?? "") + " " + (s.LastName ?? "")
+                }).ToList();
+            ViewBag.Instructors = new SelectList(employees, "Id", "FullName");
+            
+            if (batch != null)
+            {
+                ViewBag.Sections = new SelectList(_context.BatchSections.Where(x => x.BatchId == batchId && !x.IsDeleted), "Id", "Section");
+                ViewBag.Subjects = new SelectList(_context.Subjects.Where(x => x.GradeLevelId == batch.GradeLevelId && !x.IsDeleted), "Id", "Name");
+            }
+            else
+            {
+                ViewBag.Sections = new SelectList(Enumerable.Empty<SelectListItem>());
+                ViewBag.Subjects = new SelectList(Enumerable.Empty<SelectListItem>());
+            }
 
             return View(allocations);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateFromModal(InstructorAllocation model)
+        {
+            var _session = _httpContext.HttpContext.Session;
+            int batchId = _session.GetInt32("BatchId") ?? 0;
+
+            if (batchId == 0) return Json(new { success = false, message = "No batch selected. Please refresh the page." });
+
+            model.BatchId = batchId;
+            model.ActionBy = _currentUser.GetActionBy();
+            model.AllocatedDate = DateTime.Now;
+            model.IsActive = true;
+            model.IsDeleted = false;
+
+            // Remove Batch and User from validation as they are navigation properties
+            ModelState.Remove("Batch");
+            ModelState.Remove("User");
+            ModelState.Remove("Section");
+            ModelState.Remove("Semester");
+            ModelState.Remove("Subject");
+            ModelState.Remove("ActionByNavigation");
+
+            if (!ModelState.IsValid)
+            {
+                var errors = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+                return Json(new { success = false, message = "Validation failed: " + errors });
+            }
+
+            if (IsAllocationExist(batchId, model.SectionId, model.SubjectId, model.SemesterId))
+            {
+                return Json(new { success = false, message = "This instructor is already allocated for this subject, section, and semester!" });
+            }
+
+            try
+            {
+                _context.InstructorAllocations.Add(model);
+                await _context.SaveChangesAsync();
+                return Json(new { success = true, message = "Instructor allocated successfully." });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "Database error: " + ex.Message });
+            }
         }
         
         public async Task<IActionResult> Details(int? id)
@@ -372,6 +452,8 @@ namespace AIMS.Controllers
             && x.SectionId == SectionId
             && x.SubjectId == SubjectId
             && x.SemesterId==SemesterId
+            && x.IsActive
+            && !x.IsDeleted
             );
         }
         private bool IsAllocationExist(int Id,int BatchId, int SectionId, int SubjectId, int SemesterId)
@@ -382,11 +464,54 @@ namespace AIMS.Controllers
             && x.SectionId == SectionId
             && x.SubjectId == SubjectId
             && x.SemesterId == SemesterId
+            && x.IsActive
+            && !x.IsDeleted
             );
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReplaceInstructor(int allocationId, int newInstructorId, string reason)
+        {
+            var oldAllocation = await _context.InstructorAllocations.FindAsync(allocationId);
+            if (oldAllocation == null) return Json(new { success = false, message = "Original allocation not found." });
+
+            if (!oldAllocation.IsActive) return Json(new { success = false, message = "Allocation is already inactive." });
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                // 1. Deactivate old allocation
+                oldAllocation.IsActive = false;
+                _context.Update(oldAllocation);
+
+                // 2. Create new allocation
+                var newAllocation = new InstructorAllocation
+                {
+                    BatchId = oldAllocation.BatchId,
+                    SectionId = oldAllocation.SectionId,
+                    SubjectId = oldAllocation.SubjectId,
+                    SemesterId = oldAllocation.SemesterId,
+                    UserId = newInstructorId,
+                    AllocatedDate = DateTime.Now,
+                    ActionBy = _currentUser.GetActionBy(),
+                    IsActive = true,
+                    IsDeleted = false
+                };
+
+                _context.InstructorAllocations.Add(newAllocation);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Json(new { success = true, message = "Instructor replaced successfully. History preserved via active/inactive status." });
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                return Json(new { success = false, message = "Error: " + ex.Message });
+            }
+        }
+
         public ActionResult ToggleStatus(int id, bool setActive)
         {
             var allocation = _context.InstructorAllocations.Find(id);
@@ -396,7 +521,45 @@ namespace AIMS.Controllers
             _context.SaveChanges();
 
             TempData["Success"] = "Status updated.";
-            return RedirectToAction("Index");
+            return RedirectToAction("Index", new { semesterId = allocation.SemesterId });
+        }
+
+
+
+        [HttpPost]
+        public async Task<IActionResult> DuplicateToSemester(int id, int targetSemesterId)
+        {
+            var original = await _context.InstructorAllocations.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+            if (original == null) return Json(new { success = false, message = "Allocation not found." });
+
+            if (IsAllocationExist(original.BatchId, original.SectionId, original.SubjectId, targetSemesterId))
+            {
+                return Json(new { success = false, message = "This allocation already exists in the target semester!" });
+            }
+
+            var duplicate = new InstructorAllocation
+            {
+                BatchId = original.BatchId,
+                SectionId = original.SectionId,
+                SubjectId = original.SubjectId,
+                UserId = original.UserId,
+                SemesterId = targetSemesterId,
+                AllocatedDate = DateTime.Now,
+                ActionBy = _currentUser.GetActionBy(),
+                IsActive = true,
+                IsDeleted = false
+            };
+
+            try
+            {
+                _context.InstructorAllocations.Add(duplicate);
+                await _context.SaveChangesAsync();
+                return Json(new { success = true, message = "Allocation successfully copied to the target semester." });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "Database error: " + ex.Message });
+            }
         }
 
 

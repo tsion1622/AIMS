@@ -1,0 +1,127 @@
+@model AIMS.ViewModels.StudentTranscriptViewModel
+@using AIMS.Utilities
+@{
+    ViewData["Title"] = "My Grades";
+    Layout = "_StudentLayout";
+    var history = Model.StudentBatches
+        .Where(x => !x.IsDeleted && x.Batch != null)
+        .OrderByDescending(x => x.Batch?.AcademicYear?.Name)
+        .ThenByDescending(x => x.Id)
+        .ToList();
+}
+
+<style>
+    .grade-year-card { border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 1.5rem; overflow: hidden; }
+    .grade-year-header { background: #f8fafc; padding: 1rem 1.25rem; border-bottom: 1px solid #e2e8f0; }
+    .grade-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0; border-top: 1px solid #e2e8f0; }
+    .grade-summary-item { padding: 1rem; text-align: center; border-right: 1px solid #e2e8f0; }
+    .grade-summary-item:last-child { border-right: none; background: #fdfdfe; }
+    .grade-summary-label { font-size: 0.7rem; text-transform: uppercase; color: #64748b; font-weight: 700; }
+    .grade-summary-value { font-size: 1.2rem; font-weight: 800; color: #1e293b; }
+</style>
+
+<div class="card border-0 shadow-sm" style="border-radius: 16px;">
+    <div class="card-header bg-white border-0 py-3">
+        <h5 class="font-weight-bold mb-0"><i class="icon-book mr-2 text-primary"></i>My Academic Grades</h5>
+        <small class="text-muted">@Model.Student.FirstName @Model.Student.LastName — @Model.Student.IdNumber</small>
+    </div>
+    <div class="card-body">
+        @if (!history.Any())
+        {
+            <div class="p-5 text-center text-muted">No enrollment records found.</div>
+        }
+        else
+        {
+            @foreach (var entry in history)
+            {
+                if (entry.Batch == null) continue;
+
+                var subjects = Model.Subjects.Where(s => s.GradeLevelId == entry.Batch.GradeLevelId).OrderBy(s => s.Name).ToList();
+                Model.BatchSummaries.TryGetValue(entry.Id, out var summary);
+
+                <div class="grade-year-card">
+                    <div class="grade-year-header d-flex flex-wrap justify-content-between align-items-center">
+                        <div>
+                            <h6 class="font-weight-bold mb-0">@(entry.Batch.GradeLevel?.Name ?? "Grade")</h6>
+                            <small class="text-muted">
+                                @(entry.Batch.AcademicYear?.Name ?? "Year N/A")
+                                · Section @(entry.Section?.Section ?? "—")
+                                · @(entry.Batch.Steam?.Name ?? "General") Stream
+                            </small>
+                        </div>
+                        @if (summary != null)
+                        {
+                            var statusClass = summary.IsComplete
+                                ? (summary.IsFailed ? "badge-danger" : "badge-success")
+                                : "badge-warning";
+                            <span class="badge @statusClass badge-pill px-3 py-2">@summary.StatusName</span>
+                        }
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-sm table-striped mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Subject</th>
+                                    @foreach (var sem in Model.Semesters)
+                                    {
+                                        <th class="text-center">@sem.Name</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var sub in subjects)
+                                {
+                                    var hasGradesInAnySem = entry.StudentGrades.Any(g => g.SubjectId == sub.Id && !g.IsDeleted);
+                                    if (!hasGradesInAnySem && subjects.Count > 15) continue;
+
+                                    <tr>
+                                        <td>
+                                            <span class="badge badge-light border mr-1">@sub.Code</span>
+                                            @sub.Name
+                                        </td>
+                                        @foreach (var sem in Model.Semesters)
+                                        {
+                                            var grade = entry.StudentGrades.FirstOrDefault(g => g.SubjectId == sub.Id && g.SemesterId == sem.Id && !g.IsDeleted);
+                                            <td class="text-center font-weight-bold @(grade == null ? "text-muted" : "")">
+                                                @(grade?.Mark.ToString("0.00") ?? "—")
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (summary != null)
+                    {
+                        <div class="grade-summary-grid">
+                            @foreach (var semSummary in summary.SemesterSummaries)
+                            {
+                                <div class="grade-summary-item">
+                                    <div class="grade-summary-label">@semSummary.SemesterName Average</div>
+                                    <div class="grade-summary-value text-primary">
+                                        @(semSummary.HasGrades ? semSummary.Average.ToString("0.00") : "—")
+                                    </div>
+                                    <small class="text-muted">Class Rank: @(semSummary.RankOfClass > 0 ? "#" + semSummary.RankOfClass : "—")</small>
+                                </div>
+                            }
+                            <div class="grade-summary-item">
+                                <div class="grade-summary-label">Annual Total</div>
+                                <div class="grade-summary-value">@(summary.HasAnyGrades ? summary.YearTotalMark.ToString("0.00") : "—")</div>
+                            </div>
+                            <div class="grade-summary-item">
+                                <div class="grade-summary-label">Annual Average</div>
+                                <div class="grade-summary-value text-primary">@(summary.HasAnyGrades ? summary.YearAverage.ToString("0.00") : "—")</div>
+                                <small class="text-muted">
+                                    Class #@(summary.YearRankOfClass > 0 ? summary.YearRankOfClass.ToString() : "—")
+                                    · Batch #@(summary.YearRankOfBatch > 0 ? summary.YearRankOfBatch.ToString() : "—")
+                                </small>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>

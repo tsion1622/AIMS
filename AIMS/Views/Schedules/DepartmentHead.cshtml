@@ -1,0 +1,581 @@
+@model IEnumerable<AIMS.Models.Schedule>
+@{
+    ViewBag.Title = "AIMS | Manage Schedules";
+}
+
+<!-- Premium Fonts & Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+    body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background-color: #f4f6f9;
+    }
+
+    .main-header {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 800;
+        background: linear-gradient(135deg, #071726 0%, #0d2c47 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(7, 23, 38, 0.15);
+        margin-bottom: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .main-header::after {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -10%;
+        width: 300px;
+        height: 300px;
+        background: radial-gradient(circle, rgba(197, 160, 89, 0.15) 0%, transparent 70%);
+        border-radius: 50%;
+    }
+
+    .glass-card {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.7);
+        border-radius: 16px;
+        box-shadow: 0 8px 32px rgba(31, 38, 135, 0.05);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .glass-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 40px rgba(31, 38, 135, 0.08);
+    }
+
+    .btn-custom-primary {
+        background: #C5A059;
+        color: white;
+        border: none;
+        font-weight: 600;
+        border-radius: 10px;
+        padding: 10px 20px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-custom-primary:hover {
+        background: #b18d47;
+        color: white;
+        box-shadow: 0 5px 15px rgba(197, 160, 89, 0.4);
+    }
+
+    .custom-select {
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        padding: 10px 15px;
+        font-weight: 500;
+        color: #4a5568;
+        background-color: white;
+        transition: all 0.3s ease;
+    }
+
+    .custom-select:focus {
+        border-color: #C5A059;
+        box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.2);
+        outline: none;
+    }
+
+    /* Schedule Type Badges */
+    .badge-midterm {
+        background-color: #fff7ed;
+        color: #ea580c;
+        border: 1px solid #ffedd5;
+    }
+    .badge-final {
+        background-color: #fff1f2;
+        color: #e11d48;
+        border: 1px solid #ffe4e6;
+    }
+    .badge-class {
+        background-color: #f0fdf4;
+        color: #16a34a;
+        border: 1px solid #dcfce7;
+    }
+    .badge-makeup {
+        background-color: #ecfeff;
+        color: #0891b2;
+        border: 1px solid #cffafe;
+    }
+    .badge-lab {
+        background-color: #faf5ff;
+        color: #9333ea;
+        border: 1px solid #f3e8ff;
+    }
+    .badge-quiz {
+        background-color: #eff6ff;
+        color: #2563eb;
+        border: 1px solid #dbeafe;
+    }
+
+    .schedule-badge {
+        padding: 6px 12px;
+        border-radius: 30px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        display: inline-block;
+    }
+
+    /* Table styling */
+    .custom-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 8px;
+    }
+
+    .custom-table th {
+        background-color: transparent;
+        color: #718096;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 1px;
+        border: none;
+        padding: 12px 20px;
+    }
+
+    .custom-table tr.schedule-row {
+        background-color: white;
+        border-radius: 12px;
+        transition: all 0.2s ease;
+    }
+
+    .custom-table tr.schedule-row:hover {
+        background-color: #f8fafc;
+        transform: scale(1.005);
+    }
+
+    .custom-table td {
+        padding: 16px 20px;
+        border-top: 1px solid #f1f5f9;
+        border-bottom: 1px solid #f1f5f9;
+        color: #334155;
+    }
+
+    .custom-table td:first-child {
+        border-left: 1px solid #f1f5f9;
+        border-top-left-radius: 12px;
+        border-bottom-left-radius: 12px;
+    }
+
+    .custom-table td:last-child {
+        border-right: 1px solid #f1f5f9;
+        border-top-right-radius: 12px;
+        border-bottom-right-radius: 12px;
+    }
+
+    .action-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 4px;
+        border: none;
+        transition: all 0.2s ease;
+    }
+
+    .btn-edit-sec {
+        background-color: #f1f5f9;
+        color: #475569;
+    }
+    .btn-edit-sec:hover {
+        background-color: #e2e8f0;
+        color: #0f172a;
+    }
+
+    .btn-delete-sec {
+        background-color: #fee2e2;
+        color: #ef4444;
+    }
+    .btn-delete-sec:hover {
+        background-color: #fecaca;
+        color: #dc2626;
+    }
+
+    /* Modal premium animations */
+    .modal-content {
+        border-radius: 20px;
+        border: none;
+        box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+    }
+
+    .modal-header {
+        background-color: #071726;
+        color: white;
+        border-top-left-radius: 20px;
+        border-top-right-radius: 20px;
+        padding: 20px 30px;
+    }
+
+    .modal-header .btn-close {
+        filter: invert(1) grayscale(1) brightness(2);
+    }
+
+    .modal-body {
+        padding: 30px;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: #475569;
+        margin-bottom: 8px;
+    }
+
+    .form-control {
+        border-radius: 10px;
+        padding: 10px 15px;
+        border: 1px solid #cbd5e1;
+    }
+
+    .form-control:focus {
+        border-color: #C5A059;
+        box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.2);
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="main-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1 class="m-0" style="font-size: 2.2rem; letter-spacing: -0.5px;">Academic Scheduling Command Center</h1>
+            <p class="m-0 text-white-50 mt-1">Design and publish schedules for midterm exams, finals, classes, labs, and more.</p>
+        </div>
+        <div>
+            @if (ViewBag.ActiveBatchId > 0 && ViewBag.ActiveSectionId > 0 && ViewBag.ActiveSemesterId > 0)
+            {
+                <button class="btn btn-custom-primary" data-toggle="modal" data-target="#createModal">
+                    <i class="fas fa-plus-circle me-2"></i>Create New Entry
+                </button>
+            }
+            else
+            {
+                <button class="btn btn-custom-primary" disabled title="Please filter by Batch, Section, and Semester first">
+                    <i class="fas fa-plus-circle me-2"></i>Create New Entry
+                </button>
+            }
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="card glass-card border-0 mb-4">
+        <div class="card-body p-4">
+            <h5 class="card-title mb-4 font-weight-bold" style="color:#071726;"><i class="fas fa-filter me-2 text-warning"></i>Filter Context Selection</h5>
+            <form method="get" action="@Url.Action("DepartmentHead")" class="row align-items-end g-3">
+                <div class="col-md-4">
+                    <label class="form-label text-muted">Select Batch / Intake</label>
+                    @Html.DropDownList("batchId", (SelectList)ViewBag.Batches, "--- Select Batch ---", new { @class = "form-select custom-select w-100", id = "filterBatch", onchange = "this.form.submit()" })
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-muted">Select Section</label>
+                    @Html.DropDownList("sectionId", (SelectList)ViewBag.Sections, "--- Select Section ---", new { @class = "form-select custom-select w-100", id = "filterSection", onchange = "this.form.submit()" })
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-muted">Select Semester</label>
+                    @Html.DropDownList("semesterId", (SelectList)ViewBag.Semesters, "--- Select Semester ---", new { @class = "form-select custom-select w-100", id = "filterSemester", onchange = "this.form.submit()" })
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-dark w-100 py-2" style="border-radius:10px; font-weight: 600;"><i class="fas fa-sync me-2"></i>Sync View</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Switch View Mode / Info Alerts -->
+    @if (ViewBag.ActiveBatchId == 0 || ViewBag.ActiveSectionId == 0 || ViewBag.ActiveSemesterId == 0)
+    {
+        <div class="alert alert-warning border-0 p-4 shadow-sm" style="border-radius: 16px; background-color: #fffbeb;">
+            <div class="d-flex align-items-center gap-3">
+                <i class="fas fa-info-circle text-warning" style="font-size: 2.5rem;"></i>
+                <div>
+                    <h5 class="alert-heading m-0 font-weight-bold" style="color: #b45309;">Context Not Set</h5>
+                    <p class="m-0 mt-1 text-muted">To manage exam and class schedules, please select a **Batch, Section, and Semester** from the filters above.</p>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Tabs for Classes and Exams -->
+        <div class="card glass-card border-0">
+            <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                <ul class="nav nav-pills" id="scheduleTab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active px-4 py-2 me-2 font-weight-bold" id="all-tab" data-bs-toggle="pill" data-bs-target="#allSchedules" type="button" role="tab" style="border-radius:30px;">All Sessions</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link px-4 py-2 me-2 font-weight-bold" id="class-tab" data-bs-toggle="pill" data-bs-target="#classSchedules" type="button" role="tab" style="border-radius:30px;">Classes & Labs</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link px-4 py-2 font-weight-bold" id="exam-tab" data-bs-toggle="pill" data-bs-target="#examSchedules" type="button" role="tab" style="border-radius:30px;">Exams & Quizzes</button>
+                    </li>
+                </ul>
+                <span class="badge bg-light text-dark p-2 border" style="font-size: 0.9rem; border-radius: 8px;">Total Listed: @Model.Count()</span>
+            </div>
+            
+            <div class="card-body p-4 pt-0">
+                <div class="tab-content" id="scheduleTabContent">
+                    
+                    <!-- 1. All Schedules -->
+                    <div class="tab-pane fade show active" id="allSchedules" role="tabpanel">
+                        <partial name="_ScheduleList" model="Model" />
+                    </div>
+
+                    <!-- 2. Classes & Labs Only -->
+                    <div class="tab-pane fade" id="classSchedules" role="tabpanel">
+                        <partial name="_ScheduleList" model='Model.Where(s => s.ScheduleType == "Regular Class" || s.ScheduleType == "Make-up Class" || s.ScheduleType == "Lab Session")' />
+                    </div>
+
+                    <!-- 3. Exams Only -->
+                    <div class="tab-pane fade" id="examSchedules" role="tabpanel">
+                        <partial name="_ScheduleList" model='Model.Where(s => s.ScheduleType == "Midterm Exam" || s.ScheduleType == "Final Exam" || s.ScheduleType == "Quiz")' />
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- ==========================================
+      MODAL: CREATE SCHEDULE
+     ========================================== -->
+@if (ViewBag.ActiveBatchId > 0 && ViewBag.ActiveSectionId > 0 && ViewBag.ActiveSemesterId > 0)
+{
+    <div class="modal fade" id="createModal" tabindex="-1" aria-labelledby="createModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title font-weight-bold" id="createModalLabel"><i class="fas fa-calendar-plus me-2 text-warning"></i>Schedule Session</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="createForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="BatchId" value="@ViewBag.ActiveBatchId" />
+                    <input type="hidden" name="SectionId" value="@ViewBag.ActiveSectionId" />
+                    <input type="hidden" name="SemesterId" value="@ViewBag.ActiveSemesterId" />
+
+                    <div class="modal-body row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Subject / Course</label>
+                            @Html.DropDownList("SubjectId", (SelectList)ViewBag.Subjects, "--- Select Subject ---", new { @class = "form-select form-control", required = "required" })
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Instructor</label>
+                            @Html.DropDownList("InstructorId", (SelectList)ViewBag.Instructors, "--- Select Instructor ---", new { @class = "form-select form-control", required = "required" })
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Schedule Type</label>
+                            <select name="ScheduleType" class="form-select form-control" required>
+                                <option value="">--- Select Type ---</option>
+                                <option value="Regular Class">Regular Class</option>
+                                <option value="Make-up Class">Make-up Class</option>
+                                <option value="Lab Session">Lab Session</option>
+                                <option value="Midterm Exam">Midterm Exam</option>
+                                <option value="Final Exam">Final Exam</option>
+                                <option value="Quiz">Quiz</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Room / Venue</label>
+                            <input type="text" name="Room" class="form-control" placeholder="e.g. Hall A, Lab 3, Room 102" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Schedule Date</label>
+                            <input type="date" name="ScheduleDate" class="form-control" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Start Time</label>
+                            <input type="time" name="StartTime" class="form-control" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">End Time</label>
+                            <input type="time" name="EndTime" class="form-control" required />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Remarks / Description</label>
+                            <textarea name="Remarks" class="form-control" rows="2" placeholder="Provide extra notes if needed..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light" style="border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;">
+                        <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal" style="border-radius:10px;">Cancel</button>
+                        <button type="submit" class="btn btn-custom-primary px-4"><i class="fas fa-save me-2"></i>Publish Schedule</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+          MODAL: EDIT SCHEDULE
+         ========================================== -->
+    <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title font-weight-bold" id="editModalLabel"><i class="fas fa-calendar-alt me-2 text-warning"></i>Modify Schedule</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="editForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Id" id="editId" />
+                    <input type="hidden" name="BatchId" value="@ViewBag.ActiveBatchId" />
+                    <input type="hidden" name="SectionId" value="@ViewBag.ActiveSectionId" />
+                    <input type="hidden" name="SemesterId" value="@ViewBag.ActiveSemesterId" />
+
+                    <div class="modal-body row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Subject / Course</label>
+                            @Html.DropDownList("SubjectId", (SelectList)ViewBag.Subjects, "--- Select Subject ---", new { @class = "form-select form-control", id = "editSubject", required = "required" })
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Instructor</label>
+                            @Html.DropDownList("InstructorId", (SelectList)ViewBag.Instructors, "--- Select Instructor ---", new { @class = "form-select form-control", id = "editInstructor", required = "required" })
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Schedule Type</label>
+                            <select name="ScheduleType" id="editType" class="form-select form-control" required>
+                                <option value="">--- Select Type ---</option>
+                                <option value="Regular Class">Regular Class</option>
+                                <option value="Make-up Class">Make-up Class</option>
+                                <option value="Lab Session">Lab Session</option>
+                                <option value="Midterm Exam">Midterm Exam</option>
+                                <option value="Final Exam">Final Exam</option>
+                                <option value="Quiz">Quiz</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Room / Venue</label>
+                            <input type="text" name="Room" id="editRoom" class="form-control" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Schedule Date</label>
+                            <input type="date" name="ScheduleDate" id="editDate" class="form-control" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Start Time</label>
+                            <input type="time" name="StartTime" id="editStartTime" class="form-control" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">End Time</label>
+                            <input type="time" name="EndTime" id="editEndTime" class="form-control" required />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Remarks / Description</label>
+                            <textarea name="Remarks" id="editRemarks" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light" style="border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;">
+                        <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal" style="border-radius:10px;">Cancel</button>
+                        <button type="submit" class="btn btn-success px-4" style="border-radius:10px;"><i class="fas fa-check-circle me-2"></i>Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // Create form submission via AJAX
+        $("#createForm").on("submit", function (e) {
+            e.preventDefault();
+            var formData = $(this).serialize();
+            
+            $.post("@Url.Action("Create")", formData, function (res) {
+                if (res.success) {
+                    Swal.fire({
+                        title: "Published!",
+                        text: res.message,
+                        icon: "success",
+                        confirmButtonColor: "#C5A059"
+                    }).then(() => {
+                        window.location.reload();
+                    });
+                } else {
+                    Swal.fire("Collision/Error", res.message, "error");
+                }
+            });
+        });
+
+        // Edit form loading & submission
+        function openEditModal(id) {
+            $.get("@Url.Action("GetSchedule")", { id: id }, function (res) {
+                if (res.success) {
+                    $("#editId").val(res.id);
+                    $("#editSubject").val(res.subjectId);
+                    $("#editInstructor").val(res.instructorId);
+                    $("#editType").val(res.scheduleType);
+                    $("#editRoom").val(res.room);
+                    $("#editDate").val(res.scheduleDate);
+                    $("#editStartTime").val(res.startTime);
+                    $("#editEndTime").val(res.endTime);
+                    $("#editRemarks").val(res.remarks);
+                    
+                    var editModal = new bootstrap.Modal(document.getElementById('editModal'));
+                    editModal.show();
+                } else {
+                    Swal.fire("Error", "Could not fetch details.", "error");
+                }
+            });
+        }
+
+        $("#editForm").on("submit", function (e) {
+            e.preventDefault();
+            var formData = $(this).serialize();
+
+            $.post("@Url.Action("Edit")", formData, function (res) {
+                if (res.success) {
+                    Swal.fire({
+                        title: "Updated!",
+                        text: res.message,
+                        icon: "success",
+                        confirmButtonColor: "#C5A059"
+                    }).then(() => {
+                        window.location.reload();
+                    });
+                } else {
+                    Swal.fire("Collision/Error", res.message, "error");
+                }
+            });
+        });
+
+        // Delete schedule
+        function deleteSchedule(id) {
+            Swal.fire({
+                title: "Are you sure?",
+                text: "This action will soft-delete this scheduling record.",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#ef4444",
+                cancelButtonColor: "#64748b",
+                confirmButtonText: "Yes, delete it!"
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    var token = $('input[name="__RequestVerificationToken"]').val();
+                    $.post("@Url.Action("Delete")", { id: id, __RequestVerificationToken: token }, function (res) {
+                        if (res.success) {
+                            Swal.fire("Deleted!", res.message, "success").then(() => {
+                                window.location.reload();
+                            });
+                        } else {
+                            Swal.fire("Error", res.message, "error");
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

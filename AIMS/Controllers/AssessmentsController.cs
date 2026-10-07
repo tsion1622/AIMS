@@ -1,4 +1,4 @@
-﻿using AIMS.Models;
+using AIMS.Models;
 using DocumentFormat.OpenXml.Office2010.Excel;
 using Insya.Localization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,15 +14,32 @@ namespace AIMS.Controllers
         private readonly AIMSContext _context = context;
         private readonly IHttpContextAccessor _httpContext= httpContext;
 
+        //get inactive allocations for of the sections assigned to the instructor
+
+
         [HttpPost]
         public IActionResult GetAssessments()
         {
 
             int? allocationId = _httpContext.HttpContext.Session.GetInt32("InstructorAllocationId"); 
-            var assessments = _context.Assessments
+            if (allocationId == null) return Ok(new { draw = 0, recordsFiltered = 0, recordsTotal = 0, data = new List<object>() });
+
+            // Get all allocations for the same context (Batch, Section, Subject, Semester)
+            var currentAlloc = _context.InstructorAllocations.AsNoTracking().FirstOrDefault(x => x.Id == allocationId.Value);
+            if (currentAlloc == null) return Ok(new { draw = 0, recordsFiltered = 0, recordsTotal = 0, data = new List<object>() });
+
+            var allAllocationsInChain = _context.InstructorAllocations
+                .Where(x => x.BatchId == currentAlloc.BatchId && 
+                            x.SectionId == currentAlloc.SectionId && 
+                            x.SubjectId == currentAlloc.SubjectId && 
+                            x.SemesterId == currentAlloc.SemesterId &&
+                            !x.IsDeleted)
+                .Select(x => x.Id)
+                .ToList();
+
+            var assessmentsQuery = _context.Assessments
                         .Include(x => x.AssessmentType)
-                        
-                .Where(x =>x.AllocationId==allocationId && !x.IsDeleted)
+                .Where(x => allAllocationsInChain.Contains(x.AllocationId) && !x.IsDeleted)
                 .Select(s=> new
                 {
                     s.Id,
@@ -43,7 +60,7 @@ namespace AIMS.Controllers
                 int pageSize = length != null ? Convert.ToInt32(length) : 0;
                 int skip = start != null ? Convert.ToInt32(start) : 0;
                 int recordsTotal = 0;
-                var returnData = (from manudata in assessments select manudata);
+                var returnData = (from manudata in assessmentsQuery select manudata);
                 if (!(string.IsNullOrEmpty(sortColumn) && string.IsNullOrEmpty(sortColumnDirection)))
                 {
                     returnData = returnData.OrderBy(sortColumn + " " + sortColumnDirection);
@@ -108,34 +125,52 @@ namespace AIMS.Controllers
         }
 
 
-        public ActionResult MasterSheet()
+        public async Task<IActionResult> MasterSheet()
         {
             int? instructorAllocationId = _httpContext.HttpContext.Session.GetInt32("InstructorAllocationId");
             if (instructorAllocationId == null)
                 return RedirectToAction("Active", "Allocations");
             
-            var InstructorAllocations = _context.InstructorAllocations
-                .Where(x => x.Id == instructorAllocationId)
-                .Include(x=>x.Batch).ThenInclude(x=>x.GradeLevel)
+            var currentAllocation = await _context.InstructorAllocations
+                .Include(x => x.Batch).ThenInclude(x => x.GradeLevel)
                 .Include(x => x.Batch).ThenInclude(x => x.AcademicYear)
                 .Include(x => x.Batch).ThenInclude(x => x.AdmissionType)
                 .Include(x => x.Batch).ThenInclude(x => x.Branch)
-                .Include(x => x.Assessments).ThenInclude(x => x.AssessmentType)
-                .Include(x => x.Assessments).ThenInclude(x => x.AssessmentResults)
                 .Include(x => x.Section)
                 .Include(x => x.Semester)
                 .Include(x => x.Subject)
                 .Include(x => x.User)
-                .Include(x => x.ActionByNavigation)
-                .Include(x => x.AllocationStudents).ThenInclude(x => x.StudentBatch).ThenInclude(x=>x.Student)
-                .Include(x => x.Batch).ThenInclude(x => x.StudentBatches).ThenInclude(x=>x.Student)
-                .FirstOrDefault();
-            return View(InstructorAllocations);
+                .Include(x => x.Batch).ThenInclude(x => x.StudentBatches).ThenInclude(x => x.Student)
+                .FirstOrDefaultAsync(x => x.Id == instructorAllocationId);
+
+            if (currentAllocation == null) return RedirectToAction("Active", "Allocations");
+
+            // Get all allocations for the same context (Batch, Section, Subject, Semester)
+            var allAllocationsInChain = await _context.InstructorAllocations
+                .Where(x => x.BatchId == currentAllocation.BatchId && 
+                            x.SectionId == currentAllocation.SectionId && 
+                            x.SubjectId == currentAllocation.SubjectId && 
+                            x.SemesterId == currentAllocation.SemesterId &&
+                            !x.IsDeleted)
+                .Select(x => x.Id)
+                .ToListAsync();
+
+            // Load all assessments for the chain
+            var assessments = await _context.Assessments
+                .Include(a => a.AssessmentType)
+                .Include(a => a.AssessmentResults)
+                .Include(a => a.Allocation).ThenInclude(al => al.User)
+                .Where(a => allAllocationsInChain.Contains(a.AllocationId) && !a.IsDeleted)
+                .OrderBy(a => a.AllocationId).ThenBy(a => a.Id)
+                .ToListAsync();
+
+            ViewBag.AllAssessments = assessments;
+            
+            return View(currentAllocation);
         }
 
         public async Task<IActionResult> Details(int? id)
         {
-
             if (id == null || _context.Assessments == null)
             {
                 TempData["Error"] = "The information you're looking for was not found!";
@@ -143,12 +178,20 @@ namespace AIMS.Controllers
             }
            
             var assessment = await _context.Assessments
-                .Include(a => a.Allocation)
+                .Include(a => a.Allocation).ThenInclude(al => al.Subject)
+                .Include(a => a.Allocation).ThenInclude(al => al.Section)
+                .Include(a => a.Allocation).ThenInclude(al => al.Semester)
+                .Include(a => a.Allocation).ThenInclude(al => al.Batch).ThenInclude(b => b.GradeLevel)
+                .Include(a => a.Allocation).ThenInclude(al => al.Batch).ThenInclude(b => b.Steam)
+                .Include(a => a.Allocation).ThenInclude(al => al.Batch).ThenInclude(b => b.AcademicYear)
+                .Include(a => a.Allocation).ThenInclude(al => al.User)
                 .Include(a => a.AssessmentType)
                 .FirstOrDefaultAsync(m => m.Id == id);
+
             if (assessment == null)
             {
-                TempData["Error"] = "The information you're looking for was not found!";return RedirectToAction("Index");
+                TempData["Error"] = "The information you're looking for was not found!";
+                return RedirectToAction("Index");
             }
 
             return View(assessment);

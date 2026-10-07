@@ -1,8 +1,10 @@
 @model AIMS.Models.Student
+@using AIMS.Utilities
 @{
     ViewData["Title"] = "Official Academic Transcript";
     var subjectsAll = (IEnumerable<AIMS.Models.Subject>)(ViewBag.Subjects ?? new List<AIMS.Models.Subject>());
     var semesters = (List<AIMS.Models.Semester>)(ViewBag.Semesters ?? new List<AIMS.Models.Semester>());
+    var batchSummaries = (Dictionary<int, GradeCalculator.BatchGradeSummary>)(ViewBag.BatchSummaries ?? new Dictionary<int, GradeCalculator.BatchGradeSummary>());
     var history = Model.StudentBatches?.Where(x => !x.IsDeleted && x.Batch != null)
         .OrderByDescending(x => x.Batch?.AcademicYear?.Name)
         .ThenByDescending(x => x.Id).ToList() ?? new List<AIMS.Models.StudentBatch>();
@@ -37,6 +39,10 @@
     .summary-label { font-size: 0.65rem; color: #64748b; font-weight: 700; text-transform: uppercase; margin-bottom: 5px; }
     .summary-val { font-size: 1.25rem; font-weight: 800; }
     .summary-rank { font-size: 0.75rem; font-weight: 600; color: #ef4444; }
+    .status-banner { margin-left: auto; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; padding: 4px 12px; border-radius: 20px; }
+    .status-passed { background: #dcfce7; color: #166534; }
+    .status-failed { background: #fee2e2; color: #991b1b; }
+    .status-pending { background: #e2e8f0; color: #475569; }
 
     @@media print {
         body { background: white; }
@@ -83,13 +89,26 @@
         {
             if (entry.Batch == null) continue;
             var subjects = subjectsAll.Where(s => s.GradeLevelId == entry.Batch.GradeLevelId).ToList();
-            var yearlySummary = entry.StudentYearMarks?.FirstOrDefault(x => !x.IsDeleted);
+            batchSummaries.TryGetValue(entry.Id, out var summary);
 
             <div class="academic-year-card">
                 <div class="year-header">
                     <span class="grade-title">@(entry.Batch.GradeLevel?.Name ?? "Grade Not Specified")</span>
                     <span class="year-badge">@(entry.Batch.AcademicYear?.Name ?? "Year N/A")</span>
-                    <span class="text-muted ml-auto small font-weight-semibold">
+                    @if (summary != null)
+                    {
+                        var statusClass = !summary.HasAnyGrades
+                            ? "status-pending"
+                            : !summary.IsComplete
+                                ? "status-pending"
+                                : (summary.IsFailed ? "status-failed" : "status-passed");
+                        <span class="status-banner @statusClass">@summary.StatusName</span>
+                    }
+                    else
+                    {
+                        <span class="status-banner status-pending">Pending</span>
+                    }
+                    <span class="text-muted ml-3 small font-weight-semibold">
                         <i class="icon-location4 mr-1"></i> @(entry.Batch.Steam?.Name ?? "General") Stream
                     </span>
                 </div>
@@ -119,7 +138,7 @@
                                 {
                                     var grade = entry.StudentGrades.FirstOrDefault(g => g.SubjectId == sub.Id && g.SemesterId == sem.Id && !g.IsDeleted);
                                     <td class="mark-cell @(grade == null ? "mark-empty" : "")">
-                                        @(grade?.Mark.ToString() ?? "—")
+                                        @(grade?.Mark.ToString("0.00") ?? "—")
                                     </td>
                                 }
                             </tr>
@@ -128,21 +147,37 @@
                 </table>
 
                 <div class="summary-grid">
-                    @foreach (var sem in semesters)
+                    @if (summary != null)
                     {
-                        var semSum = entry.StudentSemesterMarks.FirstOrDefault(x => x.SemesterId == sem.Id && !x.IsDeleted);
-                        <div class="summary-item">
-                            <span class="summary-label">@sem.Name Average</span>
-                            <span class="summary-val text-primary">@(semSum?.Average.ToString("0.00") ?? "0.00")</span>
-                            <span class="summary-rank">Rank: @(semSum != null ? "#" + semSum.RankOfClass : "N/A")</span>
+                        @foreach (var semSummary in summary.SemesterSummaries)
+                        {
+                            <div class="summary-item">
+                                <span class="summary-label">@semSummary.SemesterName Average</span>
+                                <span class="summary-val text-primary">@(semSummary.HasGrades ? semSummary.Average.ToString("0.00") : "—")</span>
+                                <span class="summary-rank">Class Rank: @(semSummary.RankOfClass > 0 ? "#" + semSummary.RankOfClass : "N/A")</span>
+                            </div>
+                        }
+                        <div class="summary-item" style="background: #fdfdfe; border-right: none;">
+                            <span class="summary-label text-dark">Annual Total</span>
+                            <span class="summary-val">@(summary.HasAnyGrades ? summary.YearTotalMark.ToString("0.00") : "—")</span>
                         </div>
-                    }
-                    @if (yearlySummary != null)
-                    {
                         <div class="summary-item" style="background: #fdfdfe; border-right: none;">
                             <span class="summary-label text-dark">Annual Final Score</span>
-                            <span class="summary-val text-primary">@yearlySummary.Average.ToString("0.00")</span>
-                            <span class="summary-rank font-weight-bold">Annual Rank: #@yearlySummary.RankOfClass</span>
+                            <span class="summary-val text-primary">@(summary.HasAnyGrades ? summary.YearAverage.ToString("0.00") : "—")</span>
+                            <span class="summary-rank font-weight-bold">
+                                Class Rank: @(summary.YearRankOfClass > 0 ? "#" + summary.YearRankOfClass : "N/A")
+                                · Batch Rank: @(summary.YearRankOfBatch > 0 ? "#" + summary.YearRankOfBatch : "N/A")
+                            </span>
+                            @if (summary.IsComplete)
+                            {
+                                <span class="summary-rank @(summary.IsFailed ? "text-danger" : "text-success")">
+                                    @(summary.IsFailed ? "Must repeat grade (below 50)" : "Eligible for next class")
+                                </span>
+                            }
+                            else if (summary.HasAnyGrades)
+                            {
+                                <span class="summary-rank text-warning">Grades incomplete — all subjects required for every semester</span>
+                            }
                         </div>
                     }
                 </div>

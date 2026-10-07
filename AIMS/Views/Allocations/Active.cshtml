@@ -74,9 +74,18 @@
                                         <div class="list-icons-item dropdown">
                                             <a href="#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
                                             <div class="dropdown-menu dropdown-menu-right shadow-sm border-0">
-                                                <a href="@Url.Action("Details", new { id = item.Id })" class="dropdown-item">
-                                                    <i class="icon-eye"></i> @Localization.Get("View Details")
-                                                </a>
+                                                 <a href="@Url.Action("Details", new { id = item.Id })" class="dropdown-item">
+                                                     <i class="icon-eye"></i> @Localization.Get("View Details")
+                                                 </a>
+                                                 <a href="@Url.Action("Index", "Attendance", new { id = item.Id })" class="dropdown-item">
+                                                     <i class="icon-calendar22"></i> @Localization.Get("Attendance")
+                                                 </a>
+                                                 <a href="@Url.Action("Create", "Materials", new { allocationId = item.Id })" class="dropdown-item">
+                                                     <i class="icon-upload"></i> Share Material
+                                                 </a>
+                                                 <a href="@Url.Action("Index", "Materials", new { allocationId = item.Id })" class="dropdown-item">
+                                                     <i class="icon-folder-open"></i> View Materials
+                                                 </a>
                                             </div>
                                         </div>
                                     </div>

@@ -1,8 +1,9 @@
-﻿@model AIMS.Models.StudentBatch
+@model AIMS.Models.StudentBatch
+@using AIMS.Utilities
 @{
     var subjects = (IEnumerable<AIMS.Models.Subject>)ViewBag.Subjects;
     var semesters = (List<AIMS.Models.Semester>)ViewBag.Semesters;
-    var yearlySummary = Model.StudentYearMarks?.FirstOrDefault(x => !x.IsDeleted);
+    var summary = ViewBag.Summary as GradeCalculator.BatchGradeSummary;
 }
 
 <div class="modal-header bg-primary text-white py-2">
@@ -51,70 +52,72 @@
                             !g.IsDeleted);
 
                             <td class="text-center">
-                                @(grade?.Mark.ToString() ?? "-")
+                                @(grade?.Mark.ToString("0.00") ?? "—")
                             </td>
                         }
                     </tr>
                 }
             </tbody>
 
-            <tfoot class="bg-light font-weight-bold">
-                <tr>
-                    <td class="text-right pr-3">Semester Average</td>
-                    @foreach (var sem in semesters)
-                    {
-                        var semSum = Model.StudentSemesterMarks
-                        .FirstOrDefault(x => x.SemesterId == sem.Id && !x.IsDeleted);
+            @if (summary != null)
+            {
+                <tfoot class="bg-light font-weight-bold">
+                    <tr>
+                        <td class="text-right pr-3">Semester Average</td>
+                        @foreach (var semSummary in summary.SemesterSummaries)
+                        {
+                            <td class="text-center text-primary">
+                                @(semSummary.HasGrades ? semSummary.Average.ToString("0.00") : "—")
+                            </td>
+                        }
+                    </tr>
 
-                        <td class="text-center text-primary">
-                            @(semSum?.Average.ToString("0.00") ?? "0.00")
-                        </td>
-                    }
-                </tr>
-
-                <tr>
-                    <td class="text-right pr-3">Semester Rank</td>
-                    @foreach (var sem in semesters)
-                    {
-                        var semSum = Model.StudentSemesterMarks
-                        .FirstOrDefault(x => x.SemesterId == sem.Id && !x.IsDeleted);
-
-                        <td class="text-center text-danger">
-                            #@(semSum?.RankOfClass ?? 0)
-                        </td>
-                    }
-                </tr>
-            </tfoot>
+                    <tr>
+                        <td class="text-right pr-3">Class Rank</td>
+                        @foreach (var semSummary in summary.SemesterSummaries)
+                        {
+                            <td class="text-center text-danger">
+                                @(semSummary.RankOfClass > 0 ? "#" + semSummary.RankOfClass : "—")
+                            </td>
+                        }
+                    </tr>
+                </tfoot>
+            }
         </table>
     </div>
 
-    @if (yearlySummary != null)
+    @if (summary?.HasAnyGrades == true)
     {
         <div class="p-3 border-top bg-light">
             <div class="row text-center">
-                <div class="col-md-4 mb-2">
+                <div class="col-md-3 mb-2">
                     <div class="bg-white rounded shadow-sm p-2">
                         <small class="text-muted d-block">Yearly Total</small>
-                        <h6 class="mb-0 font-weight-bold">
-                            @yearlySummary.TotalMark
-                        </h6>
+                        <h6 class="mb-0 font-weight-bold">@summary.YearTotalMark.ToString("0.00")</h6>
                     </div>
                 </div>
 
-                <div class="col-md-4 mb-2">
+                <div class="col-md-3 mb-2">
                     <div class="bg-white rounded shadow-sm p-2">
                         <small class="text-muted d-block">Yearly Average</small>
-                        <h6 class="mb-0 font-weight-bold text-primary">
-                            @yearlySummary.Average.ToString("0.00")
+                        <h6 class="mb-0 font-weight-bold text-primary">@summary.YearAverage.ToString("0.00")</h6>
+                    </div>
+                </div>
+
+                <div class="col-md-3 mb-2">
+                    <div class="bg-white rounded shadow-sm p-2">
+                        <small class="text-muted d-block">Class Rank</small>
+                        <h6 class="mb-0 font-weight-bold text-success">
+                            @(summary.YearRankOfClass > 0 ? "#" + summary.YearRankOfClass : "—")
                         </h6>
                     </div>
                 </div>
 
-                <div class="col-md-4 mb-2">
+                <div class="col-md-3 mb-2">
                     <div class="bg-white rounded shadow-sm p-2">
-                        <small class="text-muted d-block">Annual Rank</small>
-                        <h6 class="mb-0 font-weight-bold text-success">
-                            #@yearlySummary.RankOfClass
+                        <small class="text-muted d-block">Batch Rank</small>
+                        <h6 class="mb-0 font-weight-bold text-info">
+                            @(summary.YearRankOfBatch > 0 ? "#" + summary.YearRankOfBatch : "—")
                         </h6>
                     </div>
                 </div>
@@ -127,9 +130,7 @@
 @section Scripts {
     <link href="~/content/css/aims.css" rel="stylesheet" />
 
-
     <script>
-
            function printTranscript() {
             window.print();
         }

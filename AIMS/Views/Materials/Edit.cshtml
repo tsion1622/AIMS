@@ -1,0 +1,80 @@
+@model AIMS.ViewModels.MaterialFormViewModel
+@{
+    ViewData["Title"] = "Edit Material";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h5 class="font-weight-bold mb-0"><i class="icon-pencil mr-2 text-warning"></i>Edit Course Material</h5>
+            </div>
+            <div class="card-body px-4 pb-4">
+                <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="form-group">
+                        <label asp-for="MaterialTypeId" class="font-weight-semibold"></label>
+                        <select asp-for="MaterialTypeId" asp-items="Model.MaterialTypes" class="form-control"></select>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Title" class="font-weight-semibold"></label>
+                        <input asp-for="Title" class="form-control" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Description" class="font-weight-semibold"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(Model.ExistingFileName))
+                    {
+                        <div class="alert alert-light border mb-3">
+                            <strong>Current file:</strong> @Model.ExistingFileName
+                            <span class="text-muted small">(@FormatFileSize(Model.ExistingFileSize))</span>
+                        </div>
+                    }
+
+                    <div class="form-group">
+                        <label asp-for="UploadFile" class="font-weight-semibold"></label>
+                        <div class="custom-file">
+                            <input asp-for="UploadFile" type="file" class="custom-file-input" id="uploadFile" />
+                            <label class="custom-file-label" for="uploadFile">Replace file (optional)</label>
+                        </div>
+                        <small class="text-muted">Leave empty to keep the existing file.</small>
+                    </div>
+
+                    <div class="d-flex">
+                        <button type="submit" class="btn btn-warning rounded-pill px-4 font-weight-bold text-white">
+                            <i class="icon-checkmark3 mr-1"></i> Save Changes
+                        </button>
+                        <a href="@Url.Action("Index")" class="btn btn-light rounded-pill px-4 ml-2">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    string FormatFileSize(long bytes)
+    {
+        if (bytes < 1024) return $"{bytes} B";
+        if (bytes < 1024 * 1024) return $"{bytes / 1024.0:0.#} KB";
+        return $"{bytes / (1024.0 * 1024.0):0.#} MB";
+    }
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $('.custom-file-input').on('change', function() {
+            var fileName = $(this).val().split('\\').pop();
+            $(this).next('.custom-file-label').html(fileName || 'Replace file (optional)');
+        });
+    </script>
+}

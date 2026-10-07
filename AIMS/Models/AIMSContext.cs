@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 
@@ -115,6 +115,8 @@ public partial class AIMSContext : DbContext
 
     public virtual DbSet<EmployementType> EmployementTypes { get; set; }
 
+    public virtual DbSet<FileType> FileTypes { get; set; }
+
     public virtual DbSet<FeeType> FeeTypes { get; set; }
 
     public virtual DbSet<FeeTypeDetail> FeeTypeDetails { get; set; }
@@ -148,6 +150,12 @@ public partial class AIMSContext : DbContext
     public virtual DbSet<License> Licenses { get; set; }
 
     public virtual DbSet<MaritalStatus> MaritalStatuses { get; set; }
+
+    public virtual DbSet<Material> Materials { get; set; }
+
+    public virtual DbSet<MaterialType> MaterialTypes { get; set; }
+
+    public virtual DbSet<MaterialsFile> MaterialsFiles { get; set; }
 
     public virtual DbSet<Menu> Menus { get; set; }
 
@@ -229,6 +237,8 @@ public partial class AIMSContext : DbContext
 
     public virtual DbSet<StudentImage> StudentImages { get; set; }
 
+    public virtual DbSet<StudentMessage> StudentMessages { get; set; }
+
     public virtual DbSet<StudentPayment> StudentPayments { get; set; }
 
     public virtual DbSet<StudentPaymentApproval> StudentPaymentApprovals { get; set; }
@@ -242,6 +252,8 @@ public partial class AIMSContext : DbContext
     public virtual DbSet<StudentSponsor> StudentSponsors { get; set; }
 
     public virtual DbSet<StudentStatus> StudentStatuses { get; set; }
+
+    public virtual DbSet<StudentTraining> StudentTrainings { get; set; }
 
     public virtual DbSet<StudentYearMark> StudentYearMarks { get; set; }
 
@@ -796,6 +808,12 @@ public partial class AIMSContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
         });
 
+        modelBuilder.Entity<FileType>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__FileType__3214EC077DE5CAC6");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
         modelBuilder.Entity<FeeType>(entity =>
         {
             entity.Property(e => e.IsActive).HasDefaultValue(true);
@@ -961,6 +979,35 @@ public partial class AIMSContext : DbContext
         modelBuilder.Entity<License>(entity =>
         {
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
+        modelBuilder.Entity<Material>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__Material__3214EC07B57160A8");
+            entity.Property(e => e.CreatedDate).HasDefaultValueSql("(getdate())");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.HasOne(d => d.MaterialType).WithMany(p => p.Materials)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Materials_MaterialTypes");
+        });
+
+        modelBuilder.Entity<MaterialType>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__Material__3214EC07211368FA");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
+        modelBuilder.Entity<MaterialsFile>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__Material__3214EC07D7B5FC8C");
+            entity.Property(e => e.CreatedDate).HasDefaultValueSql("(getdate())");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.HasOne(d => d.FileType).WithMany(p => p.MaterialsFiles)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_MaterialsFiles_FileTypes");
+            entity.HasOne(d => d.Material).WithMany(p => p.MaterialsFiles)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_MaterialsFiles_Materials");
         });
 
         modelBuilder.Entity<MaritalStatus>(entity =>
@@ -1338,6 +1385,13 @@ public partial class AIMSContext : DbContext
                 .HasConstraintName("FK_StudentGrade_Subjects");
         });
 
+        modelBuilder.Entity<StudentMessage>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__StudentM__3214EC0799246CAF");
+            entity.Property(e => e.CreatedDate).HasDefaultValueSql("(getdate())");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
         modelBuilder.Entity<StudentImage>(entity =>
         {
             entity.Property(e => e.IsActive).HasDefaultValue(true);
@@ -1437,6 +1491,13 @@ public partial class AIMSContext : DbContext
             entity.HasOne(d => d.StudentScholarship).WithMany(p => p.StudentSponsors)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_StudentSponsors_StudentScholarships");
+        });
+
+        modelBuilder.Entity<StudentTraining>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__StudentT__3214EC077E8081C2");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.RegisteredDate).HasDefaultValueSql("(getdate())");
         });
 
         modelBuilder.Entity<StudentStatus>(entity =>

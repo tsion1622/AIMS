@@ -1,69 +1,396 @@
-﻿@using Insya.Localization
+@using Insya.Localization
 @model AIMS.Models.Assessment
 @{
-    ViewData["Title"] = "Assessment - Details";
+    ViewData["Title"] = "Assessment Details";
 }
-<div class="card">
-    <div class="card-header bg-light header-elements-inline py-2">
-        <h5 class="card-title">@ViewData["Title"]</h5>
-        <a href="@Url.Action("Active", "Allocations")" class="btn btn-outline-info btn-sm">
-            <i class="icon-arrow-left13"></i> @Localization.Get("Back To List")
-        </a>
-    </div>
-    <div class="card-body p-0">
-        <div class="row">
-            <div class="col-md-6">
-                <table class="table table-xs">
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.Name)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.Name)
-                        </th>
-                    </tr>
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.Weight)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.Weight)
-                        </th>
-                    </tr>
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.IsActive)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.IsActive)
-                        </th>
-                    </tr>
-                  
-                </table>
+
+<link href="~/content/css/aims.css" rel="stylesheet" />
+
+<style>
+    .assessment-container {
+        max-width: 1100px;
+        margin: 0 auto;
+    }
+    .assessment-card {
+        border: none;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        background: #fff;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+    .gradient-header {
+        background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+        padding: 2.25rem 2rem;
+        color: #fff;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .header-title-section h2 {
+        font-size: 1.75rem;
+        font-weight: 800;
+        margin: 0;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        color: #fff;
+    }
+    .header-title-section p {
+        margin: 0.35rem 0 0 0;
+        font-size: 0.95rem;
+        opacity: 0.9;
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.9);
+    }
+    .detail-section {
+        padding: 2.25rem 2rem;
+        background: #fdfdfd;
+    }
+    .section-block-title {
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 1.25rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #f1f5f9;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .section-block-title i {
+        color: #3b82f6;
+    }
+    .detail-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2.5rem;
+    }
+    .info-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 1.25rem 1.5rem;
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        align-items: center;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.01);
+    }
+    .info-card:hover {
+        border-color: #3b82f6;
+        box-shadow: 0 8px 20px rgba(59, 130, 246, 0.08);
+        transform: translateY(-2px);
+    }
+    .info-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 12px;
+        background: rgba(59, 130, 246, 0.08);
+        color: #2563eb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.6rem;
+        margin-right: 1.25rem;
+        flex-shrink: 0;
+        transition: all 0.25s ease;
+    }
+    .info-card:hover .info-icon {
+        transform: scale(1.05);
+    }
+    .info-icon.success {
+        background: rgba(34, 197, 94, 0.08);
+        color: #16a34a;
+    }
+    .info-icon.warning {
+        background: rgba(245, 158, 11, 0.08);
+        color: #d97706;
+    }
+    .info-icon.danger {
+        background: rgba(239, 68, 68, 0.08);
+        color: #dc2626;
+    }
+    .info-icon.purple {
+        background: rgba(147, 51, 234, 0.08);
+        color: #9333ea;
+    }
+    .info-icon.teal {
+        background: rgba(13, 148, 136, 0.08);
+        color: #0d9488;
+    }
+    .info-content {
+        flex-grow: 1;
+    }
+    .info-title {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        font-weight: 700;
+        color: #64748b;
+        margin-bottom: 0.35rem;
+    }
+    .info-desc {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.35rem 0.85rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    .status-badge.active {
+        background-color: #dcfce7;
+        color: #15803d;
+        border: 1px solid #bbf7d0;
+    }
+    .status-badge.active::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #22c55e;
+        margin-right: 6px;
+        box-shadow: 0 0 8px #22c55e;
+    }
+    .status-badge.inactive {
+        background-color: #fee2e2;
+        color: #b91c1c;
+        border: 1px solid #fecaca;
+    }
+    .status-badge.inactive::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #ef4444;
+        margin-right: 6px;
+    }
+    .card-footer-modern {
+        background: #f8fafc;
+        border-top: 1px solid #e2e8f0;
+        padding: 1.5rem 2rem;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 1rem;
+    }
+    .btn-action-modern {
+        font-weight: 700;
+        font-size: 0.9rem;
+        padding: 0.65rem 1.5rem;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.2s ease;
+    }
+    .btn-action-modern:hover {
+        transform: translateY(-1px);
+        text-decoration: none;
+    }
+    .btn-light-secondary {
+        background: #f1f5f9;
+        color: #475569;
+        border: 1px solid #e2e8f0;
+    }
+    .btn-light-secondary:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+    .btn-edit-primary {
+        background: #2563eb;
+        color: #fff;
+        border: 1px solid #2563eb;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+    }
+    .btn-edit-primary:hover {
+        background: #1d4ed8;
+        border-color: #1d4ed8;
+        color: #fff;
+        box-shadow: 0 4px 15px rgba(37, 99, 235, 0.25);
+    }
+</style>
+
+<div class="assessment-container">
+    <div class="assessment-card">
+        <!-- Premium Gradient Header -->
+        <div class="gradient-header">
+            <div class="header-title-section">
+                <h2>
+                    <i class="icon-clipboard3"></i> @ViewData["Title"]
+                </h2>
+                <p>Detailed overview of the assigned course assessment configuration</p>
+            </div>
+            <div>
+                <a href="@Url.Action("Active", "Allocations")" class="btn btn-action-modern btn-light-secondary btn-sm" style="color: #fff; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 0.5rem 1.25rem;">
+                    <i class="icon-arrow-left13"></i> Instructor Allocations
+                </a>
+            </div>
+        </div>
+
+        <div class="detail-section">
+            <!-- Part 1: Assessment Info -->
+            <div class="section-block-title">
+                <i class="icon-file-text2"></i> Assessment Settings
+            </div>
+            <div class="detail-grid">
+                <div class="info-card">
+                    <div class="info-icon">
+                        <i class="icon-bookmark"></i>
+                    </div>
+                    <div class="info-content">
+                        <div class="info-title">@Html.DisplayNameFor(model => model.Name)</div>
+                        <div class="info-desc">@Html.DisplayFor(model => model.Name)</div>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-icon purple">
+                        <i class="icon-stack"></i>
+                    </div>
+                    <div class="info-content">
+                        <div class="info-title">@Html.DisplayNameFor(model => model.AssessmentType)</div>
+                        <div class="info-desc">@Html.DisplayFor(model => model.AssessmentType.Name)</div>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-icon warning">
+                        <i class="icon-pie-chart"></i>
+                    </div>
+                    <div class="info-content">
+                        <div class="info-title">@Html.DisplayNameFor(model => model.Weight)</div>
+                        <div class="info-desc">@Html.DisplayFor(model => model.Weight)%</div>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-icon @(Model.IsActive ? "success" : "danger")">
+                        <i class="@(Model.IsActive ? "icon-checkmark3" : "icon-cross2")"></i>
+                    </div>
+                    <div class="info-content">
+                        <div class="info-title">Status</div>
+                        <div class="info-desc">
+                            <span class="status-badge @(Model.IsActive ? "active" : "inactive")">
+                                @(Model.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <div class="col-md-6">
-                <table class="table table-xs">
-                  
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.Allocation)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.Allocation.Id)
-                        </th>
-                    </tr>
-                    <tr>
-                        <td>
-                            @Html.DisplayNameFor(model => model.AssessmentType)
-                        </td>
-                        <th>
-                            @Html.DisplayFor(model => model.AssessmentType.Name)
-                        </th>
-                    </tr>
-                </table>
+            <!-- Part 2: Allocation Info -->
+            <div class="section-block-title">
+                <i class="icon-graduation"></i> Academic & Allocation Context
             </div>
+            <div class="detail-grid">
+                <div class="info-card">
+                    <div class="info-icon teal">
+                        <i class="icon-book"></i>
+                    </div>
+                    <div class="info-content">
+                        <div class="info-title">Subject / Course</div>
+                        <div class="info-desc">
+                            @(Model.Allocation?.Subject != null ? Model.Allocation.Subject.Name : "N/A")
+                        </div>
+                    </div>
+                </div>
 
+                <div class="info-card">
+                    <div class="info-icon">
+                        <i class="icon-users4"></i>
+                    </div>
+                    <div class="info-content">
+                        <div class="info-title">Grade & Stream</div>
+                        <div class="info-desc">
+                            @if (Model.Allocation?.Batch?.GradeLevel != null && Model.Allocation?.Batch?.Steam != null)
+                            {
+                                <span>@Model.Allocation.Batch.GradeLevel.Name - @Model.Allocation.Batch.Steam.Name</span>
+                            }
+                            else
+                            {
+                                <span>N/A</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-icon warning">
+                        <i class="icon-grid"></i>
+                    </div>
+                    <div class="info-content">
+                        <div class="info-title">Section</div>
+                        <div class="info-desc">
+                            @(Model.Allocation?.Section != null ? Model.Allocation.Section.Section : "N/A")
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-icon purple">
+                        <i class="icon-calendar3"></i>
+                    </div>
+                    <div class="info-content">
+                        <div class="info-title">Semester & Academic Year</div>
+                        <div class="info-desc">
+                            @if (Model.Allocation?.Semester != null && Model.Allocation?.Batch?.AcademicYear != null)
+                            {
+                                <span>@Model.Allocation.Semester.Name (@Model.Allocation.Batch.AcademicYear.Name)</span>
+                            }
+                            else
+                            {
+                                <span>N/A</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-icon">
+                        <i class="icon-user"></i>
+                    </div>
+                    <div class="info-content">
+                        <div class="info-title">Assigned Instructor</div>
+                        <div class="info-desc">
+                            @(Model.Allocation?.User != null ? Model.Allocation.User.FullName : "N/A")
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-icon teal">
+                        <i class="icon-hash"></i>
+                    </div>
+                    <div class="info-content">
+                        <div class="info-title">Allocation ID</div>
+                        <div class="info-desc">
+                            #@(Model.AllocationId)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Premium Modern Footer Action Buttons -->
+        <div class="card-footer-modern">
+            <a href="@Url.Action("Index", "Assessments", new { id = Model.AllocationId })" class="btn btn-action-modern btn-light-secondary">
+                <i class="icon-arrow-left13"></i> Back to Assessments
+            </a>
+            <a href="@Url.Action("Edit", "Assessments", new { id = Model.Id })" class="btn btn-action-modern btn-edit-primary">
+                <i class="icon-pencil7"></i> Edit Configuration
+            </a>
         </div>
     </div>
 </div>

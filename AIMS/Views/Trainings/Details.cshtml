@@ -1,4 +1,4 @@
-﻿@model AIMS.Models.Training
+@model AIMS.Models.Training
 @{
     ViewData["Title"] = "Training - Details";
 }
@@ -19,6 +19,25 @@
                         </td>
                         <th>
                             @Html.DisplayFor(model => model.Name)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.Description)
+                        </td>
+                        <th>
+                            @Html.DisplayFor(model => model.Description)
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            @Html.DisplayNameFor(model => model.ExternalLink)
+                        </td>
+                        <th>
+                            @if(!string.IsNullOrEmpty(Model.ExternalLink))
+                            {
+                                <a href="@Model.ExternalLink" target="_blank">@Model.ExternalLink</a>
+                            }
                         </th>
                     </tr>
                     <tr>

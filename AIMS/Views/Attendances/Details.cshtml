@@ -1,0 +1,28 @@
+@* @model AIMS.Models.AttendanceSession
+
+@{
+    var studentBatches = ViewBag.StudentBatches as List<AIMS.Models.StudentBatch>;
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header">
+        <h5>Attendance Details - @Model.SessionDate.ToString("yyyy-MM-dd")</h5>
+        <div class="text-muted small">@Model.InstructionAllocation?.Subject?.Name</div>
+    </div>
+    <div class="card-body">
+        <table class="table table-sm">
+            <thead><tr><th>Student</th><th>Present</th></tr></thead>
+            <tbody>
+            @foreach (var rec in Model.AttendanceRecords)
+            {
+                var sb = studentBatches?.FirstOrDefault(x => x.Id == rec.StudentBatchId);
+                <tr>
+                    <td>@sb?.Student?.FullName</td>
+                    <td>@(rec.Present ? "Yes" : "No")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+   
+</div> *@

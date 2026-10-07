@@ -1,0 +1,118 @@
+@model AIMS.LoginViewModel
+@{
+    ViewData["Title"] = "Student Portal Login";
+    Layout = "_Front";
+}
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --bg-navy: #072241;
+        --accent-gold: #D4AF37;
+        --muted-gray: #9AA4B2;
+        --input-radius: 12px;
+    }
+
+    body { background-color: var(--bg-navy); }
+
+    .student-login-hero {
+        min-height: calc(100vh - 72px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 48px 24px;
+        background: linear-gradient(135deg, rgba(7, 34, 65, 0.92) 0%, rgba(10, 9, 50, 0.85) 100%),
+                    url('/images/school-hero.jpg') center/cover no-repeat;
+        color: #fff;
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 420px;
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(15px);
+        padding: 40px;
+        border-radius: 24px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4);
+    }
+
+    .form-label {
+        font-size: 0.75rem;
+        color: var(--accent-gold);
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        font-weight: 700;
+    }
+
+    .glass-input {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 14px 16px;
+        border-radius: var(--input-radius);
+        color: #fff;
+        width: 100%;
+    }
+
+    .glass-input:focus {
+        border-color: var(--accent-gold);
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
+    }
+
+    .btn-student {
+        width: 100%;
+        padding: 14px;
+        background: linear-gradient(90deg, #D4AF37, #B78F2D);
+        color: #072241;
+        border: none;
+        border-radius: var(--input-radius);
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .link-back {
+        color: var(--muted-gray);
+        font-size: 0.9rem;
+    }
+
+    .link-back:hover { color: #fff; }
+</style>
+
+<div class="student-login-hero">
+    <div class="login-card">
+        <div class="text-center mb-4">
+            <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width:70px;height:70px;background:rgba(212,175,55,0.15);border:2px solid var(--accent-gold);">
+                <i class="icon-graduation2 icon-2x" style="color:var(--accent-gold);"></i>
+            </div>
+            <h2 style="font-family:'Space Grotesk',sans-serif;font-weight:700;">Student Portal</h2>
+            <p class="text-muted mb-0" style="font-size:0.85rem;letter-spacing:2px;">SIGN IN WITH YOUR CREDENTIALS</p>
+        </div>
+
+        <form asp-action="LogIn" asp-controller="StudentPortal" method="post">
+            <div class="form-group mb-3">
+                <label class="form-label" for="UserName">Username</label>
+                @Html.TextBoxFor(m => m.UserName, new { @class = "glass-input", @placeholder = "Your username", @autocomplete = "username" })
+                @Html.ValidationMessageFor(m => m.UserName, "", new { @class = "text-warning small" })
+            </div>
+
+            <div class="form-group mb-4">
+                <label class="form-label" for="Password">Password</label>
+                @Html.PasswordFor(m => m.Password, new { @class = "glass-input", @placeholder = "6-digit password", @autocomplete = "current-password" })
+                @Html.ValidationMessageFor(m => m.Password, "", new { @class = "text-warning small" })
+            </div>
+
+            <button type="submit" class="btn-student mb-3">Sign In</button>
+
+            <div class="text-center">
+                <a href="@Url.Action("Index", "Home")" class="link-back">
+                    <i class="icon-arrow-left8 mr-1"></i> Back to Home
+                </a>
+                <span class="text-muted mx-2">|</span>
+                <a href="@Url.Action("LogIn", "Home")" class="link-back">Staff Login</a>
+            </div>
+        </form>
+    </div>
+</div>

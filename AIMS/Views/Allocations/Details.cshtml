@@ -1,4 +1,4 @@
-﻿@using Insya.Localization
+@using Insya.Localization
 @model AIMS.Models.InstructorAllocation
 
 @{
@@ -13,7 +13,10 @@
             <a href="/Allocations/Active" class="btn btn-info mr-1 legitRipple">
                 <span class="icon-arrow-left16"></span> <span class="hidden-xs">backtolist</span>
             </a>
-        </div> 
+            <a href="@Url.Action("Index", "Attendance", new { id = Model.Id })" class="btn btn-primary mr-1 legitRipple">
+                <span class="icon-calendar22"></span> <span class="hidden-xs">@Localization.Get("Attendance")</span>
+            </a>
+        </div>
     </div>
 
     <div class="card-body p-0">
@@ -77,6 +80,14 @@
     </div>
 
     <div class="card-footer text-end">
-     
+        <a href="@Url.Action("Index", "Attendance", new { id = Model.Id })" class="btn btn-primary mr-1">
+            <i class="icon-calendar22 mr-1"></i>@Localization.Get("Take Attendance")
+        </a>
+        <a href="@Url.Action("History", "Attendance", new { id = Model.Id })" class="btn btn-outline-success mr-1">
+            <i class="icon-stats-bars2 mr-1"></i>@Localization.Get("Attendance Report")
+        </a>
+        <a href="@Url.Action("DailySheet", "Attendance", new { id = Model.Id })" class="btn btn-outline-secondary">
+            <i class="icon-table2 mr-1"></i>@Localization.Get("Daily Sheet")
+        </a>
     </div>
 </div>

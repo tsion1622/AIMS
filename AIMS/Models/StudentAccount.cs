@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
@@ -8,12 +8,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AIMS.Models;
 
-[Keyless]
 public partial class StudentAccount
 {
     [DisplayName("Id")]
     public int Id { get; set; }
 
+    [Key]
     [DisplayName("Student")]
     public int StudentId { get; set; }
 

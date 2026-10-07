@@ -71,6 +71,8 @@
                         <th>ID Number</th>
                         <th>Gender</th>
                         <th>DOB</th>
+                        <th>Avg Mark</th>
+                        <th>Status</th>
                         <th>Promotion Status</th>
                         <th class="text-center nosort" style="width:100px;">Actions</th>
                     </tr>
@@ -100,15 +102,6 @@
                         <label class="form-label">Select Next Batch</label>
                         <select class="form-control" id="nextBatch">
                             <option value="">-- Select Batch --</option>
-                            @if (ViewBag.NextBatches != null)
-                            {
-                                foreach (var b in ViewBag.NextBatches)
-                                {
-                                    <option value="@b.Id" data-stream="@b.Stream" data-year="@b.AcademicYear">
-                                        @b.AcademicYear – @b.GradeLevel – @b.Stream
-                                    </option>
-                                }
-                            }
                         </select>
                     </div>
                 </div>
@@ -142,8 +135,6 @@
         </div>
     </div>
 </div>
-
-
 
 @section Scripts {
     <partial name="js/_datatables" />
@@ -181,6 +172,36 @@
                     { data: "idNumber", name: "IdNumber" },
                     { data: "sex", name: "Sex", visible: false },
                     { data: "dateOfBirth", name: "DateOfBirth" },
+                    { 
+                        data: "average", 
+                        name: "Average",
+                        render: function(data) {
+                            return `<span class="font-weight-bold">${data ?? 0}</span>`;
+                        }
+                    },
+                    { 
+                        data: "academicStatus", 
+                        name: "AcademicStatus",
+                        render: function(data, type, row) {
+                            if (row.isFailed) {
+                                return `<span class="badge badge-danger" style="font-size: 0.7rem; padding: 4px 10px; border-radius: 20px; font-weight: 700; text-transform: uppercase;">
+                                            <i class="icon-cancel-circle2 mr-1"></i> ${data}
+                                        </span>`;
+                            } else if (data === "Incomplete") {
+                                return `<span class="badge badge-warning" style="font-size: 0.7rem; padding: 4px 10px; border-radius: 20px; font-weight: 700; text-transform: uppercase;">
+                                            <i class="icon-notification2 mr-1"></i> ${data}
+                                        </span>`;
+                            } else if (data === "Passed" || data === "Promoted") {
+                                return `<span class="badge badge-success" style="font-size: 0.7rem; padding: 4px 10px; border-radius: 20px; font-weight: 700; text-transform: uppercase;">
+                                            <i class="icon-checkmark4 mr-1"></i> ${data}
+                                        </span>`;
+                            } else {
+                                return `<span class="badge badge-secondary" style="font-size: 0.7rem; padding: 4px 10px; border-radius: 20px; font-weight: 700; text-transform: uppercase;">
+                                            <i class="icon-help mr-1"></i> ${data}
+                                        </span>`;
+                            }
+                        }
+                    },
                     {
                         data: "isRegisteredNext",
                         className: "text-center",
@@ -189,9 +210,16 @@
                                 return `<span class="badge badge-success badge-reg">
                                             <i class="icon-checkmark3 mr-1"></i> Registered
                                         </span>`;
+                            } else if (!row.canRegister) {
+                                return `<span class="badge badge-warning badge-reg">
+                                            <i class="icon-notification2 mr-1"></i> Incomplete Grades
+                                        </span>`;
                             } else {
-                                return `<button type="button" class="btn btn-outline-primary btn-xs font-weight-bold" onclick="openRegisterModal(${row.id})">
-                                            <i class="icon-forward mr-1"></i> Register
+                                const btnClass = row.isFailed ? "btn-outline-warning" : "btn-outline-primary";
+                                const btnText = row.isFailed ? "Register (Repeat)" : "Register (Promote)";
+                                const btnIcon = row.isFailed ? "icon-spinner11" : "icon-forward";
+                                return `<button type="button" class="btn ${btnClass} btn-xs font-weight-bold" onclick="openRegisterModal(${row.id})">
+                                            <i class="${btnIcon} mr-1"></i> ${btnText}
                                         </button>`;
                             }
                         }
@@ -219,74 +247,102 @@
 
          function openRegisterModal(studentId) {
             $('#regStudentId').val(studentId);
-            $('#nextBatch').val('');
-            $('#nextSection').val('');
+            $('#nextBatch').val('').empty().append('<option value="">Loading...</option>');
+            $('#nextSection').val('').empty().append('<option value="">-- Select Section --</option>');
+            $('#regSummaryLabel').text('Loading student details...');
             $('#regSummary').val('');
             $('#alreadyRegistered').addClass('d-none');
 
-            const nextSections = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.NextSections ?? new List<object>()));
-
-            
-            const nextGrade = '@ViewBag.NextGradeName';
-            $('#nextGrade').val(nextGrade);
-
-            $('#nextBatch').off('change').on('change', function () {
-                const batchId = $(this).val();
-
-                const sectionsForBatch = nextSections.filter(s => s.BatchId == batchId);
-
-                $('#nextSection').empty().append('<option value="">-- Select Section --</option>');
-                sectionsForBatch.forEach(s => {
-                    $('#nextSection').append(`<option value="${s.Id}">${s.Section}</option>`);
-                });
-
-                updateSummary();
-            });
-
-            $('#nextSection').off('change').on('change', updateSummary);
-
-            function updateSummary() {
-                const batchSelected = $('#nextBatch').find(':selected');
-                const sectionSelected = $('#nextSection').find(':selected');
-
-                const grade = $('#nextGrade').val() || '';
-                const stream = batchSelected.data('stream') || '';
-                const year = batchSelected.data('year') || '';
-                const section = sectionSelected.text() || '';
-
-                const summary = grade && stream && year && section
-                        ? `${year} – ${grade} – Stream ${stream} – section ${section}`
-                        : 'Please select a batch and section...';
-
-                $('#regSummaryLabel').text(summary);
-                $('#regSummary').val(summary);
-            }
-
-            $('#registerModal').modal('show');
-        }
-
-
-         function confirmRegister() {
-            const studentId = $('#regStudentId').val();
-            const batchId = $('#nextBatch').val();
-            const sectionId = $('#nextSection').val();
-
-            if (!batchId || !sectionId) {
-                alert("Please select both batch and section.");
-                return;
-            }
-
-            $.post('/Students/RegisterToNextGrade', { studentId, batchId, sectionId }, function (res) {
+            // Fetch student-specific registration info
+            $.post('/Students/GetNextRegistrationInfo', { studentId: studentId }, function(res) {
                 if (res.success) {
-                    $('#registerModal').modal('hide');
-                    $('.datatable-init').DataTable().ajax.reload(null, false);
-                    alert(res.message);
+                    // Update Modal Header & Labels
+                    const modalTitle = res.isFailed 
+                        ? '<i class="icon-spinner11 mr-2 text-warning"></i>Register Repeating Student'
+                        : '<i class="icon-forward mr-2 text-primary"></i>Promote Student';
+                    $('#registerModal .modal-title').html(modalTitle);
+                    
+                    const btnText = res.isFailed 
+                        ? 'Confirm Repeat Registration <i class="icon-paperplane ml-2"></i>'
+                        : 'Confirm Promotion <i class="icon-paperplane ml-2"></i>';
+                    $('#registerModal button[onclick="confirmRegister()"]').html(btnText);
+
+                    $('#nextGrade').val(res.gradeName);
+                    
+                    // Populate Batches dropdown
+                    $('#nextBatch').empty().append('<option value="">-- Select Batch --</option>');
+                    res.batches.forEach(b => {
+                        $('#nextBatch').append(`<option value="${b.Id}" data-stream="${b.Stream}" data-year="${b.AcademicYear}">${b.AcademicYear} – ${b.GradeLevel} – ${b.Stream}</option>`);
+                    });
+
+                    // Set up dynamic Section loading on Batch change
+                    $('#nextBatch').off('change').on('change', function () {
+                        const batchId = $(this).val();
+                        const sectionsForBatch = res.sections.filter(s => s.BatchId == batchId);
+
+                        $('#nextSection').empty().append('<option value="">-- Select Section --</option>');
+                        sectionsForBatch.forEach(s => {
+                            $('#nextSection').append(`<option value="${s.Id}">${s.Section}</option>`);
+                        });
+
+                        updateSummary();
+                    });
+
+                    $('#nextSection').off('change').on('change', updateSummary);
+
+                    if (res.alreadyRegistered) {
+                        $('#alreadyRegistered').removeClass('d-none').html(`<i class="icon-warning22 mr-2"></i> Student is already registered in this grade level.`);
+                    } else {
+                        $('#alreadyRegistered').addClass('d-none');
+                    }
+
+                    function updateSummary() {
+                        const batchSelected = $('#nextBatch').find(':selected');
+                        const sectionSelected = $('#nextSection').find(':selected');
+
+                        const grade = $('#nextGrade').val() || '';
+                        const stream = batchSelected.data('stream') || '';
+                        const year = batchSelected.data('year') || '';
+                        const section = sectionSelected.text() || '';
+
+                        const summary = grade && stream && year && section
+                                ? `${year} – ${grade} – Stream ${stream} – section ${section}`
+                                : 'Please select a batch and section...';
+
+                        $('#regSummaryLabel').text(summary);
+                        $('#regSummary').val(summary);
+                    }
+
+                    updateSummary();
+
                 } else {
-                    alert(res.message);
+                    alert(res.message || "Failed to load registration info.");
+                    $('#registerModal').modal('hide');
                 }
             });
-        }
 
-            </script>
+            $('#registerModal').modal('show');
+         }
 
+         function confirmRegister() {
+             const studentId = $('#regStudentId').val();
+             const batchId = $('#nextBatch').val();
+             const sectionId = $('#nextSection').val();
+
+             if (!batchId || !sectionId) {
+                 alert("Please select both batch and section.");
+                 return;
+             }
+
+             $.post('/Students/RegisterToNextGrade', { studentId, batchId, sectionId }, function (res) {
+                 if (res.success) {
+                     $('#registerModal').modal('hide');
+                     $('.datatable-init').DataTable().ajax.reload(null, false);
+                     alert(res.message);
+                 } else {
+                     alert(res.message);
+                 }
+             });
+         }
+     </script>
 }

@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Linq;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.Controllers;
 
@@ -36,25 +38,41 @@ public class AccessFilters : IActionFilter
             controller.ViewData.Add("pageName", controllerName);
         }
 
-        if (context.HttpContext.Session.GetInt32("UserId") == null)
+        var userId = context.HttpContext.Session.GetInt32("UserId");
+        var studentId = context.HttpContext.Session.GetInt32("StudentId");
+        string actionControllerPer = controllerName.ToLower() + "_" + actionName.ToLower();
+
+        string[] publicExceptions =
         {
-            string[] exceptions = {
-                "home_login",
-                "home_forgotPassword",
-                "users_login",
-                 "home_index",
-            };
-            string actionControllerPer = controllerName.ToLower() + "_" + actionName.ToLower();
-            if (exceptions.Any(s => s.ToLower() == actionControllerPer))
+            "home_login",
+            "home_forgotpassword",
+            "users_login",
+            "home_index",
+            "studentportal_login",
+            "studentportal_logout",
+        };
+
+        if (studentId != null && userId == null)
+        {
+            if (controllerName.Equals("StudentPortal", StringComparison.OrdinalIgnoreCase)
+                || publicExceptions.Contains(actionControllerPer))
             {
                 return;
             }
-            else
+
+            context.Result = new RedirectResult("~/StudentPortal/Index");
+            return;
+        }
+
+        if (userId == null)
+        {
+            if (publicExceptions.Contains(actionControllerPer))
             {
-                //context.Result = new RedirectResult("~/Home/LogIn");
-                context.Result = new RedirectResult("~/Home/Index");
                 return;
             }
+
+            context.Result = new RedirectResult("~/Home/Index");
+            return;
         }
 
         if (context.Filters.Any(x => x.GetType() == typeof(Microsoft.AspNetCore.Mvc.Authorization.AllowAnonymousFilter)))

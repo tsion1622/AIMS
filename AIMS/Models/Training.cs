@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
@@ -17,6 +17,12 @@ public partial class Training
     [Required]
     [DisplayName("Name")]
     public string Name { get; set; }
+
+    [DisplayName("Description")]
+    public string Description { get; set; }
+
+    [DisplayName("External Link")]
+    public string ExternalLink { get; set; }
 
     [DisplayName("Is Active")]
     public bool IsActive { get; set; }

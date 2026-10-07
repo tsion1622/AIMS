@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -95,7 +95,7 @@ namespace AIMS.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,Name,IsActive")] Training training)
+        public async Task<IActionResult> Create([Bind("Id,Name,Description,ExternalLink,IsActive")] Training training)
         {
             if (ModelState.IsValid)
             {
@@ -128,7 +128,7 @@ namespace AIMS.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,IsActive")] Training training)
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Description,ExternalLink,IsActive")] Training training)
         {
             if (id != training.Id)
             {

@@ -1,4 +1,4 @@
-﻿using AIMS.Utilities;
+using AIMS.Utilities;
 using ExcelDataReader;
 using Newtonsoft.Json;
 using System.Data;
@@ -163,25 +163,57 @@ namespace AIMS.Models
             _context.SaveChanges();
         }
 
-        public bool IsStudentIdExist(string idNumber) =>
-            _context.Students.Any(x => x.IdNumber.Trim().ToLower()== idNumber.Trim().ToLower() && !x.IsDeleted);
+        public bool IsStudentIdExist(string idNumber)
+        {
+            if (string.IsNullOrWhiteSpace(idNumber))
+                return false;
 
-        public bool IsStudentExist(string firstName, string middleName, string lastName) =>
-            _context.Students.Any(x =>
-                x.FirstName.Trim().ToLower()==firstName.Trim().ToLower() &&
-                x.MiddleName.Trim().ToLower()==middleName.Trim().ToLower() &&
-                x.LastName.Trim().ToLower()==lastName.Trim().ToLower() &&
+            idNumber = idNumber.Trim().ToLower();
+            return _context.Students.Any(x =>
+                x.IdNumber != null &&
+                x.IdNumber.Trim().ToLower() == idNumber &&
                 !x.IsDeleted);
+        }
 
-        public bool IsStudentIdExist(int id,string idNumber) =>
-            _context.Students.Any(x =>x.Id!=id && x.IdNumber.Trim().ToLower() == idNumber.Trim().ToLower() && !x.IsDeleted);
+        public bool IsStudentExist(string firstName, string middleName, string lastName)
+        {
+            firstName = (firstName ?? "").Trim().ToLower();
+            middleName = (middleName ?? "").Trim().ToLower();
+            lastName = (lastName ?? "").Trim().ToLower();
 
-        public bool IsStudentExist(int id,string firstName, string middleName, string lastName) =>
-            _context.Students.Any(x => x.Id != id &&
-                x.FirstName.Trim().ToLower() == firstName.Trim().ToLower() &&
-                x.MiddleName.Trim().ToLower() == middleName.Trim().ToLower() &&
-                x.LastName.Trim().ToLower() == lastName.Trim().ToLower() &&
+            return _context.Students.Any(x =>
+                x.FirstName != null && x.FirstName.Trim().ToLower() == firstName &&
+                x.MiddleName != null && x.MiddleName.Trim().ToLower() == middleName &&
+                (lastName == "" ? (x.LastName == null || x.LastName == "") : x.LastName != null && x.LastName.Trim().ToLower() == lastName) &&
                 !x.IsDeleted);
+        }
+
+        public bool IsStudentIdExist(int id, string idNumber)
+        {
+            if (string.IsNullOrWhiteSpace(idNumber))
+                return false;
+
+            idNumber = idNumber.Trim().ToLower();
+            return _context.Students.Any(x =>
+                x.Id != id &&
+                x.IdNumber != null &&
+                x.IdNumber.Trim().ToLower() == idNumber &&
+                !x.IsDeleted);
+        }
+
+        public bool IsStudentExist(int id, string firstName, string middleName, string lastName)
+        {
+            firstName = (firstName ?? "").Trim().ToLower();
+            middleName = (middleName ?? "").Trim().ToLower();
+            lastName = (lastName ?? "").Trim().ToLower();
+
+            return _context.Students.Any(x =>
+                x.Id != id &&
+                x.FirstName != null && x.FirstName.Trim().ToLower() == firstName &&
+                x.MiddleName != null && x.MiddleName.Trim().ToLower() == middleName &&
+                (lastName == "" ? (x.LastName == null || x.LastName == "") : x.LastName != null && x.LastName.Trim().ToLower() == lastName) &&
+                !x.IsDeleted);
+        }
     }
 
 }

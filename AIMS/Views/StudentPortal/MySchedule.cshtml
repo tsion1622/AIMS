@@ -1,0 +1,92 @@
+@model IEnumerable<AIMS.Models.ClassSchedule>
+@{
+    ViewData["Title"] = "My Class Schedule";
+    Layout = "_StudentLayout";
+    var student = ViewBag.Student as AIMS.Models.Student;
+    var studentBatch = ViewBag.StudentBatch as AIMS.Models.StudentBatch;
+    var allSemesters = ViewBag.AllSemesters as List<AIMS.Models.Semester>;
+    int? activeSemesterId = ViewBag.ActiveSemesterId as int?;
+    var activeSemester = ViewBag.ActiveSemester as AIMS.Models.Semester;
+}
+
+<style>
+    .schedule-header {
+        background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        border-radius: 14px;
+        color: #fff;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 20px rgba(78, 115, 223, 0.25);
+    }
+    .semester-pill {
+        display: inline-block;
+        padding: 0.35rem 0.9rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-decoration: none !important;
+        border: 1px solid rgba(255,255,255,0.35);
+        color: rgba(255,255,255,0.9);
+        background: rgba(255,255,255,0.1);
+    }
+    .semester-pill.active {
+        background: #fff;
+        color: #224abe;
+        border-color: #fff;
+    }
+</style>
+
+<div class="schedule-header">
+    <div class="d-flex flex-wrap justify-content-between align-items-start" style="gap: 1rem;">
+        <div>
+            <h4 class="font-weight-bold mb-1"><i class="icon-calendar3 mr-2"></i>My Class Schedule</h4>
+            <p class="mb-0 small" style="opacity: 0.9;">
+                @student?.FirstName @student?.LastName
+                @if (studentBatch?.Batch != null)
+                {
+                    <text> · @studentBatch.Batch.GradeLevel?.Name · Section @(studentBatch.Section?.Section ?? "—")</text>
+                }
+            </p>
+        </div>
+        @if (allSemesters != null && allSemesters.Any())
+        {
+            <div class="d-flex flex-wrap" style="gap: 0.4rem;">
+                @foreach (var sem in allSemesters)
+                {
+                    <a href="@Url.Action("MySchedule", new { semesterId = sem.Id })"
+                       class="semester-pill @(activeSemesterId == sem.Id ? "active" : "")">
+                        @sem.Name
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@if (studentBatch == null)
+{
+    <div class="card border-0 shadow-sm p-4 text-center" style="border-radius: 12px;">
+        <p class="text-muted mb-0">No active enrollment found. Contact your administrator.</p>
+    </div>
+}
+else if (activeSemester == null)
+{
+    <div class="card border-0 shadow-sm p-4 text-center" style="border-radius: 12px;">
+        <p class="text-muted mb-0">No active semester configured.</p>
+    </div>
+}
+else if (!Model.Any())
+{
+    <div class="card border-0 shadow-sm p-4 text-center" style="border-radius: 12px;">
+        <i class="icon-calendar52 d-block mb-2" style="font-size: 2rem; color: #cbd5e1;"></i>
+        <h6 class="font-weight-bold text-slate-700">No classes scheduled yet</h6>
+        <p class="text-muted mb-0 small">Your timetable for <strong>@activeSemester.Name</strong> has not been published.</p>
+    </div>
+}
+else
+{
+    <div class="mb-3">
+        <span class="badge badge-info badge-pill px-3 py-2">@Model.Count() class@(Model.Count() == 1 ? "" : "es") per week</span>
+    </div>
+    @await Html.PartialAsync("_WeeklyTimetable", Model)
+}

@@ -1,4 +1,4 @@
-﻿@model IEnumerable<AIMS.Models.Training>
+@model IEnumerable<AIMS.Models.Training>
 @{
 	ViewData["Title"] = "List of Training";
 }
@@ -16,6 +16,9 @@
                     <th>Id</th>
 					<th>
 						@Html.DisplayNameFor(model => model.Name)
+					</th>
+					<th>
+						@Html.DisplayNameFor(model => model.Description)
 					</th>
 					<th>
 						@Html.DisplayNameFor(model => model.IsActive)
@@ -50,7 +53,7 @@
 			"serverSide": true,
 			"filter": true,
 			"ajax": {
-				"url": '@Url.Action("GetTraining")',
+				"url": '@Url.Action("GetTrainings")',
 				"type": "POST",
 				"datatype": "json"
 			,global: false}, "columnDefs": [{
@@ -71,6 +74,7 @@
 					//}
 				//}
 				{ "data": "name", "name": "Name", "autoWidth": true },
+				{ "data": "description", "name": "Description", "autoWidth": true },
 				{ "data": "isActive", "name": "IsActive", "autoWidth": true },
 					{
 						"render": function (data, type, row, meta) {
@@ -78,10 +82,10 @@
 								<div class="list-icons-item dropdown">
 									<a href = "#" class="list-icons-item dropdown-toggle caret-0" data-toggle="dropdown"><i class="icon-menu9"></i></a>
 									<div class="dropdown-menu dropdown-menu-right">
-										<a href = "/Training/Details/${row.id}" class="dropdown-item"><i class="icon-list3"></i>View Details</a>
+										<a href = "/Trainings/Details/${row.id}" class="dropdown-item"><i class="icon-list3"></i>View Details</a>
 										<div class="dropdown-divider"></div>
-										<a href = "/Training/Edit/${row.id}" class="dropdown-item"><i class="icon-pencil7"></i>Edit</a>
-										<a href = "/Training/Delete/${row.id}" class="dropdown-item"><i class="icon-cross2"></i>Remove</a>
+										<a href = "/Trainings/Edit/${row.id}" class="dropdown-item"><i class="icon-pencil7"></i>Edit</a>
+										<a href = "/Trainings/Delete/${row.id}" class="dropdown-item"><i class="icon-cross2"></i>Remove</a>
 									</div>
 								</div>
 							</div>`;
